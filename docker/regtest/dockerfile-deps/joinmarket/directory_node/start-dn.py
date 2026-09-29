@@ -11,6 +11,8 @@ from jmclient import (Maker, jm_single, load_program_config,
 import jmdaemon
 from jmbase.support import EXIT_ARGERROR, JM_APP_NAME, JM_CORE_VERSION
 
+import utils.transport
+import utils.session
 jlog = get_log()
 
 # need to patch the Maker client protocol so that it doesn't
