@@ -209,7 +209,7 @@ describe('createSendFormSchema', () => {
         ...validFormValues,
         amount: {
           isSweep: false,
-          amount: (sourceJar?.balanceSummary.calculatedTotalBalanceInSats ?? 0) + 1,
+          amount: sourceJar!.balanceSummary.calculatedTotalBalanceInSats + 1,
         },
       }),
     ).rejects.toThrow('send.feedback_amount_exceeds_balance')
