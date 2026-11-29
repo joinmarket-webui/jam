@@ -226,7 +226,7 @@ const SignMessageForm = ({ walletFileName, walletInfo, onClose }: SignMessageFor
         )}
 
         {signature && (
-          <div className="bg-muted animate-in fade-in space-y-2 rounded-lg p-4 duration-200">
+          <div className="bg-muted motion-safe:animate-in fade-in space-y-2 rounded-lg p-4 duration-200">
             <div className="flex items-center justify-between">
               <FieldLabel htmlFor="sign-message-signature" className="font-semibold">
                 {t('settings.sign_message_modal.label_signature')}

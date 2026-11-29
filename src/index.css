@@ -212,6 +212,6 @@ input[type='number'] {
   }
 }
 
-.animate-shake {
+@utility animate-shake {
   animation: shake 0.4s ease-in-out;
 }
