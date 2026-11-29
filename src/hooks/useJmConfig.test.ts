@@ -89,19 +89,20 @@ describe('useJmConfig', () => {
     )
   })
 
-  it('preserves a newer same-key cache write without a reset', async () => {
-    const key: ConfigKey = { section: 'POLICY', field: 'minimum_makers' }
-    const response = deferredConfigResponse()
-    mocks.fetchConfig.mockReturnValueOnce(response.promise)
+  it('keeps the newer response when same-key refetches resolve in order', async () => {
+    const first = deferredConfigResponse()
+    const second = deferredConfigResponse()
+    mocks.fetchConfig.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
     const { result } = renderHook(() => useJmConfig({ walletFileName: 'wallet.jmdat' }))
-    const pending = result.current.refetch(key)
-    act(() => jmConfigStore.getState().set({ key, value: '8' }))
+    const a = result.current.refetch(txFeesKey)
+    const b = result.current.refetch(txFeesKey)
     await act(async () => {
-      const resolved = expect(pending).resolves.toEqual({ key, value: '8' })
-      response.resolve({ configvalue: '2' })
-      await resolved
+      first.resolve({ configvalue: '2' })
+      await a
+      second.resolve({ configvalue: '8' })
+      await expect(b).resolves.toEqual({ key: txFeesKey, value: '8' })
     })
-    expect(jmConfigStore.getState().get(key)?.value).toBe('8')
+    expect(jmConfigStore.getState().get(txFeesKey)?.value).toBe('8')
   })
 
   it('loads minimum makers during StrictMode effect replay', async () => {

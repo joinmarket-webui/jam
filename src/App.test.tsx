@@ -3,6 +3,7 @@ import { token as tokenMock } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { CancelledError } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createBrowserRouter } from 'react-router-dom'
+import { toast } from 'sonner'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { setIntervalDebounced as setIntervalDebouncedMock } from '@/lib/utils'
 import { flushActUpdates } from '@/test/flushActUpdates'
@@ -342,6 +343,14 @@ describe('App', () => {
     render(<App />)
     await waitFor(() => expect(screen.getByText('main-wallet-page')).toBeInTheDocument())
     expect(refetchAllFeeConfig).toHaveBeenCalled()
+  })
+
+  it('does not toast a cancelled initial fee-config load', async () => {
+    refetchAllFeeConfig.mockRejectedValueOnce(new CancelledError())
+    render(<App />)
+    await waitFor(() => expect(screen.getByText('main-wallet-page')).toBeInTheDocument())
+    expect(refetchAllFeeConfig).toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('includes developer routes when developer mode is enabled', async () => {

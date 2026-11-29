@@ -10,15 +10,13 @@ interface JmConfigStoreState {
   state: JmConfigs
   get: (val: ConfigKey) => ConfigValue | null
   set: (val: ConfigValue) => void
-  getRevision: (key: ConfigKey) => { generation: number; revision: number }
+  getGeneration: () => number
   clear: () => void
 }
 
 const initial: JmConfigs = {}
-// Track resets and same-key writes without invalidating unrelated reads.
+// In-flight reads must not repopulate the cache after a reset.
 let generation = 0
-const revisions = new Map<string, number>()
-const revisionKey = (key: ConfigKey) => `${key.section}:${key.field}`
 
 export const jmConfigStore = createStore<JmConfigStoreState>()(
   persist(
@@ -29,8 +27,6 @@ export const jmConfigStore = createStore<JmConfigStoreState>()(
         return value !== undefined ? { key, value } : null
       },
       set: (val) => {
-        const key = revisionKey(val.key)
-        revisions.set(key, (revisions.get(key) ?? 0) + 1)
         set((state) => {
           const currentSection = state.state[val.key.section] || {}
           return {
@@ -44,10 +40,9 @@ export const jmConfigStore = createStore<JmConfigStoreState>()(
           }
         })
       },
-      getRevision: (key) => ({ generation, revision: revisions.get(revisionKey(key)) ?? 0 }),
+      getGeneration: () => generation,
       clear: () => {
         generation++
-        revisions.clear()
         set({ state: initial })
       },
     }),
