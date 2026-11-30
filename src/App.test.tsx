@@ -387,6 +387,14 @@ describe('App', () => {
     expect(refetchAllFeeConfig).toHaveBeenCalled()
   })
 
+  it('does not toast a cancelled initial fee-config load', async () => {
+    refetchAllFeeConfig.mockRejectedValueOnce(new CancelledError())
+    render(<App />)
+    await waitFor(() => expect(screen.getByText('main-wallet-page')).toBeInTheDocument())
+    expect(refetchAllFeeConfig).toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
   it('includes developer routes when developer mode is enabled', async () => {
     holders.developerMode = true
     render(<App />)

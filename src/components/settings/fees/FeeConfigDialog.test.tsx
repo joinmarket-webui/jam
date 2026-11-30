@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CancelledError } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
@@ -23,7 +24,8 @@ vi.mock('react-i18next', () => ({
   Trans: ({ children }: ChildrenProps) => <div data-testid="trans">{children}</div>,
 }))
 
-vi.mock('@tanstack/react-query', () => ({
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useMutation: () => ({
     mutateAsync: (...arguments_: unknown[]) => h.mutateAsync(...arguments_),
     isPending: false,
@@ -329,6 +331,16 @@ describe('FeeConfigDialog', () => {
       expect(h.toastError).toHaveBeenCalledWith('settings.fees.error_saving_fee_config_failed')
     })
     errorSpy.mockRestore()
+  })
+
+  it('does not toast a cancelled refetch after save', async () => {
+    h.mutateAsync = vi.fn().mockResolvedValue({})
+    const refetchAll = vi.fn().mockRejectedValue(new CancelledError())
+    renderDialog(makeValidValidation({ refetchAll }))
+    fireEvent.click(screen.getByText('settings.fees.text_button_submit'))
+    await flushActUpdates()
+    expect(refetchAll).toHaveBeenCalled()
+    expect(h.toastError).not.toHaveBeenCalled()
   })
 
   it('shows an error toast when refetch fails after a successful save', async () => {

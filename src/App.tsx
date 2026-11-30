@@ -423,6 +423,7 @@ function LoadFeeConfigData({ walletFileName }: { walletFileName: WalletFileName 
         })
       })
       .catch((error) => {
+        if (error instanceof CancelledError) return
         const reason = getErrorReason(error, t('global.errors.reason_unknown'))
         const errorMessage = t('settings.fees.error_loading_fee_config_failed', { reason })
         toast.error(errorMessage)

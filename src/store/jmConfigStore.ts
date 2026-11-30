@@ -10,10 +10,13 @@ interface JmConfigStoreState {
   state: JmConfigs
   get: (val: ConfigKey) => ConfigValue | null
   set: (val: ConfigValue) => void
+  getGeneration: () => number
   clear: () => void
 }
 
 const initial: JmConfigs = {}
+// In-flight reads must not repopulate the cache after a reset.
+let generation = 0
 
 export const jmConfigStore = createStore<JmConfigStoreState>()(
   persist(
@@ -23,7 +26,7 @@ export const jmConfigStore = createStore<JmConfigStoreState>()(
         const value = get().state[key.section]?.[key.field]
         return value !== undefined ? { key, value } : null
       },
-      set: (val) =>
+      set: (val) => {
         set((state) => {
           const currentSection = state.state[val.key.section] || {}
           return {
@@ -35,8 +38,13 @@ export const jmConfigStore = createStore<JmConfigStoreState>()(
               },
             },
           }
-        }),
-      clear: () => set({ state: initial }),
+        })
+      },
+      getGeneration: () => generation,
+      clear: () => {
+        generation++
+        set({ state: initial })
+      },
     }),
     {
       name: 'jm-config-store',
