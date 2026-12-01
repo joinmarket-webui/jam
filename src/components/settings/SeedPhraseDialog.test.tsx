@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WalletFileName } from '@/lib/utils'
 import { SeedPhraseDialog } from './SeedPhraseDialog'
 
@@ -33,7 +33,11 @@ vi.mock('@/hooks/useApiClient', () => ({
 }))
 
 vi.mock('../ui/jam/SeedPhraseGrid', () => ({
-  SeedPhraseGrid: ({ value }: { value: string[] }) => <div data-testid="seed-grid">{value.join(' ')}</div>,
+  SeedPhraseGrid: ({ value, masked }: { value: string[]; masked?: boolean }) => (
+    <div data-testid="seed-grid" data-masked={String(Boolean(masked))}>
+      {value.join(' ')}
+    </div>
+  ),
 }))
 
 vi.mock('../ui/spinner', () => ({
@@ -41,8 +45,8 @@ vi.mock('../ui/spinner', () => ({
 }))
 
 vi.mock('../ui/switch', () => ({
-  Switch: ({ onCheckedChange }: { onCheckedChange?: (checked: boolean) => void }) => (
-    <button data-testid="reveal-switch" onClick={() => onCheckedChange?.(true)} />
+  Switch: ({ checked, onCheckedChange }: { checked?: boolean; onCheckedChange?: (checked: boolean) => void }) => (
+    <button data-testid="reveal-switch" aria-checked={checked} onClick={() => onCheckedChange?.(!checked)} />
   ),
 }))
 
@@ -63,6 +67,10 @@ const baseProps = {
 }
 
 const verify = () => fireEvent.click(screen.getByTestId('verify'))
+const advance = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
 
 describe('SeedPhraseDialog', () => {
   beforeEach(() => {
@@ -103,5 +111,54 @@ describe('SeedPhraseDialog', () => {
     fireEvent.click(screen.getByTestId('cancel'))
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(removeQueries).toHaveBeenCalledWith({ queryKey: ['seed'] })
+  })
+
+  describe('auto-close timeout', () => {
+    const NOW = 1_700_000_000_000
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: NOW })
+      seedQuery = { ...seedQuery, data: ['word1', 'word2'], dataUpdatedAt: NOW }
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('keeps the seed phrase and cached query until the timeout expires', () => {
+      render(<SeedPhraseDialog {...baseProps} onOpenChange={vi.fn()} />)
+      verify()
+      removeQueries.mockClear()
+
+      advance(baseProps.autoCloseTimeout - 1_000)
+
+      expect(screen.getByText('settings.seed_modal.title')).toBeInTheDocument()
+      expect(screen.getByText('1s')).toBeInTheDocument()
+      expect(removeQueries).not.toHaveBeenCalled()
+    })
+
+    it('clears the cached seed query and resets reveal state once the timeout expires', () => {
+      const onOpenChange = vi.fn()
+      render(<SeedPhraseDialog {...baseProps} onOpenChange={onOpenChange} />)
+      verify()
+
+      expect(screen.getByTestId('seed-grid')).toHaveAttribute('data-masked', 'true')
+      fireEvent.click(screen.getByTestId('reveal-switch'))
+      expect(screen.getByTestId('seed-grid')).toHaveAttribute('data-masked', 'false')
+
+      removeQueries.mockClear()
+
+      advance(baseProps.autoCloseTimeout + 500)
+
+      expect(screen.queryByText('settings.seed_modal.title')).not.toBeInTheDocument()
+      expect(screen.getByText('settings.seed_modal.verification.title')).toBeInTheDocument()
+      expect(removeQueries).toHaveBeenCalledWith({ queryKey: ['seed'] })
+      // the dialog falls back to the password step instead of closing
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      // re-verifying after timeout must start with the seed phrase masked again
+      verify()
+      expect(screen.getByTestId('seed-grid')).toHaveAttribute('data-masked', 'true')
+    })
   })
 })
