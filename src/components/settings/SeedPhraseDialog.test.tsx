@@ -125,19 +125,17 @@ describe('SeedPhraseDialog', () => {
       vi.useRealTimers()
     })
 
-    it('keeps the seed phrase and cached query until the timeout expires', () => {
+    it('keeps the seed phrase visible until the timeout expires', () => {
       render(<SeedPhraseDialog {...baseProps} onOpenChange={vi.fn()} />)
       verify()
-      removeQueries.mockClear()
 
       advance(baseProps.autoCloseTimeout - 1_000)
 
       expect(screen.getByText('settings.seed_modal.title')).toBeInTheDocument()
       expect(screen.getByText('1s')).toBeInTheDocument()
-      expect(removeQueries).not.toHaveBeenCalled()
     })
 
-    it('clears the cached seed query and resets reveal state once the timeout expires', () => {
+    it('locks back to password verification and resets reveal state once the timeout expires', () => {
       const onOpenChange = vi.fn()
       render(<SeedPhraseDialog {...baseProps} onOpenChange={onOpenChange} />)
       verify()
@@ -146,13 +144,10 @@ describe('SeedPhraseDialog', () => {
       fireEvent.click(screen.getByTestId('reveal-switch'))
       expect(screen.getByTestId('seed-grid')).toHaveAttribute('data-masked', 'false')
 
-      removeQueries.mockClear()
-
       advance(baseProps.autoCloseTimeout + 500)
 
       expect(screen.queryByText('settings.seed_modal.title')).not.toBeInTheDocument()
       expect(screen.getByText('settings.seed_modal.verification.title')).toBeInTheDocument()
-      expect(removeQueries).toHaveBeenCalledWith({ queryKey: ['seed'] })
       // the dialog falls back to the password step instead of closing
       expect(onOpenChange).not.toHaveBeenCalled()
 

@@ -104,12 +104,6 @@ export const SeedPhraseDialog = ({
     }
   }, [seedQueryDataUpdatedAt, passwordVerifiedAt, autoCloseTimeout])
 
-  useEffect(() => {
-    if (timeLeft > 0) return
-
-    queryClient.removeQueries({ queryKey: seedQueryOptions.queryKey })
-  }, [queryClient, seedQueryOptions.queryKey, timeLeft])
-
   const handleClose = () => {
     onOpenChange(false)
     setPasswordVerifiedAt(undefined)
