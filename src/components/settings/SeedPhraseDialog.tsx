@@ -189,7 +189,7 @@ export const SeedPhraseDialog = ({
               <div className="flex w-full items-center justify-between">
                 <div
                   className={cn('text-muted-foreground flex items-center gap-1 text-sm', {
-                    'text-destructive! motion-safe:animate-pulse': secondsLeft <= 10,
+                    'text-destructive! animate-pulse': secondsLeft <= 10,
                   })}
                 >
                   <ClockIcon className="h-4 w-4" />

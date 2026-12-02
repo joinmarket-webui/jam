@@ -229,7 +229,7 @@ export const FeeConfigDialog = ({
               <AccordionTrigger
                 className={cn({
                   'text-destructive': !collaboratorFeesForm.formState.isValid && !feeConfigValidation.isLoading,
-                  'motion-safe:animate-pulse': feeConfigValidation.isLoading,
+                  'animate-pulse': feeConfigValidation.isLoading,
                 })}
               >
                 <div className="flex items-center gap-2">
@@ -255,7 +255,7 @@ export const FeeConfigDialog = ({
               <AccordionTrigger
                 className={cn({
                   'text-destructive': !miningFeesForm.formState.isValid && !feeConfigValidation.isLoading,
-                  'motion-safe:animate-pulse': feeConfigValidation.isLoading,
+                  'animate-pulse': feeConfigValidation.isLoading,
                 })}
               >
                 <div className="flex items-center gap-2">

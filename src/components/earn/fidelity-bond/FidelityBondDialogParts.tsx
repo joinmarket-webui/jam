@@ -154,7 +154,7 @@ export function PendingStep({ icon: Icon, title, subtitle }: { icon: LucideIcon;
       <div className="relative">
         <Spinner className="h-16 w-16" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <Icon className="text-primary h-6 w-6 motion-safe:animate-pulse" />
+          <Icon className="text-primary h-6 w-6 animate-pulse" />
         </div>
       </div>
       <p className="mt-6 text-lg font-semibold">{title}</p>

@@ -43,7 +43,7 @@ export function FidelityBondDialogLayout({
         {currentStep !== undefined && <StepProgress currentStep={currentStep} totalSteps={totalSteps} />}
 
         {error && (
-          <Alert variant="destructive" className="motion-safe:animate-in fade-in-50">
+          <Alert variant="destructive" className="animate-in fade-in-50">
             <AlertTriangleIcon className="h-4 w-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>

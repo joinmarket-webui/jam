@@ -272,7 +272,7 @@ export const RescanChainPage = ({ walletFileName, backLinkTarget }: RescanChainP
             disabled={rescanInfo.rescanning || rescanMutation.isPending}
           />
           {rescanInfo.rescanning && (
-            <div className="bg-muted/50 mt-4 rounded-lg p-3 duration-100 motion-safe:animate-pulse">
+            <div className="bg-muted/50 mt-4 animate-pulse rounded-lg p-3 duration-100">
               <div className="flex min-w-0 items-start gap-2">
                 <RefreshCwIcon className="mt-0.5 h-4 w-4 shrink-0 animate-spin motion-reduce:hidden" />
                 <span className="min-w-0 text-sm break-words">

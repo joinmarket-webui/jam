@@ -145,11 +145,7 @@ const AccountXpubItem = ({ xpub, accountNameAndLabel }: AccountXpubItemProps) =>
         />
       </div>
       {showQrCode ? (
-        <BitcoinXpubQrCode
-          xpub={xpub.xpub}
-          width={QRCODE_WIDTH}
-          className="motion-safe:animate-in fade-in duration-1000"
-        />
+        <BitcoinXpubQrCode xpub={xpub.xpub} width={QRCODE_WIDTH} className="animate-in fade-in duration-1000" />
       ) : (
         <div className={cn('flex aspect-square w-full max-w-80 items-center justify-center border')}>
           <Button variant="outline" size="lg" onClick={() => setShowQrCode(true)}>
@@ -403,7 +399,7 @@ export const AccountXpubsDialog = ({
               <div className="flex w-full items-center justify-between">
                 <div
                   className={cn('text-muted-foreground flex items-center gap-1 text-sm', {
-                    'text-destructive! motion-safe:animate-pulse': secondsLeft <= 10,
+                    'text-destructive! animate-pulse': secondsLeft <= 10,
                   })}
                 >
                   <ClockIcon className="h-4 w-4" />
