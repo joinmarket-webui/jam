@@ -278,18 +278,22 @@ export const WalletJarsDetailsContent = ({
   )
 
   const nextJar = useCallback(() => {
-    setActiveJarIndex(
-      (current) => (current ? (jars.find((it) => it.jarIndex === current + 1) ?? jars[0]) : jars[0])?.jarIndex,
-    )
+    setActiveJarIndex((current) => {
+      if (jars.length === 0) return undefined
+      const currentIndex = jars.findIndex((it) => it.jarIndex === current)
+      const nextIndex = currentIndex === -1 || currentIndex === jars.length - 1 ? 0 : currentIndex + 1
+      return jars[nextIndex]?.jarIndex
+    })
   }, [jars])
 
-  const previousJar = useCallback(
-    () =>
-      setActiveJarIndex(
-        (current) => (current ? (jars.find((it) => it.jarIndex === current - 1) ?? jars.at(-1)) : jars[0])?.jarIndex,
-      ),
-    [jars],
-  )
+  const previousJar = useCallback(() => {
+    setActiveJarIndex((current) => {
+      if (jars.length === 0) return undefined
+      const currentIndex = jars.findIndex((it) => it.jarIndex === current)
+      const previousIndex = (currentIndex <= 0 ? jars.length : currentIndex) - 1
+      return jars[previousIndex]?.jarIndex
+    })
+  }, [jars])
 
   useEffect(() => {
     if (!enabled) return
