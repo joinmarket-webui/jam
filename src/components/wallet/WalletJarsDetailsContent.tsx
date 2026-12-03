@@ -279,10 +279,8 @@ export const WalletJarsDetailsContent = ({
 
   const nextJar = useCallback(() => {
     setActiveJarIndex((current) => {
-      if (jars.length === 0) return undefined
       const currentIndex = jars.findIndex((it) => it.jarIndex === current)
-      const nextIndex = currentIndex === -1 || currentIndex === jars.length - 1 ? 0 : currentIndex + 1
-      return jars[nextIndex]?.jarIndex
+      return jars[(currentIndex + 1) % jars.length]?.jarIndex
     })
   }, [jars])
 
