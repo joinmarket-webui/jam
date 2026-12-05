@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 import { render, screen, waitFor } from '@testing-library/react'
-import { Network } from 'bitcoin-address-validation'
+import { getAddressInfo, Network } from 'bitcoin-address-validation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WalletInfoApiObject } from '@/hooks/useQueryDisplayWallet'
 import type { Utxo } from '@/hooks/useQueryUtxos'
@@ -15,6 +15,11 @@ const mocks = vi.hoisted(() => ({
   displayWalletRefetch: vi.fn(),
   waitQueryError: null as Error | null,
 }))
+
+vi.mock('bitcoin-address-validation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('bitcoin-address-validation')>()
+  return { ...actual, getAddressInfo: vi.fn(actual.getAddressInfo) }
+})
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>()
@@ -131,6 +136,46 @@ describe('<JamWalletInfoContextProvider />', () => {
     mocks.walletInfo = walletInfo()
     mocks.utxosRefetch.mockResolvedValue({ data: { utxos: [utxo({ value: 25_000 })] } })
     mocks.displayWalletRefetch.mockResolvedValue({ data: { walletinfo: walletInfo() } })
+  })
+
+  it('reuses unchanged summaries and refreshes changed wallet data', () => {
+    let context: ReturnType<typeof useJamWalletInfoContext> | undefined
+    const display = walletInfo()
+    const branch = display.accounts![0].branches![0]
+    branch.entries = Array.from({ length: 1000 }, () => ({ ...branch.entries![0] }))
+    mocks.walletInfo = display
+    const capture = (value: ReturnType<typeof useJamWalletInfoContext>) => {
+      context = value
+    }
+    const view = (name: `${string}.jmdat` = 'testing.jmdat') => (
+      <JamWalletInfoContextProvider walletFileName={name}>
+        <CaptureWalletInfo onContext={capture} />
+      </JamWalletInfoContextProvider>
+    )
+    const { rerender } = render(view())
+    const accounts = context!.accountSummary
+    const addresses = context!.addressSummary
+    expect(getAddressInfo).toHaveBeenCalledTimes(1000)
+    rerender(view())
+    expect(getAddressInfo).toHaveBeenCalledTimes(1000)
+    expect(context!.accountSummary).toBe(accounts)
+    expect(context!.addressSummary).toBe(addresses)
+    mocks.utxos = [...mocks.utxos]
+    rerender(view())
+    expect(getAddressInfo).toHaveBeenCalledTimes(1000)
+    mocks.walletInfo = walletInfo('cj-out')
+    rerender(view())
+    expect(getAddressInfo).toHaveBeenCalledTimes(1001)
+    expect(context!.addressSummary[address].status).toBe('cj-out')
+    expect(context!.addressSummary).not.toBe(addresses)
+    mocks.walletInfo = walletInfo('reserved')
+    rerender(view('other.jmdat'))
+    expect(getAddressInfo).toHaveBeenCalledTimes(1002)
+    expect(context!.addressSummary[address].status).toBe('reserved')
+    mocks.walletInfo = undefined
+    rerender(view('other.jmdat'))
+    expect(context!.accountSummary).toEqual({})
+    expect(context!.addressSummary).toEqual({})
   })
 
   it('combines wallet display data with utxos into jar, address, and account summaries', () => {
