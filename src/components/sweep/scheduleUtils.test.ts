@@ -2,6 +2,40 @@ import type { TumblerPlanResponse } from '@joinmarket-webui/joinmarket-api-ts/jm
 import { describe, expect, it } from 'vitest'
 import { formatDuration, toSchedule } from './scheduleUtils'
 
+const awaitingConfirmationPlan = (planStatus: string): TumblerPlanResponse => ({
+  plan_id: 'any',
+  wallet_name: 'wallet.jmdat',
+  status: planStatus,
+  destinations: ['bcrt1q6rz28mcfaxtmd6v789l9rrlrusdprr9pz3cppk'],
+  current_phase: 0,
+  phases: [
+    {
+      kind: 'taker_coinjoin',
+      index: 0,
+      status: 'awaiting_confirmation',
+      wait_seconds: 20.8818214051562,
+      started_at: '2009-01-03T10:35:52.775747+00:00',
+      finished_at: null,
+      error: null,
+      mixdepth: 0,
+      amount: 0,
+      amount_fraction: null,
+      counterparty_count: 42,
+      destination: 'INTERNAL',
+      txid: '8'.repeat(64),
+      duration_seconds: null,
+      target_cj_count: null,
+      idle_timeout_seconds: null,
+      cj_served: null,
+      attempt_count: 1,
+    },
+  ],
+  created_at: '2009-01-03T10:35:51.466560+00:00',
+  updated_at: '2009-01-03T10:35:52.775780+00:00',
+  error: null,
+  stale: false,
+})
+
 describe('scheduleUtils', () => {
   it('creates schedule from tumbler plan', () => {
     const response: TumblerPlanResponse = {
@@ -293,6 +327,7 @@ describe('scheduleUtils', () => {
       value: 'running',
       pending: false,
       running: true,
+      awaitingConfirmation: false,
       completed: false,
       failed: false,
       cancelled: false,
@@ -366,6 +401,7 @@ describe('scheduleUtils', () => {
       value: 'completed',
       pending: false,
       running: false,
+      awaitingConfirmation: false,
       completed: true,
       failed: false,
       cancelled: false,
@@ -383,6 +419,38 @@ describe('scheduleUtils', () => {
       completed: false,
       failed: false,
       cancelled: false,
+    })
+  })
+
+  describe('phase awaiting confirmation', () => {
+    it('keeps the phase active and not terminated while the plan is running', () => {
+      const schedule = toSchedule(awaitingConfirmationPlan('running'), [])
+
+      expect(schedule.active?.index).toBe(0)
+      expect(schedule.active?.status).toEqual({
+        value: 'awaiting_confirmation',
+        pending: false,
+        running: false,
+        awaitingConfirmation: true,
+        completed: false,
+        failed: false,
+        cancelled: false,
+        skipped: false,
+      })
+      expect(schedule.active?.derivedStatus.terminated).toBe(false)
+      expect(schedule.summary.derivedStatus).toEqual({
+        value: 'waiting_for_confirmation',
+        terminated: false,
+      })
+    })
+
+    it('does not mark the phase as terminated when the plan was stopped while waiting', () => {
+      const schedule = toSchedule(awaitingConfirmationPlan('cancelled'), [])
+
+      expect(schedule.active).toBeUndefined()
+      expect(schedule.entries[0].status.awaitingConfirmation).toBe(true)
+      expect(schedule.entries[0].derivedStatus.terminated).toBe(false)
+      expect(schedule.entries[0].transactionId).toBe('8'.repeat(64))
     })
   })
 
