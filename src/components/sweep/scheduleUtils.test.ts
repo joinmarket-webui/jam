@@ -444,13 +444,20 @@ describe('scheduleUtils', () => {
       })
     })
 
-    it('does not mark the phase as terminated when the plan was stopped while waiting', () => {
-      const schedule = toSchedule(awaitingConfirmationPlan('cancelled'), [])
+    it.each(['cancelled', 'failed'])('marks the phase as terminated when the plan is %s', (planStatus) => {
+      const schedule = toSchedule(awaitingConfirmationPlan(planStatus), [])
 
       expect(schedule.active).toBeUndefined()
       expect(schedule.entries[0].status.awaitingConfirmation).toBe(true)
-      expect(schedule.entries[0].derivedStatus.terminated).toBe(false)
+      expect(schedule.entries[0].derivedStatus.terminated).toBe(true)
       expect(schedule.entries[0].transactionId).toBe('8'.repeat(64))
+    })
+
+    it('keeps the phase not terminated when the plan can be resumed', () => {
+      const schedule = toSchedule({ ...awaitingConfirmationPlan('pending'), stale: true }, [])
+
+      expect(schedule.entries[0].status.awaitingConfirmation).toBe(true)
+      expect(schedule.entries[0].derivedStatus.terminated).toBe(false)
     })
   })
 
