@@ -96,7 +96,7 @@ export const JamSessionInfoContextProvider = ({
     [authWalletFileName, refetchSessionData],
   )
 
-  const [rescanInfo, setRescanInfo] = useState<RescanInfo>({
+  const [manualRescanInfo, setManualRescanInfo] = useState<RescanInfo>({
     updatedAt: 0,
     rescanning: state?.rescanning === true,
   })
@@ -219,27 +219,31 @@ export const JamSessionInfoContextProvider = ({
     }),
     refetchInterval: JAM_RESCAN_PROGRESS_INTERVAL,
     refetchIntervalInBackground: true,
-    enabled: !!activeWalletFileName && (rescanInfo.rescanning || state?.rescanning === true),
+    enabled: !!activeWalletFileName && (manualRescanInfo.rescanning || state?.rescanning === true),
   })
 
   // only update rescan info if data is available and the current rescan info is younger than the latest data from the query
   // e.g. this prevents updating with stale data if components manually update it and want the query interval updater to refetch data later
-  const shouldUpdateRescanInfo =
-    getrescaninfoQuery.data &&
-    (rescanInfo.updatedAt === undefined || rescanInfo.updatedAt < getrescaninfoQuery.dataUpdatedAt)
+  const rescanInfo = useMemo<RescanInfo>(() => {
+    const queryData = getrescaninfoQuery.data
+    if (
+      queryData &&
+      (manualRescanInfo.updatedAt === undefined || manualRescanInfo.updatedAt < getrescaninfoQuery.dataUpdatedAt)
+    ) {
+      const isRescanning = queryData.rescanning || state?.rescanning === true
+      const rescanningFinished = queryData.rescanning === false && state?.rescanning === true
+      const progress = rescanningFinished ? 1 : (queryData.progress ?? undefined)
 
-  if (shouldUpdateRescanInfo) {
-    const isRescanning = getrescaninfoQuery.data.rescanning || state?.rescanning === true
-    const rescanningFinished = getrescaninfoQuery.data.rescanning === false && state?.rescanning === true
+      return {
+        updatedAt: getrescaninfoQuery.dataUpdatedAt,
+        rescanning: isRescanning,
+        progress,
+        progressInPercentage: progress === undefined ? undefined : factorToPercentage(progress).toFixed(1),
+      }
+    }
 
-    const progress = rescanningFinished ? 1 : (getrescaninfoQuery.data.progress ?? undefined)
-    setRescanInfo({
-      updatedAt: getrescaninfoQuery.dataUpdatedAt,
-      rescanning: isRescanning,
-      progress: progress,
-      progressInPercentage: progress === undefined ? undefined : factorToPercentage(progress).toFixed(1),
-    })
-  }
+    return manualRescanInfo
+  }, [getrescaninfoQuery.data, getrescaninfoQuery.dataUpdatedAt, manualRescanInfo, state?.rescanning])
 
   const value = {
     blockHeight: state?.block_height ?? undefined,
@@ -247,7 +251,7 @@ export const JamSessionInfoContextProvider = ({
     makerInfo,
     jmSession: state,
     rescanInfo,
-    setRescanInfo,
+    setRescanInfo: setManualRescanInfo,
     setCurrentPaymentAttempt,
     clearCurrentPaymentAttempt,
     updateSessionInfo,

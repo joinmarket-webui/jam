@@ -1,4 +1,5 @@
 import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
+import { useQuery } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SendFormValues } from '@/components/send/types'
@@ -31,11 +32,20 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>()
   return {
     ...actual,
-    useQuery: vi.fn(() => ({
-      data: mocks.rescanData,
-      dataUpdatedAt: mocks.dataUpdatedAt,
-      refetch: noop,
-    })),
+    useQuery: vi.fn((options?: { queryKey?: unknown[] }) => {
+      if (options?.queryKey?.[0] === 'rescan-info') {
+        return {
+          data: mocks.rescanData,
+          dataUpdatedAt: mocks.dataUpdatedAt,
+          refetch: noop,
+        }
+      }
+      return {
+        data: undefined,
+        dataUpdatedAt: 0,
+        refetch: noop,
+      }
+    }),
   }
 })
 
@@ -57,12 +67,26 @@ const Consumer = () => {
       <span>{context.blockHeight}</span>
       <span>{context.takerInfo.running ? 'running' : 'idle'}</span>
       <span>{context.takerInfo.currentPaymentAttempt?.walletFileName ?? 'no-payment'}</span>
+      <span>{context.rescanInfo.rescanning ? 'rescanning' : 'not-rescanning'}</span>
       <span>{context.rescanInfo.progress ?? 0}</span>
       <button type="button" onClick={() => context.setCurrentPaymentAttempt(paymentAttempt)}>
         set
       </button>
       <button type="button" onClick={() => context.clearCurrentPaymentAttempt()}>
         clear
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          context.setRescanInfo({
+            updatedAt: 200,
+            rescanning: false,
+            progress: 1,
+            progressInPercentage: '100.0',
+          })
+        }
+      >
+        set-rescan
       </button>
     </div>
   )
@@ -114,6 +138,64 @@ describe('<JamSessionInfoContextProvider />', () => {
       </JamSessionInfoContextProvider>,
     )
 
+    expect(screen.getByText('1')).toBeInTheDocument()
+  })
+
+  it('derives rescanInfo without triggering an extra render-phase state update', () => {
+    mocks.rescanData = { rescanning: false, progress: 0.5 }
+    mocks.dataUpdatedAt = 100
+    jmSessionStore.getState().update({
+      block_height: 123,
+      coinjoin_in_process: false,
+      rescanning: true,
+    } as SessionResponse)
+
+    vi.mocked(useQuery).mockClear()
+
+    render(
+      <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
+        <Consumer />
+      </JamSessionInfoContextProvider>,
+    )
+
+    // JamSessionInfoContextProvider calls useQuery 3 times per render; a render-phase setState would double this to 6
+    expect(vi.mocked(useQuery)).toHaveBeenCalledTimes(3)
+    expect(screen.getByText('1')).toBeInTheDocument()
+  })
+
+  it('does not overwrite newer local rescanInfo with stale query data', () => {
+    mocks.rescanData = { rescanning: true, progress: 0.25 }
+    mocks.dataUpdatedAt = 100
+    jmSessionStore.getState().update({
+      block_height: 123,
+      coinjoin_in_process: false,
+      rescanning: true,
+    } as SessionResponse)
+
+    const { rerender } = render(
+      <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
+        <Consumer />
+      </JamSessionInfoContextProvider>,
+    )
+
+    expect(screen.getByText('rescanning')).toBeInTheDocument()
+    expect(screen.getByText('0.25')).toBeInTheDocument()
+
+    // Simulate a local update (e.g. user/component sets updatedAt: 200, rescanning: false)
+    act(() => screen.getByRole('button', { name: 'set-rescan' }).click())
+    expect(screen.getByText('not-rescanning')).toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()
+
+    // Stale query data (dataUpdatedAt: 150 < 200) arrives on rerender — must not overwrite local state
+    mocks.rescanData = { rescanning: true, progress: 0.5 }
+    mocks.dataUpdatedAt = 150
+    rerender(
+      <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
+        <Consumer />
+      </JamSessionInfoContextProvider>,
+    )
+
+    expect(screen.getByText('not-rescanning')).toBeInTheDocument()
     expect(screen.getByText('1')).toBeInTheDocument()
   })
 })

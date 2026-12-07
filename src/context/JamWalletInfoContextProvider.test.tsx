@@ -1,6 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
-import { render, screen, waitFor } from '@testing-library/react'
+import { useQuery } from '@tanstack/react-query'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { getAddressInfo, Network } from 'bitcoin-address-validation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WalletInfoApiObject } from '@/hooks/useQueryDisplayWallet'
@@ -362,6 +363,61 @@ describe('<JamWalletInfoContextProvider />', () => {
     await waitFor(() => expect(mocks.utxosRefetch).toHaveBeenCalledWith({ throwOnError: true }))
     expect(mocks.displayWalletRefetch).toHaveBeenCalledWith({ throwOnError: true })
     expect(balanceSummary?.calculatedTotalBalanceInSats).toBe(25_000)
+  })
+
+  it('removes spent utxos from waitForUtxosToBeSpent in an effect', () => {
+    let context: ReturnType<typeof useJamWalletInfoContext> | undefined
+    const targetUtxo = `${txid('a')}:0` as const
+    mocks.utxos = [utxo({ utxo: targetUtxo })]
+
+    const { rerender } = render(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    act(() => {
+      context?.setWaitForUtxosToBeSpent([targetUtxo])
+    })
+    expect(context?.waitForUtxosToBeSpent).toEqual([targetUtxo])
+
+    mocks.utxos = []
+    rerender(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    expect(context?.waitForUtxosToBeSpent).toEqual([])
+  })
+
+  it('clears waitForUtxosToBeSpent on query error without triggering a render-phase state update', () => {
+    let context: ReturnType<typeof useJamWalletInfoContext> | undefined
+    const targetUtxo = `${txid('a')}:0` as const
+    mocks.utxos = [utxo({ utxo: targetUtxo })]
+
+    const { rerender } = render(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    act(() => {
+      context?.setWaitForUtxosToBeSpent([targetUtxo])
+    })
+    expect(context?.waitForUtxosToBeSpent).toEqual([targetUtxo])
+
+    vi.mocked(useQuery).mockClear()
+    mocks.waitQueryError = new Error('wait query failed')
+    rerender(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    // JamWalletInfoContextProvider calls useQuery once per render; a render-phase setState would double this to 2
+    expect(vi.mocked(useQuery)).toHaveBeenCalledTimes(1)
+    expect(context?.waitForUtxosToBeSpent).toEqual([])
   })
 })
 
