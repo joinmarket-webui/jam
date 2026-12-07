@@ -613,49 +613,49 @@ describe('formatDuration', () => {
   })
 })
 
-describe('Sweep phase progress widths', () => {
-  const progressFor = (waits: number[]) =>
-    toSchedule(
-      {
-        plan_id: 'p',
-        wallet_name: 'wallet.jmdat',
+const progressFor = (waits: number[]) =>
+  toSchedule(
+    {
+      plan_id: 'p',
+      wallet_name: 'wallet.jmdat',
+      status: 'completed',
+      destinations: [],
+      current_phase: waits.length - 1,
+      stale: false,
+      created_at: '2026-11-01T10:00:00Z',
+      updated_at: '2026-11-01T10:00:00Z',
+      error: null,
+      phases: waits.map((wait_seconds, index) => ({
+        index,
+        kind: 'maker_session',
         status: 'completed',
-        destinations: [],
-        current_phase: waits.length - 1,
-        stale: false,
-        created_at: '2026-11-01T10:00:00Z',
-        updated_at: '2026-11-01T10:00:00Z',
+        wait_seconds,
+        started_at: null,
+        finished_at: null,
         error: null,
-        phases: waits.map((wait_seconds, index) => ({
-          index,
-          kind: 'maker_session',
-          status: 'completed',
-          wait_seconds,
-          started_at: null,
-          finished_at: null,
-          error: null,
-          mixdepth: null,
-          amount: null,
-          amount_fraction: null,
-          counterparty_count: null,
-          destination: null,
-          txid: null,
-          duration_seconds: 600,
-          target_cj_count: null,
-          idle_timeout_seconds: null,
-          cj_served: 0,
-          attempt_count: 0,
-        })),
-      },
-      [],
-    ).progress.steps
+        mixdepth: null,
+        amount: null,
+        amount_fraction: null,
+        counterparty_count: null,
+        destination: null,
+        txid: null,
+        duration_seconds: 600,
+        target_cj_count: null,
+        idle_timeout_seconds: null,
+        cj_served: 0,
+        attempt_count: 0,
+      })),
+    },
+    [],
+  ).progress.steps
 
+describe('Sweep phase progress widths', () => {
   it('fills the whole track when the only phase is completed', () => {
     expect(progressFor([0])).toEqual([{ widthPercent: 100, completed: true, active: false }])
   })
 
   it('divides a schedule with no between-phase waits evenly', () => {
-    expect(progressFor([0, 0, 999]).map((step) => step.widthPercent)).toEqual(Array(3).fill(100 / 3))
+    expect(progressFor([0, 0, 999]).map((step) => step.widthPercent)).toEqual(new Array(3).fill(100 / 3))
   })
 
   it('allocates the remaining width by prior waits without going over 100%', () => {
@@ -668,7 +668,7 @@ describe('Sweep phase progress widths', () => {
   })
 
   it('preserves visible steps and weighting when 3% per step cannot fit', () => {
-    const waits = Array<number>(101).fill(0)
+    const waits = new Array<number>(101).fill(0)
     waits[0] = 60
     const widths = progressFor(waits).map((step) => step.widthPercent)
     expect(widths).toHaveLength(waits.length)
