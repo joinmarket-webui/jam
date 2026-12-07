@@ -10,7 +10,7 @@ It is a rather lightweight front end for the JoinMarket NG API (`jmwalletd`). Bi
 correctness matters more than speed or polish.
 
 Stack: React 19, TypeScript, Vite, Tailwind CSS 4, Radix UI, TanStack Query and Table, zustand, react-hook-form with
-yup, react-i18next, Vitest, Playwright and Storybook. Node `>=26.3.0` and npm `>=11.16.0` are required.
+yup, react-i18next, Vitest, Playwright and Storybook. Node `>=26.7.0` and npm `>=11.19.0` are required.
 
 ## Project priorities (current)
 

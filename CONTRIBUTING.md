@@ -16,6 +16,8 @@ To ease development and testing, we provide a Docker setup that runs JoinMarket 
 
 After cloning the repo (see the section below for _how_ you clone—fork vs upstream), do the following once:
 
+Use Node.js 26.7.0 or later and npm 11.19.0 or later. If you use nvm, run `nvm install` and `nvm use` to select the Node.js version pinned in `.nvmrc`.
+
 Install dependencies:
 
 ```sh
