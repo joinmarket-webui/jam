@@ -10,7 +10,14 @@ import type { BitcoinAddress, Factor, JarIndex, Seconds } from '@/types/global'
 type AmountCounterparties = number
 type ScheduleEntryKind = 'taker_coinjoin' | 'maker_session' | TumblerPhaseResponse['kind']
 type ScheduleEntryStatus =
-  'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'skipped' | TumblerPhaseResponse['status']
+  | 'pending'
+  | 'running'
+  | 'awaiting_confirmation'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'skipped'
+  | TumblerPhaseResponse['status']
 type ScheduleStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | TumblerPlanResponse['status']
 
 export type TakerEntryDetails = {
@@ -45,6 +52,7 @@ export type ScheduleEntry = {
     value: ScheduleEntryStatus
     pending: boolean
     running: boolean
+    awaitingConfirmation: boolean
     completed: boolean
     failed: boolean
     cancelled: boolean
@@ -123,7 +131,8 @@ export const isPlanTerminated = (plan: TumblerPlanResponse) => {
 }
 
 export const toSchedule = (plan: TumblerPlanResponse, jars: Jar[]): Schedule => {
-  const entries = plan.phases.map((it) => toScheduleEntry(it, jars))
+  const planEnded = plan.status !== 'pending' && plan.status !== 'running'
+  const entries = plan.phases.map((it) => toScheduleEntry(it, jars, { planEnded }))
   const pending = entries.filter((it) => it.status.pending === true)
   const completed = entries.filter((it) => it.status.completed === true)
 
@@ -201,12 +210,17 @@ export const toSchedule = (plan: TumblerPlanResponse, jars: Jar[]): Schedule => 
   }
 }
 
-export const toScheduleEntry = (phase: TumblerPhaseResponse, jars: Jar[]): ScheduleEntry => {
+export const toScheduleEntry = (
+  phase: TumblerPhaseResponse,
+  jars: Jar[],
+  { planEnded = false }: { planEnded?: boolean } = {},
+): ScheduleEntry => {
   const status: ScheduleEntry['status'] = {
     value: phase.status,
     pending: phase.status === 'pending',
     completed: phase.status === 'completed',
     running: phase.status === 'running',
+    awaitingConfirmation: phase.status === 'awaiting_confirmation',
     failed: phase.status === 'failed',
     cancelled: phase.status === 'cancelled',
     skipped: phase.status === 'skipped',
@@ -216,7 +230,7 @@ export const toScheduleEntry = (phase: TumblerPhaseResponse, jars: Jar[]): Sched
     kind: phase.kind,
     status,
     derivedStatus: {
-      terminated: !status.pending && !status.running,
+      terminated: !status.pending && !status.running && (!status.awaitingConfirmation || planEnded),
     },
     startedAt: parseTimestamp(phase.started_at),
     finishedAt: parseTimestamp(phase.finished_at),
