@@ -48,7 +48,7 @@ describe('OrderbookChart', () => {
           offer('bob', 0.00009, 'relative'),
           offer('mallory', OFFER_FEE_BANDS.relative.at(2)!, 'relative', 0),
           offer('dave', 0.2, 'relative'),
-          offer('erin', OFFER_FEE_BANDS.absolute.at(0)!, 'absolute'),
+          offer('erin', '-0', 'absolute'),
           offer('carol', OFFER_FEE_BANDS.absolute.at(1)!, 'absolute', 0),
         ]}
       />,

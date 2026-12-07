@@ -7,13 +7,12 @@ import type { OrderbookFidelityBond, OrderbookOffer } from '@/lib/api/orderbook'
 import { withTimeZone } from '@/test/withTimeZone'
 import { OrderbookContent } from './OrderbookContent'
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, options?: { exact: number; total: number }) =>
-      key === 'orderbook.chart_exact_summary' && options ? `${key} ${options.exact}/${options.total}` : key,
-    i18n: { t: (key: string) => key, language: 'en', resolvedLanguage: 'en' },
-  }),
-}))
+vi.mock('react-i18next', () => {
+  const t = (key: string, options?: { exact: number; total: number }) =>
+    key === 'orderbook.chart_exact_summary' && options ? `${key} ${options.exact}/${options.total}` : key
+  const i18n = { t, language: 'en', resolvedLanguage: 'en' }
+  return { useTranslation: () => ({ t, i18n }) }
+})
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({

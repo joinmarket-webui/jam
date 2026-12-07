@@ -20,13 +20,15 @@ interface FeeBucket {
 type DecimalFee = { magnitude: number; digits: string }
 
 const parseDecimalFee = (value: number | string): DecimalFee | undefined => {
-  const match = /^\+?(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(String(value).trim())
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(String(value).trim())
   if (!match) return undefined
-  const [, whole, fraction = '', exponent = '0'] = match
+  const [, sign, whole, fraction = '', exponent = '0'] = match
   const coefficient = whole + fraction
   if (!coefficient) return undefined
   const firstNonzero = coefficient.search(/[1-9]/)
   if (firstNonzero === -1) return { magnitude: -Infinity, digits: '' }
+
+  if (sign === '-') return undefined
 
   const magnitude = whole.length - firstNonzero + Number(exponent)
   if (!Number.isSafeInteger(magnitude)) return undefined
