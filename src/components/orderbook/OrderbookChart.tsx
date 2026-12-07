@@ -15,30 +15,58 @@ interface FeeBucket {
   near: number
 }
 
+// The watcher sends relative fees as decimal strings. Comparing their Number
+// conversions can turn fees on either side of a grid point into exact matches.
+type DecimalFee = { magnitude: number; digits: string }
+
+const parseDecimalFee = (value: number | string): DecimalFee | undefined => {
+  const match = /^\+?(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(String(value).trim())
+  if (!match) return undefined
+  const [, whole, fraction = '', exponent = '0'] = match
+  const coefficient = whole + fraction
+  if (!coefficient) return undefined
+  const firstNonzero = coefficient.search(/[1-9]/)
+  if (firstNonzero === -1) return { magnitude: -Infinity, digits: '' }
+
+  const magnitude = whole.length - firstNonzero + Number(exponent)
+  if (!Number.isSafeInteger(magnitude)) return undefined
+  return { magnitude, digits: coefficient.slice(firstNonzero).replace(/0+$/, '') }
+}
+
+const compareDecimalFees = (a: DecimalFee, b: DecimalFee): number => {
+  if (a.magnitude !== b.magnitude) return a.magnitude < b.magnitude ? -1 : 1
+  // Digits are compared as though right-padded with zeroes. With trailing
+  // zeroes removed, a proper prefix always represents the smaller value.
+  return a.digits < b.digits ? -1 : a.digits > b.digits ? 1 : 0
+}
+
 const bucketByQuantizationBand = (entries: OrderTableEntry[], mode: FeeMode) => {
-  const offersByMaker = new Map<string, OrderTableEntry>()
+  const offersByMaker = new Map<string, DecimalFee>()
 
   for (const entry of entries) {
     if (entry.bondValue.value <= 0) continue
     if (mode === 'absolute' && !entry.type.isAbsolute) continue
     if (mode === 'relative' && !entry.type.isRelative) continue
 
+    const fee = parseDecimalFee(entry.fee.wireValue ?? entry.fee.value)
+    if (!fee) continue
     const previous = offersByMaker.get(entry.counterparty)
-    if (Number.isFinite(entry.fee.value) && (!previous || entry.fee.value < previous.fee.value)) {
-      offersByMaker.set(entry.counterparty, entry)
+    if (!previous || compareDecimalFees(fee, previous) < 0) {
+      offersByMaker.set(entry.counterparty, fee)
     }
   }
 
   const grid = OFFER_FEE_BANDS[mode]
+  const gridFees = grid.map((fee) => parseDecimalFee(fee)!)
   const buckets: FeeBucket[] = grid.map((fee) => ({ fee, exact: 0, near: 0 }))
   const above: FeeBucket = { exact: 0, near: 0 }
   let exactTotal = 0
 
-  for (const offer of offersByMaker.values()) {
-    const index = grid.findIndex((fee) => fee >= offer.fee.value)
+  for (const offerFee of offersByMaker.values()) {
+    const index = gridFees.findIndex((fee) => compareDecimalFees(fee, offerFee) >= 0)
     const bucket = index === -1 ? above : buckets[index]
 
-    if (index !== -1 && offer.fee.value === grid[index]) {
+    if (index !== -1 && compareDecimalFees(gridFees[index], offerFee) === 0) {
       bucket.exact += 1
       exactTotal += 1
     } else {

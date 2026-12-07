@@ -19,11 +19,16 @@ vi.mock('@/components/ui/tooltip', () => ({
   TooltipContent: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
 
-const offer = (counterparty: string, feeValue: number, type: 'relative' | 'absolute', bondValue = 1): OrderTableEntry =>
+const offer = (
+  counterparty: string,
+  feeValue: number | string,
+  type: 'relative' | 'absolute',
+  bondValue = 1,
+): OrderTableEntry =>
   ({
     counterparty,
     type: { isAbsolute: type === 'absolute', isRelative: type === 'relative' },
-    fee: { value: feeValue },
+    fee: { value: Number(feeValue), wireValue: feeValue },
     bondValue: { value: bondValue },
   }) as unknown as OrderTableEntry
 
@@ -67,5 +72,31 @@ describe('OrderbookChart', () => {
       }),
     ).toBeInTheDocument()
     expect(screen.getByText('orderbook.chart_absolute_axis')).toBeInTheDocument()
+  })
+  it('separates valid decimal quotes that collapse to the same Number at a grid boundary', () => {
+    const below = '0.000099999999999999999'
+    const exact = '1.000000e-4'
+    const above = '0.000100000000000000001'
+    expect([below, exact, above].map(Number)).toEqual([0.0001, 0.0001, 0.0001])
+
+    render(
+      <OrderbookChart
+        entries={[
+          offer('above', above, 'relative'),
+          offer('exact', exact, 'relative'),
+          offer('below', below, 'relative'),
+          offer('multiple', above, 'relative'),
+          offer('multiple', below, 'relative'),
+        ]}
+      />,
+    )
+
+    expect(screen.getByText('orderbook.chart_exact_summary {"exact":1,"total":4}')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'orderbook.chart_tooltip {"fee":"0.01%","exact":1,"near":2}' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'orderbook.chart_tooltip {"fee":"0.02%","exact":0,"near":1}' }),
+    ).toBeInTheDocument()
   })
 })

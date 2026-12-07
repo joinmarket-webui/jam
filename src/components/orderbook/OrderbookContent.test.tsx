@@ -1,6 +1,7 @@
 import type React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { OrderbookFidelityBond, OrderbookOffer } from '@/lib/api/orderbook'
 import { withTimeZone } from '@/test/withTimeZone'
@@ -8,7 +9,8 @@ import { OrderbookContent } from './OrderbookContent'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, options?: { exact: number; total: number }) =>
+      key === 'orderbook.chart_exact_summary' && options ? `${key} ${options.exact}/${options.total}` : key,
     i18n: { t: (key: string) => key, language: 'en', resolvedLanguage: 'en' },
   }),
 }))
@@ -133,5 +135,17 @@ describe('OrderbookContent fidelity bonds', () => {
     }).finally(() => {
       fidelityBonds.current = []
     })
+  })
+})
+
+describe('OrderbookContent fee-band chart', () => {
+  it('keeps the watcher’s decimal quote through the API-to-chart mapping', async () => {
+    await renderWithOffers([
+      { ...offer('exact', 0, 1_000_000), cjfee: '0.0001', fidelity_bond_value: 1 },
+      { ...offer('above', 0, 1_000_000), cjfee: '0.000100000000000000001', fidelity_bond_value: 1 },
+    ])
+
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'orderbook.tab_charts' }))
+    expect(await screen.findByText('orderbook.chart_exact_summary 1/2')).toBeInTheDocument()
   })
 })

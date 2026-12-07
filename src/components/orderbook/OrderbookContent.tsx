@@ -69,12 +69,14 @@ const offerToTableEntry = (
       typeof offer.cjfee === 'number'
         ? {
             value: offer.cjfee,
+            wireValue: offer.cjfee,
             displayValue: String(offer.cjfee),
           }
         : (() => {
             const value = Number.parseFloat(offer.cjfee || '0')
             return {
               value,
+              wireValue: offer.cjfee ?? undefined,
               displayValue: factorToPercentage(value).toFixed(4) + '%',
             }
           })(),
