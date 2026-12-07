@@ -655,7 +655,7 @@ describe('Sweep phase progress widths', () => {
   })
 
   it('divides a schedule with no between-phase waits evenly', () => {
-    expect(progressFor([0, 0, 999]).map((step) => step.widthPercent)).toEqual(new Array(3).fill(100 / 3))
+    expect(progressFor([0, 0, 999]).map((step) => step.widthPercent)).toEqual([100 / 3, 100 / 3, 100 / 3])
   })
 
   it('allocates the remaining width by prior waits without going over 100%', () => {
@@ -668,8 +668,7 @@ describe('Sweep phase progress widths', () => {
   })
 
   it('preserves visible steps and weighting when 3% per step cannot fit', () => {
-    const waits = new Array<number>(101).fill(0)
-    waits[0] = 60
+    const waits = Array.from({ length: 101 }, (_, index) => (index === 0 ? 60 : 0))
     const widths = progressFor(waits).map((step) => step.widthPercent)
     expect(widths).toHaveLength(waits.length)
     expect(widths.every((width) => width > 0)).toBe(true)
