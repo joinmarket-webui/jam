@@ -666,6 +666,7 @@
       "text_bond_locktime": "bloqueado até {{date}}"
     },
     "report": {
+      "error_loading": "Não foi possível carregar o relatório de lucros. Tente atualizar.",
       "title": "Relatório de Lucros",
       "text_report_summary_one": "{{ count }} registro",
       "text_report_summary_many": "{{ count }} registros",
@@ -785,6 +786,7 @@
         "title_expired": "Título de Fidelidade <1>expirado</1>",
         "label_locked_until": "Trancado até",
         "label_expired_on": "Expirado em",
+        "text_recently_expired": "Após a expiração, pode levar uma hora ou mais até que os fundos possam ser gastos. Se o desbloqueio ou a renovação falhar, tente novamente mais tarde.",
         "label_address": "Endereço bloqueado",
         "button_spend": "Desbloquear fundos",
         "button_renew": "Renovar título"
