@@ -57,9 +57,9 @@ export const OrderbookTable = ({
 
   const counterpartyCounts = useMemo(() => {
     const counts = new Map<string, number>()
-    tableEntries.forEach((entry) => {
+    for (const entry of tableEntries) {
       counts.set(entry.counterparty, (counts.get(entry.counterparty) || 0) + 1)
-    })
+    }
     return counts
   }, [tableEntries])
 
