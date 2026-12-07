@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 import { JM_TUMBLER_MIN_CONFIRMATIONS_BETWEEN_PHASES } from '@/constants/jm'
 import type { Jar } from '@/context/JamWalletInfoContext'
 import { parseTimestamp } from '@/lib/dateUtils'
-import { MEAN_DURATION_BETWEEN_BLOCKS_SECONDS, percentageToFactor } from '@/lib/utils'
+import { MEAN_DURATION_BETWEEN_BLOCKS_SECONDS } from '@/lib/utils'
 import type { TxId } from '@/store/jmTxStore'
 import type { BitcoinAddress, Factor, JarIndex, Seconds } from '@/types/global'
 
@@ -189,7 +189,7 @@ export const toSchedule = (plan: TumblerPlanResponse, jars: Jar[]): Schedule => 
     externalDestinations,
   }
 
-  const progress = toScheduleProgressSummary(summary, entries, active)
+  const progress = toScheduleProgressSummary(entries, active)
 
   return {
     summary,
@@ -256,39 +256,34 @@ export const toScheduleEntry = (phase: TumblerPhaseResponse, jars: Jar[]): Sched
 }
 
 const toScheduleProgressSummary = (
-  summary: ScheduleSummary,
   entries: ScheduleEntry[],
   activeEntry: ScheduleEntry | undefined,
 ): ScheduleProgressSummary => {
-  const entriesByIndex = entries.reduce(
-    (acc, item) => {
-      acc[item.index] = item
-      return acc
-    },
-    {} as { [key: number]: ScheduleEntry },
-  )
+  const orderedEntries = entries.toSorted((a, b) => a.index - b.index)
+  const count = orderedEntries.length
+  if (count === 0) return { steps: [] }
 
-  const remainder = Math.max(
-    1,
-    (1 - percentageToFactor(FIRST_STEP_WIDTH_PERCENT)) * summary.totalWaitDurationBetweenPhasesInSeconds,
-  )
-
-  const steps: ScheduleProgressStep[] = Object.values(entriesByIndex).map((entry) => {
-    const previousEntry: ScheduleEntry | undefined = entriesByIndex[entry.index - 1]
-    const widthPercent =
-      entry.index === 0
-        ? FIRST_STEP_WIDTH_PERCENT
-        : Math.max(MIN_STEP_WIDTH_PERCENT, ((previousEntry?.waitTimeInSeconds ?? 0) / remainder) * 100)
-
-    return {
-      widthPercent,
-      completed: entry.status.completed === true,
-      active: entry === activeEntry,
-    }
-  })
+  // Later segments are weighted by the wait before them. The last phase's
+  // own wait is never part of this track, and real weights are not rounded.
+  const waits = orderedEntries.slice(0, -1).map((entry) => Math.max(0, entry.waitTimeInSeconds))
+  const totalWait = waits.reduce((sum, wait) => sum + wait, 0)
+  const remainingWidth = 100 - FIRST_STEP_WIDTH_PERCENT
+  // Keep zero-wait steps visible without consuming the entire width budget
+  // when there are too many phases to give every step the normal minimum.
+  const minimumWidth = count > 1 ? Math.min(MIN_STEP_WIDTH_PERCENT, remainingWidth / (2 * (count - 1))) : 0
+  const weightedWidth = remainingWidth - minimumWidth * (count - 1)
 
   return {
-    steps,
+    steps: orderedEntries.map((entry, index) => ({
+      widthPercent:
+        totalWait === 0
+          ? 100 / count
+          : index === 0
+            ? FIRST_STEP_WIDTH_PERCENT
+            : minimumWidth + (waits[index - 1] / totalWait) * weightedWidth,
+      completed: entry.status.completed === true,
+      active: entry === activeEntry,
+    })),
   }
 }
 

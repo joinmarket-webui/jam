@@ -27,7 +27,7 @@ import type { Schedule, ScheduleProgressSummary } from './scheduleUtils'
 
 const SweepProgressBar = ({ progress }: { progress: ScheduleProgressSummary }) => {
   return (
-    <div className="bg-muted flex h-3 w-full overflow-hidden rounded-full">
+    <div data-testid="sweep-progress-track" className="bg-muted flex h-3 w-full overflow-hidden rounded-full">
       {progress.steps.map((step, index) => (
         <div
           key={index}

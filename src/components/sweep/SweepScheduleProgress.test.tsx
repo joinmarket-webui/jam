@@ -167,6 +167,8 @@ describe('SweepScheduleProgress', () => {
 
     expect(screen.getByText('scheduler.progress_tldr_hours:{"length":"2","hours":"2"}')).toBeInTheDocument()
     expect(screen.getByText('scheduler.alert_schedule_completed_title')).toBeInTheDocument()
+    const segments = Array.from(screen.getByTestId('sweep-progress-track').children) as HTMLElement[]
+    expect(segments.map((segment) => segment.style.width)).toEqual(['5%', '95%'])
   })
 
   it('shows failed schedule', () => {
