@@ -3,6 +3,74 @@ import { describe, expect, it } from 'vitest'
 import { formatDuration, toSchedule } from './scheduleUtils'
 
 describe('scheduleUtils', () => {
+  describe('estimated total duration', () => {
+    type Phase = TumblerPlanResponse['phases'][number]
+
+    const phase = (index: number, overrides: Partial<Phase> = {}): Phase => ({
+      kind: 'taker_coinjoin',
+      index,
+      status: 'pending',
+      wait_seconds: 0,
+      started_at: null,
+      finished_at: null,
+      error: null,
+      mixdepth: 0,
+      amount: 0,
+      amount_fraction: null,
+      counterparty_count: 2,
+      destination: 'INTERNAL',
+      txid: null,
+      duration_seconds: null,
+      target_cj_count: null,
+      idle_timeout_seconds: null,
+      cj_served: null,
+      attempt_count: 0,
+      ...overrides,
+    })
+
+    const estimate = (...phases: Phase[]): number =>
+      toSchedule(
+        {
+          plan_id: 'estimate-test',
+          wallet_name: 'wallet.jmdat',
+          status: 'pending',
+          destinations: [],
+          current_phase: 0,
+          phases,
+          created_at: '2009-01-03T10:35:51.466560+00:00',
+          updated_at: '2009-01-03T10:35:51.466560+00:00',
+          error: null,
+          stale: false,
+        },
+        [],
+      ).summary.estimatedTotalDurationInSeconds
+
+    it('counts a single taker phase without a trailing delay or confirmation gate', () => {
+      expect(estimate(phase(0, { wait_seconds: 3600 }))).toBe(66)
+    })
+
+    it('counts a timed maker session without treating a missing idle timeout as zero', () => {
+      expect(estimate(phase(0, { kind: 'maker_session', duration_seconds: 3600 }))).toBe(3960)
+    })
+
+    it('uses the midpoint of the idle and hard bounds, capped by the hard bound', () => {
+      expect(estimate(phase(0, { kind: 'maker_session', duration_seconds: 3600, idle_timeout_seconds: 1200 }))).toBe(
+        2640,
+      )
+      expect(estimate(phase(0, { kind: 'maker_session', duration_seconds: 60, idle_timeout_seconds: 1200 }))).toBe(66)
+    })
+
+    it('adds the taker confirmation gate and scheduled delays separately, never for the terminal wait', () => {
+      expect(
+        estimate(
+          phase(0, { wait_seconds: 120 }),
+          phase(1, { kind: 'maker_session', duration_seconds: 600, wait_seconds: 180 }),
+          phase(2, { wait_seconds: 3600 }),
+        ),
+      ).toBe(5082)
+    })
+  })
+
   it('creates schedule from tumbler plan', () => {
     const response: TumblerPlanResponse = {
       plan_id: 'any',
