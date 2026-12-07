@@ -23,9 +23,9 @@ vi.mock('@/constants/debugFeatures', () => ({
 const createDeferred = <T,>() => {
   let resolve!: (value: T) => void
   let reject!: (reason?: unknown) => void
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res
-    reject = rej
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
   })
   return { promise, resolve, reject }
 }
@@ -226,15 +226,15 @@ describe('useQueryWalletHistory (wallet identity isolation)', () => {
   })
 
   it('does not restore wallet A rows when wallet B request fails', async () => {
-    const fetchMock = vi.fn(async (request: Request) => {
+    const fetchMock = vi.fn((request: Request) => {
       const wallet = parseWalletFromRequest(request)
       if (wallet === 'wallet_a.jmdat') {
-        return makeHistoryResponse('wallet_a_tx')
+        return Promise.resolve(makeHistoryResponse('wallet_a_tx'))
       }
       if (wallet === 'wallet_b.jmdat') {
-        return Response.json({ message: 'Failed to load history' }, { status: 500 })
+        return Promise.resolve(Response.json({ message: 'Failed to load history' }, { status: 500 }))
       }
-      throw new Error(`Unexpected wallet request: ${wallet}`)
+      return Promise.reject(new Error(`Unexpected wallet request: ${wallet}`))
     })
     vi.stubGlobal('fetch', fetchMock)
 
