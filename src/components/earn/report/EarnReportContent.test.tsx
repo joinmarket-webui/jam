@@ -6,6 +6,7 @@ import type { EarnReportEntry } from './hooks/useQueryYieldgenReport'
 
 const mocks = vi.hoisted(() => ({
   createObjectURL: vi.fn<(blob: Blob) => string>(() => 'blob:earn-report'),
+  dataUpdatedAt: 0,
   developerMode: false,
   entries: [] as EarnReportEntry[],
   error: vi.fn<() => Error | null>(() => null),
@@ -28,6 +29,7 @@ vi.mock('@/components/dev/DevBadge', () => ({
 vi.mock('@/components/earn/report/hooks/useQueryYieldgenReport', () => ({
   useQueryYieldgenReport: ({ enabled }: { enabled: boolean }) => ({
     data: enabled ? mocks.entries : undefined,
+    dataUpdatedAt: mocks.dataUpdatedAt,
     error: mocks.error(),
     isLoading: mocks.isLoading,
     isRefetching: mocks.isRefetching,
@@ -77,7 +79,9 @@ vi.mock('@/store/jamSettingsStore', () => ({
 }))
 
 vi.mock('./EarnReportChart', () => ({
-  EarnReportChart: ({ entries }: { entries: EarnReportEntry[] }) => <div>chart:{entries.length}</div>,
+  EarnReportChart: ({ entries, asOf }: { entries: EarnReportEntry[]; asOf?: number }) => (
+    <div data-as-of={asOf}>chart:{entries.length}</div>
+  ),
 }))
 
 const entry = (overrides: Partial<EarnReportEntry>): EarnReportEntry => ({
@@ -96,6 +100,7 @@ describe('EarnReportContent', () => {
   beforeEach(() => {
     mocks.error.mockReturnValue(null)
     vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-06-14T12:00:00.000Z').getTime())
+    mocks.dataUpdatedAt = 0
     mocks.developerMode = false
     mocks.entries = [
       entry({ earnedAmount: 100, notes: 'first maker note' }),
@@ -230,6 +235,36 @@ describe('EarnReportContent', () => {
 
     await waitFor(() => expect(mocks.refetch).toHaveBeenCalled())
     createElement.mockRestore()
+  })
+
+  it('advances the chart and summary windows together on a same-data refresh across midnight', () => {
+    withTimeZone('America/New_York', () => {
+      const before = new Date(2026, 2, 8, 23, 55).getTime()
+      const after = new Date(2026, 2, 9, 0, 5).getTime()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(before)
+      mocks.dataUpdatedAt = before
+      mocks.entries = [
+        entry({ earnedAmount: 30, timestamp: new Date(2026, 1, 7, 12) }),
+        entry({ earnedAmount: 60, timestamp: new Date(2026, 2, 7, 23, 1) }),
+        entry({ earnedAmount: 90, timestamp: new Date(2026, 2, 8, 12) }),
+      ]
+
+      const { rerender } = render(<EarnReportContent enabled />)
+      const stat = (key: string) => screen.getByText(`earn.report.stats.${key}`).parentElement
+      expect(stat('earned_30days')).toHaveTextContent('balance:180')
+      expect(stat('earned_24hours')).toHaveTextContent('balance:150')
+
+      clock.mockReturnValue(after)
+      fireEvent.click(screen.getByRole('button', { name: 'global.refresh' }))
+      // React Query can keep the same data reference when a response is unchanged.
+      mocks.dataUpdatedAt = after
+      rerender(<EarnReportContent enabled />)
+
+      expect(stat('earned_30days')).toHaveTextContent('balance:150')
+      expect(stat('earned_24hours')).toHaveTextContent('balance:90')
+      expect(stat('earned_total')).toHaveTextContent('balance:180')
+      expect(screen.getByText('chart:3')).toHaveAttribute('data-as-of', String(after))
+    })
   })
 
   it('exports all filtered rows regardless of pagination', async () => {
