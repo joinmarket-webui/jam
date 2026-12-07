@@ -86,7 +86,7 @@ describe('useQueryWalletHistory (wallet identity isolation)', () => {
       ({ walletFileName }: { walletFileName: WalletFileName }) => useQueryWalletHistory({ walletFileName, limit: 10 }),
       {
         wrapper,
-        initialProps: { walletFileName: 'wallet_a.jmdat' as WalletFileName },
+        initialProps: { walletFileName: 'wallet_a.jmdat' },
       },
     )
     cleanupCallbacks.push(unmount)
@@ -94,7 +94,7 @@ describe('useQueryWalletHistory (wallet identity isolation)', () => {
     await waitFor(() => expect(result.current.history).toHaveLength(1))
     expect(result.current.history[0]?.txid).toBe('wallet_a_tx')
 
-    rerender({ walletFileName: 'wallet_b.jmdat' as WalletFileName })
+    rerender({ walletFileName: 'wallet_b.jmdat' })
 
     await waitFor(() => expect(result.current.queryResult.isFetching).toBe(true))
     expect(result.current.history).toEqual([])
@@ -133,17 +133,17 @@ describe('useQueryWalletHistory (wallet identity isolation)', () => {
       ({ walletFileName }: { walletFileName: WalletFileName }) => useQueryWalletHistory({ walletFileName, limit: 10 }),
       {
         wrapper,
-        initialProps: { walletFileName: 'wallet_b.jmdat' as WalletFileName },
+        initialProps: { walletFileName: 'wallet_b.jmdat' },
       },
     )
     cleanupCallbacks.push(unmount)
 
     await waitFor(() => expect(result.current.history[0]?.txid).toBe('wallet_b_tx'))
 
-    rerender({ walletFileName: 'wallet_a.jmdat' as WalletFileName })
+    rerender({ walletFileName: 'wallet_a.jmdat' })
     await waitFor(() => expect(result.current.history[0]?.txid).toBe('wallet_a_tx'))
 
-    rerender({ walletFileName: 'wallet_b.jmdat' as WalletFileName })
+    rerender({ walletFileName: 'wallet_b.jmdat' })
 
     expect(result.current.history[0]?.txid).toBe('wallet_b_tx')
     expect(result.current.queryResult.isPlaceholderData).toBe(false)
@@ -164,8 +164,7 @@ describe('useQueryWalletHistory (wallet identity isolation)', () => {
 
     const { wrapper } = setupTest()
     const { result, rerender, unmount } = renderHook(
-      ({ limit }: { limit: number }) =>
-        useQueryWalletHistory({ walletFileName: 'wallet_a.jmdat' as WalletFileName, limit }),
+      ({ limit }: { limit: number }) => useQueryWalletHistory({ walletFileName: 'wallet_a.jmdat', limit }),
       {
         wrapper,
         initialProps: { limit: 10 },
@@ -208,14 +207,14 @@ describe('useQueryWalletHistory (wallet identity isolation)', () => {
       ({ walletFileName }: { walletFileName: WalletFileName }) => useQueryWalletHistory({ walletFileName, limit: 10 }),
       {
         wrapper,
-        initialProps: { walletFileName: 'wallet_a.jmdat' as WalletFileName },
+        initialProps: { walletFileName: 'wallet_a.jmdat' },
       },
     )
     cleanupCallbacks.push(unmount)
 
     await waitFor(() => expect(result.current.queryResult.isFetching).toBe(true))
 
-    rerender({ walletFileName: 'wallet_b.jmdat' as WalletFileName })
+    rerender({ walletFileName: 'wallet_b.jmdat' })
     await waitFor(() => expect(result.current.history[0]?.txid).toBe('wallet_b_tx'))
 
     walletADeferred.resolve(makeHistoryResponse('wallet_a_tx'))
@@ -243,14 +242,14 @@ describe('useQueryWalletHistory (wallet identity isolation)', () => {
       ({ walletFileName }: { walletFileName: WalletFileName }) => useQueryWalletHistory({ walletFileName, limit: 10 }),
       {
         wrapper,
-        initialProps: { walletFileName: 'wallet_a.jmdat' as WalletFileName },
+        initialProps: { walletFileName: 'wallet_a.jmdat' },
       },
     )
     cleanupCallbacks.push(unmount)
 
     await waitFor(() => expect(result.current.history[0]?.txid).toBe('wallet_a_tx'))
 
-    rerender({ walletFileName: 'wallet_b.jmdat' as WalletFileName })
+    rerender({ walletFileName: 'wallet_b.jmdat' })
 
     await waitFor(() => expect(result.current.queryResult.isError).toBe(true))
     expect(result.current.history).toEqual([])
