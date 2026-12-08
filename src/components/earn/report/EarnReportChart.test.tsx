@@ -80,6 +80,24 @@ describe('EarnReportChart', () => {
     })
   })
 
+  it('rebuckets unchanged rows when the shared report clock crosses midnight', () => {
+    withRuntimeLocale('en-US', () => {
+      withTimeZone('America/New_York', () => {
+        const entries = [entry(30, new Date(2026, 2, 7, 12)), entry(60, new Date(2026, 2, 8, 12))]
+        const { container, rerender } = render(
+          <EarnReportChart entries={entries} days={2} asOf={new Date(2026, 2, 8, 23, 55).getTime()} />,
+        )
+        expect(bucketLabels(container)).toEqual(['Mar 7', 'Mar 8'])
+        expect(screen.getByText('30')).toBeInTheDocument()
+
+        rerender(<EarnReportChart entries={entries} days={2} asOf={new Date(2026, 2, 9, 0, 5).getTime()} />)
+        expect(bucketLabels(container)).toEqual(['Mar 8', 'Mar 9'])
+        expect(screen.queryByText('30')).not.toBeInTheDocument()
+        expect(screen.getByText('60')).toBeInTheDocument()
+      })
+    })
+  })
+
   it('does not skip the day daylight saving time starts', () => {
     withRuntimeLocale('en-US', () => {
       // 2026-03-08 has 23 hours in New York

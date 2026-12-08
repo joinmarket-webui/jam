@@ -1,9 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { EarnReportEntry } from '@/components/earn/report/hooks/useQueryYieldgenReport'
 import { Balance } from '@/components/ui/jam/Balance'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import type { Days } from '@/types/global'
+import type { Days, Milliseconds } from '@/types/global'
 
 const DEFAULT_CHART_DAYS: Days = 30
 
@@ -17,11 +17,11 @@ interface DayBucket {
 // Buckets are calendar days in local time. Not every day has 24 hours (e.g. on
 // daylight saving time changes), hence the boundaries are local midnights and
 // not derived by adding or subtracting a fixed amount of milliseconds.
-const bucketByDay = (entries: EarnReportEntry[], days: Days): DayBucket[] => {
+const bucketByDay = (entries: EarnReportEntry[], days: Days, asOf: Milliseconds): DayBucket[] => {
   if (days < 0) {
     return []
   }
-  const now = new Date()
+  const now = new Date(asOf)
   const buckets: DayBucket[] = []
 
   for (let index = days - 1; index >= 0; index--) {
@@ -45,11 +45,14 @@ const bucketByDay = (entries: EarnReportEntry[], days: Days): DayBucket[] => {
 interface EarnReportChartProps {
   entries: EarnReportEntry[]
   days?: Days
+  asOf?: Milliseconds
 }
 
-export const EarnReportChart = ({ entries, days = DEFAULT_CHART_DAYS }: EarnReportChartProps) => {
+export const EarnReportChart = ({ entries, days = DEFAULT_CHART_DAYS, asOf }: EarnReportChartProps) => {
   const { t } = useTranslation()
-  const buckets = useMemo(() => bucketByDay(entries, days), [entries, days])
+  const [openedAt] = useState(() => Date.now())
+  const reportTime = asOf ?? openedAt
+  const buckets = useMemo(() => bucketByDay(entries, days, reportTime), [entries, days, reportTime])
   const maxEarned = useMemo(() => Math.max(...buckets.map((bucket) => bucket.earned), 1), [buckets])
   const hasData = buckets.some((bucket) => bucket.earned > 0)
 

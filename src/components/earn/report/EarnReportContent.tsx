@@ -64,9 +64,12 @@ interface EarnReportContentProps {
 
 export const EarnReportContent = ({ className, enabled }: EarnReportContentProps) => {
   const { t } = useTranslation()
-  const { data: entries, error, isLoading, refetch, isRefetching } = useQueryYieldgenReport({ enabled })
+  const { data: entries, dataUpdatedAt, error, isLoading, refetch, isRefetching } = useQueryYieldgenReport({ enabled })
   const { enabled: isDeveloperMode } = useDeveloperMode()
-  const [now] = useState(() => Date.now())
+  const [openedAt] = useState(() => Date.now())
+  // Successful refetches advance the report clock even when the rows are unchanged.
+  // Opening with cached data must not reuse an older reporting date.
+  const now = Math.max(openedAt, dataUpdatedAt ?? 0)
 
   const [demoEntries, setDemoEntries] = useState<EarnReportEntry[]>([])
   const [sorting, setSorting] = useState<SortingState>([{ id: 'timestamp', desc: true }])
@@ -202,7 +205,7 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
           </div>
 
           {/* Daily earnings chart */}
-          <EarnReportChart entries={allEntries} />
+          <EarnReportChart entries={allEntries} asOf={now} />
 
           {/* Toolbar: search + refresh */}
           <div className="flex w-full flex-col items-start justify-center gap-2 md:flex-row md:items-center md:justify-between">
