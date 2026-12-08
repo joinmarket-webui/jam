@@ -27,6 +27,7 @@ export interface OrderTableEntry {
   }
   fee: {
     value: number
+    wireValue?: number | string // exact backend value for fee-band comparisons
     displayValue: string // example: "250" (abs offers) or "0.000100%" (rel offers)
   }
   minerFeeContribution: string // example: "0"
