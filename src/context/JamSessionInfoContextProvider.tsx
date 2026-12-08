@@ -245,6 +245,23 @@ export const JamSessionInfoContextProvider = ({
     return manualRescanInfo
   }, [getrescaninfoQuery.data, getrescaninfoQuery.dataUpdatedAt, manualRescanInfo, state?.rescanning])
 
+  useEffect(() => {
+    if (
+      manualRescanInfo.rescanning &&
+      getrescaninfoQuery.data?.rescanning === false &&
+      state?.rescanning !== true &&
+      (manualRescanInfo.updatedAt === undefined || manualRescanInfo.updatedAt < getrescaninfoQuery.dataUpdatedAt)
+    ) {
+      setManualRescanInfo((prev) => (prev.rescanning ? { ...prev, rescanning: false } : prev))
+    }
+  }, [
+    manualRescanInfo.rescanning,
+    manualRescanInfo.updatedAt,
+    getrescaninfoQuery.data?.rescanning,
+    getrescaninfoQuery.dataUpdatedAt,
+    state?.rescanning,
+  ])
+
   const value = {
     blockHeight: state?.block_height ?? undefined,
     takerInfo,
