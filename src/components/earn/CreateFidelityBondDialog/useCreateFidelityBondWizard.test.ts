@@ -697,6 +697,62 @@ describe('useCreateFidelityBondWizard', () => {
       expect(onOpenChange).toHaveBeenCalledTimes(1)
     })
 
+    it('ignores close requests while freezing, so the frozen utxos are not left behind', async () => {
+      const onOpenChange = vi.fn()
+      const { result } = renderHook(() => useCreateFidelityBondWizard(true, onOpenChange, 'wallet.jmdat'))
+      let resolveFreeze: ((value: unknown) => void) | undefined
+      mocks.freezeMutateAsync.mockImplementation((options: FreezeRequest) =>
+        options.body.freeze
+          ? new Promise((resolve) => {
+              resolveFreeze = resolve
+            })
+          : Promise.resolve(undefined),
+      )
+
+      act(() => result.current.setSelectedLockdate(minLockdateOption()))
+      act(() => result.current.setSelectedJarIndex(0))
+      act(() => result.current.toggleUtxoSelection(result.current.availableUtxos[0]))
+      act(() => result.current.setStep('freeze_utxos'))
+      act(() => void result.current.handleNext())
+
+      act(() => result.current.handleOpenChange(false))
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      act(() => resolveFreeze?.(undefined))
+      await waitFor(() => expect(result.current.step).toBe('review'))
+      expect(result.current.frozenUtxos.map((it) => it.utxo)).toEqual(['small:0'])
+
+      // closing now undoes the freeze step
+      act(() => result.current.handleOpenChange(false))
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+      expect(unfreezeCalls()).toEqual(['small:0'])
+    })
+
+    it('ignores close requests while the bond is being created', async () => {
+      const onOpenChange = vi.fn()
+      const { result } = renderHook(() => useCreateFidelityBondWizard(true, onOpenChange, 'wallet.jmdat'))
+      await freezeToReview(result)
+      let resolveSend: ((value: unknown) => void) | undefined
+      mocks.directSendMutateAsync.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveSend = resolve
+          }),
+      )
+
+      act(() => result.current.setConfirmationChecked(true))
+      act(() => void result.current.handleNext())
+      await waitFor(() => expect(result.current.step).toBe('creating'))
+
+      act(() => result.current.handleOpenChange(false))
+      expect(onOpenChange).not.toHaveBeenCalled()
+      expect(result.current.step).toBe('creating')
+
+      act(() => resolveSend?.({ txinfo: { txid: 'created-tx' } }))
+      await waitFor(() => expect(result.current.step).toBe('success'))
+      expect(result.current.txResult).toEqual({ txinfo: { txid: 'created-tx' } })
+    })
+
     it('unfreezes them when going back to the utxo selection', async () => {
       const { result } = renderHook(() => useCreateFidelityBondWizard(true, vi.fn(), 'wallet.jmdat'))
       await freezeToReview(result)

@@ -51,6 +51,7 @@ export function useCreateFidelityBondWizard(
   const [utxoPage, setUtxoPage] = useState(0)
   const [txResult, setTxResult] = useState<DirectSendResponse | undefined>()
   const isUnfreezingRef = useRef(false)
+  const isFreezingRef = useRef(false)
 
   const { freezeUtxo, unfreezeUtxo, directSend, error, setError } = useFidelityBondMutations({
     unfreezeErrorKey: 'earn.fidelity_bond.error_unfreezing_utxos',
@@ -286,9 +287,11 @@ export function useCreateFidelityBondWizard(
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
-      if (isUnfreezingRef.current) return
+      // Closing must not reset the wizard while utxos are being (un)frozen or the bond is being
+      // created, otherwise utxos frozen for the bond stay frozen without the user noticing
+      if (isUnfreezingRef.current || isFreezingRef.current || step === 'creating') return
       // The bond was not created, so the UTXOs frozen for it must not stay frozen
-      if (frozenUtxos.length > 0 && step !== 'creating' && step !== 'success') {
+      if (frozenUtxos.length > 0 && step !== 'success') {
         void closeAfterUnfreezing()
         return
       }
@@ -381,6 +384,7 @@ export function useCreateFidelityBondWizard(
 
   const handleFreezeUtxos = async () => {
     const frozen: Utxo[] = []
+    isFreezingRef.current = true
     try {
       for (const utxo of utxosToFreeze) {
         await freezeUtxo.mutateAsync({
@@ -403,6 +407,8 @@ export function useCreateFidelityBondWizard(
           // logged via onError
         }
       }
+    } finally {
+      isFreezingRef.current = false
     }
   }
 
