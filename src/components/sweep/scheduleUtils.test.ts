@@ -687,3 +687,67 @@ describe('formatDuration', () => {
     expect(formatDuration(seconds, t)).toBe('global.duration_days_hours(days=6,hours=7)')
   })
 })
+
+const progressFor = (waits: number[]) =>
+  toSchedule(
+    {
+      plan_id: 'p',
+      wallet_name: 'wallet.jmdat',
+      status: 'completed',
+      destinations: [],
+      current_phase: waits.length - 1,
+      stale: false,
+      created_at: '2026-11-01T10:00:00Z',
+      updated_at: '2026-11-01T10:00:00Z',
+      error: null,
+      phases: waits.map((wait_seconds, index) => ({
+        index,
+        kind: 'maker_session',
+        status: 'completed',
+        wait_seconds,
+        started_at: null,
+        finished_at: null,
+        error: null,
+        mixdepth: null,
+        amount: null,
+        amount_fraction: null,
+        counterparty_count: null,
+        destination: null,
+        txid: null,
+        duration_seconds: 600,
+        target_cj_count: null,
+        idle_timeout_seconds: null,
+        cj_served: 0,
+        attempt_count: 0,
+      })),
+    },
+    [],
+  ).progress.steps
+
+describe('Sweep phase progress widths', () => {
+  it('fills the whole track when the only phase is completed', () => {
+    expect(progressFor([0])).toEqual([{ widthPercent: 100, completed: true, active: false }])
+  })
+
+  it('divides a schedule with no between-phase waits evenly', () => {
+    expect(progressFor([0, 0, 999]).map((step) => step.widthPercent)).toEqual([100 / 3, 100 / 3, 100 / 3])
+  })
+
+  it('allocates the remaining width by prior waits without going over 100%', () => {
+    const widths = progressFor([30, 60, 0, 999]).map((step) => step.widthPercent)
+    expect(widths[0]).toBe(5)
+    expect(widths[1]).toBeCloseTo(3 + 86 / 3)
+    expect(widths[2]).toBeCloseTo(3 + (2 * 86) / 3)
+    expect(widths[3]).toBe(3)
+    expect(widths.reduce((sum, width) => sum + width, 0)).toBeCloseTo(100, 10)
+  })
+
+  it('preserves visible steps and weighting when 3% per step cannot fit', () => {
+    const waits = Array.from({ length: 101 }, (_, index) => (index === 0 ? 60 : 0))
+    const widths = progressFor(waits).map((step) => step.widthPercent)
+    expect(widths).toHaveLength(waits.length)
+    expect(widths.every((width) => width > 0)).toBe(true)
+    expect(widths[1]).toBeGreaterThan(widths[2])
+    expect(widths.reduce((sum, width) => sum + width, 0)).toBeCloseTo(100, 10)
+  })
+})
