@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, useMemo } from 'react'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { configsettingMutation } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
-import { useMutation } from '@tanstack/react-query'
+import { CancelledError, useMutation } from '@tanstack/react-query'
 import { AlertTriangleIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useTranslation, Trans } from 'react-i18next'
@@ -173,6 +173,7 @@ export const FeeConfigDialog = ({
     try {
       await feeConfigValidation.refetchAll()
     } catch (error: unknown) {
+      if (error instanceof CancelledError) return
       const reason = getErrorReason(error, t('global.errors.reason_unknown'))
       const errorMessage = t('settings.fees.error_reloading_fee_config_failed', { reason })
       toast.error(errorMessage)

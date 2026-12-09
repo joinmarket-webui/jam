@@ -882,7 +882,11 @@
       "heading_miner_fee_contribution": "Miner Fee Contribution",
       "heading_minimum_size": "Min. Size",
       "heading_maximum_size": "Max. Size",
-      "heading_bond_value": "Bond Value"
+      "heading_bond_value": "Bond Value",
+      "duplicate_identity_badge_one": "{{count}} offer",
+      "duplicate_identity_badge_other": "{{count}} offers",
+      "duplicate_identity_tooltip_one": "This counterparty has {{count}} active offer in the orderbook.",
+      "duplicate_identity_tooltip_other": "This counterparty has {{count}} active offers in the orderbook."
     }
   },
   "scheduler": {
@@ -972,6 +976,7 @@
     "status_skipped": "Skipped",
     "status_pending": "Pending",
     "status_running": "Running",
+    "status_awaiting_confirmation": "Waiting for confirmations",
     "action_earn": "Earn",
     "action_send": "Send",
     "action_sweep": "Sweep",

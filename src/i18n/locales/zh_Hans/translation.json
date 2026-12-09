@@ -660,6 +660,7 @@
       "text_bond_locktime": "锁定至 {{date}}"
     },
     "report": {
+      "error_loading": "加载收入报告失败。请尝试刷新。",
       "title": "收入报告",
       "text_report_summary_one": "{{ count }}个条目",
       "text_report_summary_other": "{{ count }}个条目",
@@ -771,6 +772,7 @@
         "title_expired": "保证金<1>已到期</1>",
         "label_locked_until": "锁定至",
         "label_expired_on": "于此日期到期",
+        "text_recently_expired": "到期后可能需要一小时或更长时间，资金才能移动。如果解锁或续期失败，请稍后再试。",
         "label_address": "时间锁地址",
         "button_spend": "解锁资金",
         "button_renew": "续期保证金"
