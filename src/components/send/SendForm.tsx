@@ -256,7 +256,7 @@ export function SendForm({
   }, [disabled, isSweep, sourceJar, getValues, setValue])
 
   useEffect(() => {
-    if (!formState.dirtyFields.source?.fromJar) {
+    if (disabled || !formState.dirtyFields.source?.fromJar) {
       return
     }
 
@@ -264,7 +264,7 @@ export function SendForm({
       'Validating `source.fromJar` as wallet balance summary changed (e.g. frozen/unfrozen utxos, new transaction, etc.)',
     )
     void trigger('source.fromJar')
-  }, [walletBalanceSummary, trigger, formState.dirtyFields.source?.fromJar])
+  }, [disabled, walletBalanceSummary, trigger, formState.dirtyFields.source?.fromJar])
 
   const destinationJar = useMemo(() => {
     if (destinationJarIndex === undefined) return
