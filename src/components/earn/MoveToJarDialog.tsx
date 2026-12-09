@@ -236,7 +236,11 @@ export function MoveToJarDialog({ open, onOpenChange, walletFileName, utxo }: Mo
               value={destinationAddress}
               copiedMessage={t('global.text_address_copied')}
             >
-              <Address value={destinationAddress} className="animate-in blur-in-10 duration-800" copyable={false} />
+              <Address
+                value={destinationAddress}
+                className="motion-safe:animate-in blur-in-10 duration-800"
+                copyable={false}
+              />
             </CopyableField>
           )}
 
