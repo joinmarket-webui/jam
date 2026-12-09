@@ -739,4 +739,45 @@ describe('SendForm', () => {
     const valuesJson = screen.getByText('values:').nextElementSibling?.textContent ?? '{}'
     expect((JSON.parse(valuesJson) as { numCollaborators?: number }).numCollaborators).toBe(12)
   })
+
+  it('does not validate source.fromJar on wallet balance changes while disabled', async () => {
+    const user = userEvent.setup()
+    const { rerender } = renderForm({ debug: true })
+
+    await user.click(screen.getByRole('button', { name: 'Jar 0' }))
+
+    const emptyJars = [
+      {
+        ...mockJars[0],
+        utxos: [],
+        balanceSummary: {
+          calculatedTotalBalanceInSats: 0,
+          calculatedAvailableBalanceInSats: 0,
+          calculatedConfirmedAvailableBalanceInSats: 0,
+          calculatedAvailableFrozenBalanceInSats: 0,
+          calculatedFrozenOrLockedBalanceInSats: 0,
+        },
+      },
+      ...mockJars.slice(1),
+    ]
+
+    rerender(
+      <SendForm
+        onSubmit={vi.fn()}
+        walletFileName="test.jmdat"
+        jars={emptyJars}
+        walletBalanceSummary={{
+          ...mockBalanceSummary,
+          calculatedAvailableBalanceInSats: 0,
+          calculatedTotalBalanceInSats: 0,
+        }}
+        addressSummary={mockAddressSummary}
+        feeConfigValues={mockFeeConfigValues}
+        disabled={true}
+        debug={true}
+      />,
+    )
+
+    expect(screen.queryByText(/send\.error_/i)).not.toBeInTheDocument()
+  })
 })
