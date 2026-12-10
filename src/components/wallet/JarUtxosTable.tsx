@@ -23,7 +23,7 @@ import { toast } from 'sonner'
 import { Balance } from '@/components/ui/jam/Balance'
 import { TablePagination } from '@/components/ui/jam/TablePagination'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { cn } from '@/lib/utils'
+import { cn, shortenStringMiddle } from '@/lib/utils'
 import { Button } from '../ui/button'
 import { Card, CardContent } from '../ui/card'
 import { Checkbox } from '../ui/checkbox'
@@ -94,6 +94,7 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
       id: 'select-col',
       header: ({ table }: HeaderContext<typeof jarUtxosTableFeatures, UtxoTableEntry, unknown>) => (
         <Checkbox
+          aria-label={t('jar_details.utxo_list.label_select_all')}
           disabled={enableSelectAllToggle === false}
           checked={
             table.getIsAllRowsSelected()
@@ -110,6 +111,9 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
       ),
       cell: ({ row, table }: CellContext<typeof jarUtxosTableFeatures, UtxoTableEntry, unknown>) => (
         <Checkbox
+          aria-label={t('jar_details.utxo_list.label_select_utxo', {
+            address: shortenStringMiddle(row.original.utxo.address, 16),
+          })}
           className="light:bg-background/80"
           checked={row.getIsSelected()}
           disabled={!row.getCanSelect()}
