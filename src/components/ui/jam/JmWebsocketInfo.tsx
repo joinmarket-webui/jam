@@ -22,12 +22,13 @@ type JmWebsocketInfoProps = JmWebsocketIconProps
 
 export const JmWebsocketInfo = ({ className, isOpen, isAuthenticated }: JmWebsocketInfoProps) => {
   const { t } = useTranslation()
+  const label = isOpen ? t('footer.websocket_connected') : t('footer.websocket_disconnected')
   return (
     <Tooltip>
-      <TooltipTrigger>
+      <TooltipTrigger aria-label={label}>
         <JmWebsocketIcon isOpen={isOpen} isAuthenticated={isAuthenticated} className={className} />
       </TooltipTrigger>
-      <TooltipContent>{isOpen ? t('footer.websocket_connected') : t('footer.websocket_disconnected')}</TooltipContent>
+      <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   )
 }
