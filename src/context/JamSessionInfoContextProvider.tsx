@@ -214,9 +214,15 @@ export const JamSessionInfoContextProvider = ({
 
   const getrescaninfoQuery = useQuery({
     ...getrescaninfoQueryOptions,
-    queryFn: withQueryDelay(getrescaninfoQueryOptions.queryFn, {
-      delayBefore: 1_000,
-    }),
+    queryFn: async (context) => {
+      const result = await withQueryDelay(getrescaninfoQueryOptions.queryFn, {
+        delayBefore: 1_000,
+      })(context)
+      if (result.rescanning === false && state?.rescanning !== true) {
+        setManualRescanInfo((previous) => (previous.rescanning ? { ...previous, rescanning: false } : previous))
+      }
+      return result
+    },
     refetchInterval: (query) => {
       const queryData = query.state.data
       if (
