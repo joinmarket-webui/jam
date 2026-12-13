@@ -860,7 +860,13 @@
       "heading_miner_fee_contribution": "Contribution aux frais de minage",
       "heading_minimum_size": "Taille min.",
       "heading_maximum_size": "Taille max.",
-      "heading_bond_value": "Valeur du bond"
+      "heading_bond_value": "Valeur du bond",
+      "duplicate_identity_badge_one": "{{count}} offre",
+      "duplicate_identity_badge_many": "{{count}} offres",
+      "duplicate_identity_badge_other": "{{count}} offres",
+      "duplicate_identity_tooltip_one": "Cette contrepartie a {{count}} offre active dans le carnet d'ordres.",
+      "duplicate_identity_tooltip_many": "Cette contrepartie a {{count}} offres actives dans le carnet d'ordres.",
+      "duplicate_identity_tooltip_other": "Cette contrepartie a {{count}} offres actives dans le carnet d'ordres."
     }
   },
   "scheduler": {
@@ -951,6 +957,7 @@
     "status_skipped": "Ignorée",
     "status_pending": "En attente",
     "status_running": "En cours",
+    "status_awaiting_confirmation": "En attente de confirmations",
     "action_earn": "Générer",
     "action_send": "Envoyer",
     "action_sweep": "Balayer",
