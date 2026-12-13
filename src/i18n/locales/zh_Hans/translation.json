@@ -881,7 +881,11 @@
       "heading_miner_fee_contribution": "挖矿费贡献",
       "heading_minimum_size": "最低金额",
       "heading_maximum_size": "最高金额",
-      "heading_bond_value": "保证金价值"
+      "heading_bond_value": "保证金价值",
+      "duplicate_identity_badge_one": "{{count}}个报价",
+      "duplicate_identity_badge_other": "{{count}}个报价",
+      "duplicate_identity_tooltip_one": "该对等方在订单簿中有{{count}}个有效报价。",
+      "duplicate_identity_tooltip_other": "该对等方在订单簿中有{{count}}个有效报价。"
     }
   },
   "scheduler": {
@@ -971,6 +975,7 @@
     "status_skipped": "已跳过",
     "status_pending": "待处理",
     "status_running": "进行中",
+    "status_awaiting_confirmation": "等待确认",
     "action_earn": "收益",
     "action_send": "发送",
     "action_sweep": "扫空",
