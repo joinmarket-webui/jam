@@ -778,6 +778,6 @@ describe('SendForm', () => {
       />,
     )
 
-    expect(screen.queryByText(/send\.error_/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/send\.feedback_invalid_source_jar/i)).not.toBeInTheDocument()
   })
 })
