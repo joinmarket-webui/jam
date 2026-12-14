@@ -410,6 +410,7 @@ export const OrderbookContent = ({ enabled, className }: OrderbookContentProps) 
                 size="icon"
                 onClick={() => setGlobalFilter('')}
                 title={t('global.clear')}
+                aria-label={t('global.clear')}
                 className={globalFilter.length === 0 ? 'invisible' : undefined}
               >
                 <XIcon />
