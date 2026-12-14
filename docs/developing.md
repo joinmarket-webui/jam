@@ -30,6 +30,8 @@ JMOBWATCH_PORT=8000 \
 npm run dev
 ```
 
+By default, `docker/regtest/docker-compose.yml` binds published host ports to `127.0.0.1` so regtest RPC/APIs are not exposed on the local network. Set `JAM_REGTEST_BIND_HOST=0.0.0.0` before `npm run regtest:up` if you need to reach them from another host.
+
 ## JoinMarket NG Regtest e2e Tests
 
 The end-to-end tests are split into two tiers (Playwright projects):
