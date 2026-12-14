@@ -178,6 +178,7 @@ export function LogViewer({ fileName, value, refresh, enableAutoFollow = false, 
                 size="icon"
                 onClick={() => setSearchValue('')}
                 title={t('global.clear')}
+                aria-label={t('global.clear')}
                 className={searchValue.length === 0 ? 'invisible' : undefined}
               >
                 <XIcon />
@@ -250,6 +251,7 @@ export function LogViewer({ fileName, value, refresh, enableAutoFollow = false, 
           size="icon"
           onClick={scrollToLogBottom}
           title={t('logs.button_scroll_to_bottom')}
+          aria-label={t('logs.button_scroll_to_bottom')}
         >
           <ArrowDownIcon />
         </Button>
