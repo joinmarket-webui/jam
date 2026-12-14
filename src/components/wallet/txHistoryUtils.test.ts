@@ -85,5 +85,21 @@ describe('txHistoryUtils', () => {
       const lines = csv.trim().split('\n')
       expect(lines[1]).toBe('2026-11-01T10:00:00.000Z,"tx,""quoted"",val",send,1000,0,1')
     })
+
+    it('quotes CSV fields containing carriage returns', () => {
+      const csv = txHistoryToCsv([
+        {
+          timestamp: '2026-11-01T10:00:00.000Z',
+          txid: 'tx\rwith_cr',
+          role: 'send',
+          amount: 1000,
+          net_fee: 0,
+          confirmations: 1,
+        },
+      ])
+
+      const lines = csv.trim().split('\n')
+      expect(lines[1]).toBe('2026-11-01T10:00:00.000Z,"tx\rwith_cr",send,1000,0,1')
+    })
   })
 })
