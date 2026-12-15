@@ -126,7 +126,7 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
               <Skeleton className="aspect-square w-full max-w-80" />
             ) : getAddressMutation.data?.address ? (
               <BitcoinAddressQrCode
-                className="animate-in blur-in-10 duration-800"
+                className="motion-safe:animate-in blur-in-10 duration-800"
                 address={getAddressMutation.data.address}
                 width={QRCODE_WIDTH}
               />
@@ -170,7 +170,7 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
                 ) : (
                   <Address
                     value={getAddressMutation.data.address}
-                    className="animate-in blur-in-10 min-h-[64px] text-xl duration-800"
+                    className="motion-safe:animate-in blur-in-10 min-h-[64px] text-xl duration-800"
                     copyable={true}
                   />
                 )}

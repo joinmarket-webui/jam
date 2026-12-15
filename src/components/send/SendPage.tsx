@@ -580,7 +580,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
                   <Button
                     type="button"
                     variant="outline"
-                    className={animate ? 'animate-shake' : undefined}
+                    className={animate ? 'motion-safe:animate-shake' : undefined}
                     disabled={utxoSelectionDialog.utxoSelectorDisabled}
                     onClick={onOpenUtxoSelector}
                   >

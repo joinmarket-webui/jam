@@ -198,7 +198,7 @@ export function LogViewer({ fileName, value, refresh, enableAutoFollow = false, 
             disabled={isLoadingRefresh}
             title={t('global.refresh')}
           >
-            <RefreshCwIcon className={isLoadingRefresh ? 'animate-spin' : undefined} />
+            <RefreshCwIcon className={isLoadingRefresh ? 'motion-safe:animate-spin' : undefined} />
             <span className="hidden sm:inline">{t('global.refresh')}</span>
           </Button>
           <Button
