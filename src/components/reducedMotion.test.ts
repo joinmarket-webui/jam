@@ -12,9 +12,6 @@ const sources = import.meta.glob<string>(['./**/*.tsx', '!./ui/*.tsx', '!./**/*.
   eager: true,
 })
 
-// TODO: remove once #1691 (which changes this file) is merged and the refresh icon is fixed
-const KNOWN_EXCEPTIONS = new Set(['./earn/report/EarnReportContent.tsx'])
-
 const MOVING_ANIMATION = /^animate-(?:spin|bounce|ping|shake)$/
 const ENTER_EXIT_ANIMATION = /^animate-(?:in|out)$/
 // effects of `animate-in`/`animate-out` that move, e.g. `blur-in-10` or `slide-in-from-bottom`
@@ -71,10 +68,7 @@ describe('reduced motion', () => {
     ).toBe(false)
   })
 
-  it.each(Object.entries(sources).filter(([path]) => !KNOWN_EXCEPTIONS.has(path)))(
-    '%s only moves if the user does not prefer reduced motion',
-    (_, source) => {
-      expect(unguardedMovingAnimations(source)).toEqual([])
-    },
-  )
+  it.each(Object.entries(sources))('%s only moves if the user does not prefer reduced motion', (_, source) => {
+    expect(unguardedMovingAnimations(source)).toEqual([])
+  })
 })
