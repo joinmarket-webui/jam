@@ -27,6 +27,8 @@ const EntryStatusBadge = ({ active, status }: { active: boolean; status: Schedul
   const variant: BadgeVariant = (() => {
     if (active) return 'outline'
     switch (status.value) {
+      case 'awaiting_confirmation':
+        return 'info'
       case 'completed':
         return 'success'
       case 'failed':

@@ -666,6 +666,7 @@
       "text_bond_locktime": "bloccato fino al {{date}}"
     },
     "report": {
+      "error_loading": "Impossibile caricare il resoconto guadagni. Prova ad aggiornare.",
       "title": "Resoconto guadagni",
       "text_report_summary_one": "{{ count }} voce",
       "text_report_summary_many": "{{ count }} voci",
@@ -785,6 +786,7 @@
         "title_expired": "Fidelity Bond <1>scaduto</1>",
         "label_locked_until": "Bloccato fino al",
         "label_expired_on": "Scaduto il",
+        "text_recently_expired": "Dopo la scadenza può volerci un'ora o più prima che i fondi possano essere spesi. Se lo sblocco o il rinnovo non riesce, riprova più tardi.",
         "label_address": "Indirizzo bloccato temporalmente",
         "button_spend": "Sblocca fondi",
         "button_renew": "Rinnova bond"

@@ -52,6 +52,9 @@ const MILLISECONDS_IN_A_DAY: Milliseconds = 24 * 60 * 60 * 1_000
 
 const ITEMS_PER_PAGE = 25
 
+// `aria-sort` belongs only on the column the table is sorted by
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
+
 const columnHelper = createColumnHelper<typeof earnReportTableFeatures, EarnReportEntry>()
 
 interface EarnReportContentProps {
@@ -94,22 +97,22 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
           },
         }),
         columnHelper.accessor('earnedAmount', {
-          header: () => <div className="flex items-center justify-end">{t('earn.report.heading_earned')}</div>,
+          header: () => t('earn.report.heading_earned'),
           cell: (info) => (info.getValue() != null ? <Balance valueString={String(info.getValue())} /> : undefined),
           meta: { align: 'right', numeric: true },
         }),
         columnHelper.accessor('cjTotalAmount', {
-          header: () => <div className="flex items-center justify-end">{t('earn.report.heading_cj_amount')}</div>,
+          header: () => t('earn.report.heading_cj_amount'),
           cell: (info) => (info.getValue() != null ? <Balance valueString={String(info.getValue())} /> : undefined),
           meta: { align: 'right', numeric: true },
         }),
         columnHelper.accessor('inputCount', {
-          header: () => <div className="flex items-center justify-end">{t('earn.report.heading_input_count')}</div>,
+          header: () => t('earn.report.heading_input_count'),
           cell: (info) => <span>{info.getValue()}</span>,
           meta: { align: 'right', numeric: true },
         }),
         columnHelper.accessor('inputAmount', {
-          header: () => <div className="flex items-center justify-end">{t('earn.report.heading_input_value')}</div>,
+          header: () => t('earn.report.heading_input_value'),
           cell: (info) => (info.getValue() != null ? <Balance valueString={String(info.getValue())} /> : undefined),
           meta: { align: 'right', numeric: true },
         }),
@@ -282,20 +285,26 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
                       <TableRow key={headerGroup.id}>
                         {headerGroup.headers.map((header) => {
                           const canSort = header.column.getCanSort()
+                          const sortDirection = header.column.getIsSorted()
                           const meta = header.column.columnDef.meta as { align?: string } | undefined
                           const alignRight = meta?.align === 'right'
+                          const headerClassName = `flex items-center gap-2 ${alignRight ? 'justify-end' : ''} ${sortDirection ? 'font-bold' : ''} ${table.state.sorting.length > 0 && !sortDirection ? 'text-muted-foreground' : ''}`
+                          const headerContent = flexRender(header.column.columnDef.header, header.getContext())
                           return (
-                            <TableHead
-                              key={header.id}
-                              className={canSort ? 'cursor-pointer select-none' : ''}
-                              onClick={canSort ? () => header.column.toggleSorting() : undefined}
-                            >
-                              <div
-                                className={`flex items-center gap-2 ${alignRight ? 'justify-end' : ''} ${canSort ? 'cursor-pointer select-none' : ''} ${header.column.getIsSorted() ? 'font-bold' : ''} ${table.state.sorting.length > 0 && !header.column.getIsSorted() ? 'text-muted-foreground' : ''}`}
-                              >
-                                {flexRender(header.column.columnDef.header, header.getContext())}
-                                {canSort ? <SortIcon className="size-4" column={header.column} /> : undefined}
-                              </div>
+                            <TableHead key={header.id} aria-sort={sortDirection ? ARIA_SORT[sortDirection] : undefined}>
+                              {canSort ? (
+                                // a native button can be focused and pressed with Enter or Space
+                                <button
+                                  type="button"
+                                  className={`${headerClassName} focus-visible:ring-ring/50 w-full cursor-pointer rounded-sm outline-none select-none focus-visible:ring-[3px]`}
+                                  onClick={() => header.column.toggleSorting()}
+                                >
+                                  {headerContent}
+                                  <SortIcon className="size-4" column={header.column} />
+                                </button>
+                              ) : (
+                                <div className={headerClassName}>{headerContent}</div>
+                              )}
                             </TableHead>
                           )
                         })}

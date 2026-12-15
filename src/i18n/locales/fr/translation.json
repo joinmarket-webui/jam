@@ -629,6 +629,7 @@
       "text_bond_locktime": "verrouillé jusqu'au {{date}}"
     },
     "report": {
+      "error_loading": "Impossible de charger le rapport de gains. Essayez d'actualiser.",
       "title": "Rapport de gains",
       "text_report_summary_one": "{{ count }} entrée",
       "text_report_summary_many": "{{ count }} entrées",
@@ -748,6 +749,7 @@
         "title_expired": "Fidelity Bond <1>expiré</1>",
         "label_locked_until": "Verrouillé jusqu'au",
         "label_expired_on": "Expiré le",
+        "text_recently_expired": "Après l'expiration, il peut falloir une heure ou plus avant que les fonds puissent être dépensés. Si le déblocage ou le renouvellement échoue, veuillez réessayer plus tard.",
         "label_address": "Adresse à verrouillage temporel",
         "button_spend": "Débloquer les fonds",
         "button_renew": "Renouveler le bond"

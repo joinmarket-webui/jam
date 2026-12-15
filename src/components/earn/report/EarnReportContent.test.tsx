@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import user from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withTimeZone } from '@/test/withTimeZone'
 import { EarnReportContent } from './EarnReportContent'
@@ -91,6 +92,15 @@ const entry = (overrides: Partial<EarnReportEntry>): EarnReportEntry => ({
   timestamp: new Date('2026-06-13T12:00:00.000Z'),
   ...overrides,
 })
+
+// the notes column is the last one and differs for every test entry, so it shows the order of the rows
+const notesInRowOrder = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell').at(-1)?.textContent)
+
+const header = (name: RegExp) => screen.getByRole('columnheader', { name })
 
 describe('EarnReportContent', () => {
   beforeEach(() => {
@@ -288,6 +298,38 @@ describe('EarnReportContent', () => {
     expect(lines).toHaveLength(3)
     expect(lines[1]).toMatch(/^2026-06-13T12:00:00.000Z,/u)
     expect(lines[2]).toMatch(/^,.*invalid maker note$/u)
+  })
+
+  it('sorts by a column header with the keyboard and announces the sort direction', async () => {
+    render(<EarnReportContent enabled />)
+
+    expect(notesInRowOrder()).toEqual(['first maker note', 'second maker note', 'old maker note'])
+    expect(header(/heading_timestamp/u)).toHaveAttribute('aria-sort', 'descending')
+    expect(header(/heading_earned/u)).not.toHaveAttribute('aria-sort')
+
+    const earnedButton = within(header(/heading_earned/u)).getByRole('button', { name: /heading_earned/u })
+    earnedButton.focus()
+    expect(earnedButton).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+
+    expect(notesInRowOrder()).toEqual(['old maker note', 'second maker note', 'first maker note'])
+    expect(header(/heading_earned/u)).toHaveAttribute('aria-sort', 'descending')
+    expect(header(/heading_timestamp/u)).not.toHaveAttribute('aria-sort')
+
+    await user.keyboard(' ')
+
+    expect(notesInRowOrder()).toEqual(['first maker note', 'second maker note', 'old maker note'])
+    expect(header(/heading_earned/u)).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  it('does not offer sorting on a column that cannot be sorted', () => {
+    render(<EarnReportContent enabled />)
+
+    const notesHeader = screen.getByRole('columnheader', { name: /heading_notes/u })
+
+    expect(within(notesHeader).queryByRole('button')).not.toBeInTheDocument()
+    expect(notesHeader).not.toHaveAttribute('aria-sort')
   })
 
   it('adds demo rows in developer mode', () => {

@@ -623,6 +623,7 @@
       "text_bond_locktime": "gesperrt bis {{date}}"
     },
     "report": {
+      "error_loading": "Der Verdienstbericht konnte nicht geladen werden. Versuche, ihn zu aktualisieren.",
       "title": "Verdienstbericht",
       "text_report_summary_one": "{{ count }} Eintrag",
       "text_report_summary_other": "{{ count }} Einträge",
@@ -734,6 +735,7 @@
         "title_expired": "Fidelity Bond <1>abgelaufen</1>",
         "label_locked_until": "Gesperrt bis",
         "label_expired_on": "Abgelaufen am",
+        "text_recently_expired": "Nach dem Ablauf kann es eine Stunde oder länger dauern, bis die Gelder ausgegeben werden können. Wenn das Entsperren oder Erneuern fehlschlägt, versuche es bitte später noch einmal.",
         "label_address": "Adresse mit Zeitsperre",
         "button_spend": "Gelder entsperren",
         "button_renew": "Bond erneuern"

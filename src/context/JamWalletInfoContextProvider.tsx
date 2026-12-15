@@ -194,12 +194,17 @@ export const JamWalletInfoContextProvider = ({
   jars.sort((a, b) => a.jarIndex - b.jarIndex)
 
   const fidelityBondSummary = toFidelityBondSummary(utxos)
-  const accountSummary =
-    displayWalletQuery.walletInfo === undefined
-      ? EMPTY_ACCOUNT_SUMMARY
-      : toAccountSummary(displayWalletQuery.walletInfo)
-  const addressSummary =
-    displayWalletQuery.walletInfo === undefined ? EMPTY_ADDRESS_SUMMARY : toAddressSummary(accountSummary)
+  const accountSummary = useMemo(
+    () =>
+      displayWalletQuery.walletInfo === undefined
+        ? EMPTY_ACCOUNT_SUMMARY
+        : toAccountSummary(displayWalletQuery.walletInfo),
+    [displayWalletQuery.walletInfo],
+  )
+  const addressSummary = useMemo(
+    () => (accountSummary === EMPTY_ACCOUNT_SUMMARY ? EMPTY_ADDRESS_SUMMARY : toAddressSummary(accountSummary)),
+    [accountSummary],
+  )
   const hasEligibleFidelityBondUtxo = utxos.some((utxo) =>
     fb.utxo.isEligibleForCreation(utxo, addressSummary[utxo.address]?.status),
   )

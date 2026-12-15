@@ -149,6 +149,8 @@ const accountSummary: AccountSummary = {
   },
 }
 
+let currentJars: Jar[] = jars
+
 vi.mock('@/context/JamWalletInfoContext', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/context/JamWalletInfoContext')>()),
   useAccountSummary: () => ({ accountSummary }),
@@ -157,11 +159,12 @@ vi.mock('@/context/JamWalletInfoContext', async (importOriginal) => ({
     isFetching: false,
     refetch: walletInfoRefetch,
   }),
-  useJars: () => ({ jars }),
+  useJars: () => ({ jars: currentJars }),
 }))
 
 describe('WalletJarsDetailsContent', () => {
   beforeEach(() => {
+    currentJars = jars
     walletInfoRefetch.mockReset()
     walletInfoRefetch.mockResolvedValue({})
     freezebatchMutationFn.mockReset()
@@ -215,6 +218,35 @@ describe('WalletJarsDetailsContent', () => {
     await user.click(screen.getByRole('tab', { name: 'jar_details.title_tab_jar_details' }))
 
     expect(screen.getByText('jar_details.utxo_list.alert_no_account_info_title')).toBeInTheDocument()
+  })
+
+  it('cycles forward and backward from jarIndex 0 and across non-contiguous jars', async () => {
+    const user = userEvent.setup()
+    currentJars = [jars[0], jars[1], { ...jars[2], jarIndex: 7, name: 'Seven' }]
+
+    render(<WalletJarsDetailsContent enabled walletFileName="wallet.jmdat" selectedJarIndex={0} />)
+
+    expect(screen.getByText('bc1qwallet-a')).toBeInTheDocument()
+
+    // ArrowRight from jarIndex 0 should advance to jarIndex 1 (not stay stuck on 0)
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByText('bc1qwallet-b')).toBeInTheDocument()
+
+    // ArrowRight from jarIndex 1 should advance to non-contiguous jarIndex 7
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByText('bc1qwallet-c')).toBeInTheDocument()
+
+    // ArrowRight from the last jar should wrap to jarIndex 0
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByText('bc1qwallet-a')).toBeInTheDocument()
+
+    // ArrowLeft from jarIndex 0 should wrap to the last jar (jarIndex 7)
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText('bc1qwallet-c')).toBeInTheDocument()
+
+    // ArrowLeft from jarIndex 7 should move back to jarIndex 1
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText('bc1qwallet-b')).toBeInTheDocument()
   })
 
   it('does not register jar keyboard navigation when disabled', async () => {

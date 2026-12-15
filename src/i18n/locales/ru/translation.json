@@ -672,6 +672,7 @@
       "text_bond_locktime": "заблокировано до {{date}}"
     },
     "report": {
+      "error_loading": "Не удалось загрузить отчет о доходах. Попробуйте обновить.",
       "title": "Отчет о доходах",
       "text_report_summary_one": "{{ count }} запись",
       "text_report_summary_few": "{{ count }} записи",
@@ -799,6 +800,7 @@
         "title_expired": "Fidelity Bond <1>expired</1>",
         "label_locked_until": "Заблокировано до",
         "label_expired_on": "Срок действия истекает",
+        "text_recently_expired": "После истечения срока может пройти час или больше, прежде чем средства можно будет потратить. Если разблокировка или обновление не удается, попробуйте позже.",
         "label_address": "Адрес с временной блокировкой",
         "button_spend": "Разблокировать средства",
         "button_renew": "Обновить Fidelity Bond"

@@ -12,10 +12,12 @@ const mocks = vi.hoisted(() => ({
   sendMessage: vi.fn(),
   readyState: 0,
   websocketOptions: undefined as Record<string, unknown> | undefined,
+  url: undefined as string | null | undefined,
 }))
 
 vi.mock('react-use-websocket/dist/lib/use-websocket', () => ({
-  useWebSocket: vi.fn((_url: string, options: Record<string, unknown>) => {
+  useWebSocket: vi.fn((url: string | null, options: Record<string, unknown>) => {
+    mocks.url = url
     mocks.websocketOptions = options
     return {
       sendMessage: mocks.sendMessage,
@@ -55,6 +57,7 @@ describe('useJmWebsocket', () => {
     mocks.readyState = ReadyState.CONNECTING
     mocks.sendMessage.mockClear()
     mocks.websocketOptions = undefined
+    mocks.url = undefined
     authStore.setState({ state: undefined })
   })
 
@@ -163,5 +166,34 @@ describe('useJmWebsocket', () => {
     rerender()
 
     expect(result.current.isAuthenticated).toBe(false)
+  })
+
+  it('only connects while an auth token is present', () => {
+    renderHook(() => useJmWebsocket({ config: { enableHeartbeat: false, enableAuthentication: true } }))
+    expect(mocks.url).toBeNull()
+
+    act(() => {
+      setAuthToken()
+    })
+    expect(mocks.url).toMatch(/^ws/)
+  })
+
+  it('disconnects when the auth token is removed on logout', () => {
+    setAuthToken()
+    mocks.readyState = ReadyState.OPEN
+
+    renderHook(() => useJmWebsocket({ config: { enableHeartbeat: false, enableAuthentication: true } }))
+    expect(mocks.url).toMatch(/^ws/)
+
+    act(() => {
+      authStore.getState().clear()
+    })
+
+    expect(mocks.url).toBeNull()
+  })
+
+  it('stays connected without a token when authentication is disabled', () => {
+    renderHook(() => useJmWebsocket({ config: { enableHeartbeat: false, enableAuthentication: false } }))
+    expect(mocks.url).toMatch(/^ws/)
   })
 })
