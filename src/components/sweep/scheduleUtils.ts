@@ -5,7 +5,7 @@ import type { Jar } from '@/context/JamWalletInfoContext'
 import { parseTimestamp } from '@/lib/dateUtils'
 import { MEAN_DURATION_BETWEEN_BLOCKS_SECONDS, percentageToFactor } from '@/lib/utils'
 import type { TxId } from '@/store/jmTxStore'
-import type { BitcoinAddress, Factor, JarIndex, Seconds } from '@/types/global'
+import type { BitcoinAddress, JarIndex, Seconds } from '@/types/global'
 
 type AmountCounterparties = number
 type ScheduleEntryKind = 'taker_coinjoin' | 'maker_session' | TumblerPhaseResponse['kind']
@@ -38,8 +38,8 @@ export type TakerEntryDetails = {
 )
 
 export type MakerEntryDetails = {
-  durationSeconds: Seconds
-  idleTimeoutSeconds: Seconds
+  durationSeconds?: Seconds
+  idleTimeoutSeconds?: Seconds
 }
 
 export type ScheduleEntry = {
@@ -122,9 +122,20 @@ const MIN_STEP_WIDTH_PERCENT = 3
 
 const MIN_ESTIMATE_ACTION_RUNTIME_IN_SECONDS: Seconds = 60
 
-const TIME_ESTIMATE_FACTOR: Factor = 1.1
-const MEAN_CONFIMRATION_WAIT_TIME_BETWEEN_PHASES_SECONDS: Seconds =
+const TIME_ESTIMATE_PERCENT = 110
+const MEAN_CONFIRMATION_WAIT_TIME_BETWEEN_PHASES_SECONDS: Seconds =
   JM_TUMBLER_MIN_CONFIRMATIONS_BETWEEN_PHASES * MEAN_DURATION_BETWEEN_BLOCKS_SECONDS
+
+const estimatePhaseRuntimeInSeconds = (entry: ScheduleEntry): Seconds => {
+  if (entry.kind !== 'maker_session') return MIN_ESTIMATE_ACTION_RUNTIME_IN_SECONDS
+
+  const { durationSeconds, idleTimeoutSeconds } = entry
+  if (durationSeconds === undefined) return idleTimeoutSeconds ?? MIN_ESTIMATE_ACTION_RUNTIME_IN_SECONDS
+  if (idleTimeoutSeconds === undefined) return durationSeconds
+
+  // Idle can end a session early, but activity can keep it running until the hard duration.
+  return (Math.min(idleTimeoutSeconds, durationSeconds) + durationSeconds) / 2
+}
 
 export const isPlanTerminated = (plan: TumblerPlanResponse) => {
   return plan.stale === false && plan.status !== 'pending' && plan.status !== 'running'
@@ -145,24 +156,15 @@ export const toSchedule = (plan: TumblerPlanResponse, jars: Jar[]): Schedule => 
     ),
   )
 
-  const totalEstimatedDurationBetweenPhasesInSeconds: Seconds = Math.ceil(
-    Math.max(
-      1,
-      entries.slice(0, Math.max(0, entries.length - 1)).reduce((acc, entry) => {
-        const fixedRuntimeInSeconds = Math.max(
-          MIN_ESTIMATE_ACTION_RUNTIME_IN_SECONDS,
-          Math.min(entry.durationSeconds ?? 0, entry.idleTimeoutSeconds ?? 0),
-        )
-        const waitTime = Math.max(entry.waitTimeInSeconds, MEAN_CONFIMRATION_WAIT_TIME_BETWEEN_PHASES_SECONDS)
-        const estimatedActionRuntimeInSeconds = fixedRuntimeInSeconds + waitTime
-        return acc + estimatedActionRuntimeInSeconds
-      }, 0),
-    ),
-  )
+  const estimatedRuntimeAndWaitInSeconds = entries.reduce((total, entry, index) => {
+    const runtime = estimatePhaseRuntimeInSeconds(entry)
+    if (index === entries.length - 1) return total + runtime
 
-  const estimatedTotalDurationInSeconds: Seconds = Math.ceil(
-    TIME_ESTIMATE_FACTOR * totalEstimatedDurationBetweenPhasesInSeconds,
-  )
+    // The runner waits for a taker transaction's confirmations, then applies the planned delay.
+    const confirmations = entry.kind === 'taker_coinjoin' ? MEAN_CONFIRMATION_WAIT_TIME_BETWEEN_PHASES_SECONDS : 0
+    return total + runtime + confirmations + entry.waitTimeInSeconds
+  }, 0)
+  const estimatedTotalDurationInSeconds = Math.ceil((TIME_ESTIMATE_PERCENT * estimatedRuntimeAndWaitInSeconds) / 100)
 
   const externalDestinations: ExternalDestination[] = entries
     .filter((it) => it.externalDestinationAddress !== undefined)
@@ -261,8 +263,8 @@ export const toScheduleEntry = (
   }
   if (phase.kind === 'maker_session') {
     const details: MakerEntryDetails = {
-      durationSeconds: phase.duration_seconds ?? 0,
-      idleTimeoutSeconds: phase.idle_timeout_seconds ?? 0,
+      durationSeconds: phase.duration_seconds ?? undefined,
+      idleTimeoutSeconds: phase.idle_timeout_seconds ?? undefined,
     }
     value = { ...value, ...details }
   }
