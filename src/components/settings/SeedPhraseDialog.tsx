@@ -74,7 +74,7 @@ export const SeedPhraseDialog = ({
     gcTime: Infinity,
     enabled: false,
     retry: false,
-    select: (data) => data.seedphrase.split(/\s+/),
+    select: (data) => data.seedphrase.trim().split(/\s+/),
   })
 
   useEffect(() => {
