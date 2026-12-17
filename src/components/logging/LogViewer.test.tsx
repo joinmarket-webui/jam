@@ -260,4 +260,12 @@ describe('LogViewer', () => {
       expect(updatedLines[999]).toHaveTextContent('entry-new')
     },
   )
+
+  it('strips carriage returns when splitting CRLF log lines', () => {
+    const { container } = render(<LogViewer fileName="crlf.log" value={'line-1\r\nline-2'} refresh={vi.fn()} />)
+    const spans = [...container.querySelectorAll(':scope pre > span')]
+    expect(spans).toHaveLength(2)
+    expect(spans[0].textContent).toBe('line-1\n')
+    expect(spans[1].textContent).toBe('line-2')
+  })
 })
