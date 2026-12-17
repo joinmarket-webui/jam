@@ -118,4 +118,28 @@ describe('ImportDetailsForm', () => {
     expect(submit).toBeDisabled()
     await flushActUpdates()
   })
+
+  it('normalizes numbered seed phrases without spaces after the dot', async () => {
+    const numberedMnemonic = VALID_MNEMONIC.split(' ')
+      .map((word, index) => `${index + 1}.${word}`)
+      .join(' ')
+    const onSubmit = vi.fn()
+    render(
+      <ImportDetailsForm
+        onSubmit={onSubmit}
+        sessionInfo={mockedSessionInfo}
+        initialValues={{ mnemonicPhrase: numberedMnemonic, blockheight: 700_000, gaplimit: 6 }}
+      />,
+    )
+    const submit = document.querySelector('button[type="submit"]')!
+    fireEvent.click(submit)
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mnemonicPhrase: VALID_MNEMONIC,
+        }),
+        expect.anything(),
+      ),
+    )
+  })
 })
