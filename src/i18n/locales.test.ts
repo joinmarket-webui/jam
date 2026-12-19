@@ -54,9 +54,7 @@ const enPluralBaseKeys = Object.keys(en)
   .map((key) => withoutPluralSuffix(key))
   .filter((baseKey, index, all) => all.indexOf(baseKey) !== index)
 
-const translated = languages
-  .filter((it) => it.key !== 'en')
-  .map((it) => [it.key, flatten(it.translation as TranslationTree)] as const)
+const translated = languages.filter((it) => it.key !== 'en').map((it) => [it.key, flatten(it.translation)] as const)
 
 describe('translations', () => {
   it.each([['en', en] as const, ...translated])('%s: nested $t() references resolve', (_, translation) => {
