@@ -128,4 +128,22 @@ describe('SelectableJar', () => {
     expect(mocks.onClick).toHaveBeenCalled()
     expect(mocks.onSelect).not.toHaveBeenCalled()
   })
+
+  it('exposes the jar name as the accessible name of the radio button', () => {
+    render(
+      <SelectableJar
+        name={DUMMY_JAR.name}
+        color={DUMMY_JAR.color}
+        totalBalance={DUMMY_JAR.balanceSummary.calculatedTotalBalanceInSats}
+        availableBalance={DUMMY_JAR.balanceSummary.calculatedAvailableBalanceInSats}
+        frozenOrLockedBalance={DUMMY_JAR.balanceSummary.calculatedFrozenOrLockedBalanceInSats}
+        totalWalletBalance={DUMMY_JAR.balanceSummary.calculatedTotalBalanceInSats + 1}
+        isSelected={false}
+        onSelect={mocks.onSelect}
+        onClick={mocks.onClick}
+      />,
+    )
+
+    expect(screen.getByRole('radio', { name: DUMMY_JAR.name })).toBeInTheDocument()
+  })
 })
