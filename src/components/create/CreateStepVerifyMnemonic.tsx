@@ -158,7 +158,7 @@ export const CreateStepVerifyMnemonic = ({ mnemonicPhrase, onVerified, onBack }:
                 disabled={isPicked || wrongButtonIndex !== undefined}
                 className={cn('min-w-0 px-2 font-mono text-sm transition-all', {
                   'pointer-events-none opacity-25': isPicked,
-                  'animate-shake': isWrong,
+                  'motion-safe:animate-shake': isWrong,
                 })}
                 onClick={() => handleWordClick(word, index)}
               >

@@ -14,7 +14,7 @@ export function OrderbookOverlay({ open, onOpenChange, ...dialogProps }: Orderbo
   const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={() => onOpenChange(false)} {...dialogProps}>
-      <DialogContent className="data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom flex h-dvh max-h-dvh! w-screen max-w-none! flex-col gap-0! overflow-hidden rounded-none border-none p-0!">
+      <DialogContent className="motion-safe:data-[state=closed]:slide-out-to-bottom motion-safe:data-[state=open]:slide-in-from-bottom flex h-dvh max-h-dvh! w-screen max-w-none! flex-col gap-0! overflow-hidden rounded-none border-none p-0!">
         <DialogHeader className="px-4 py-3 sm:px-6">
           <DialogTitle className="flex items-center gap-2">
             <PageTitle title={t('orderbook.title')} />

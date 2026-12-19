@@ -244,7 +244,7 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
                 disabled={!enabled || isRefetching}
                 title={t('global.refresh')}
               >
-                <RefreshCwIcon className={isRefetching ? 'animate-spin' : undefined} />
+                <RefreshCwIcon className={isRefetching ? 'motion-safe:animate-spin' : undefined} />
                 <span className="hidden sm:inline">{t('global.refresh')}</span>
               </Button>
               <Button
