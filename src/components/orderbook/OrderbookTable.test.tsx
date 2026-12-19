@@ -1,5 +1,5 @@
 import type React from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { OrderbookTable, type OrderTableEntry } from './OrderbookTable'
@@ -102,6 +102,14 @@ const relativeEntry = makeEntry({
     value: 'sw0reloffer',
   },
 })
+
+const orderIdsInRowOrder = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[1]?.textContent)
+
+const columnHeader = (name: string) => screen.getByRole('columnheader', { name })
 
 describe('OrderbookTable', () => {
   it('renders, pins, highlights, filters, and notifies table changes', async () => {
@@ -246,5 +254,65 @@ describe('OrderbookTable', () => {
 
     // Tooltip content rendered for the duplicate maker
     expect(screen.getAllByText('orderbook.table.duplicate_identity_tooltip')).toHaveLength(2)
+  })
+
+  it('sorts by a column header with the keyboard and announces the sort direction', async () => {
+    const user = userEvent.setup()
+
+    render(<OrderbookTable tableEntries={[relativeEntry, absoluteEntry]} selectedEntries={[]} pinnedEntries={[]} />)
+
+    expect(orderIdsInRowOrder()).toEqual(['1', '2'])
+
+    const minSizeHeader = columnHeader('orderbook.table.heading_minimum_size')
+    const counterpartyHeader = columnHeader('orderbook.table.heading_counterparty')
+    expect(minSizeHeader).not.toHaveAttribute('aria-sort')
+    expect(counterpartyHeader).not.toHaveAttribute('aria-sort')
+
+    const minSizeButton = within(minSizeHeader).getByRole('button', { name: 'orderbook.table.heading_minimum_size' })
+    minSizeButton.focus()
+    expect(minSizeButton).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+
+    expect(orderIdsInRowOrder()).toEqual(['2', '1'])
+    expect(minSizeHeader).toHaveAttribute('aria-sort', 'ascending')
+    expect(counterpartyHeader).not.toHaveAttribute('aria-sort')
+
+    await user.keyboard(' ')
+
+    expect(orderIdsInRowOrder()).toEqual(['1', '2'])
+    expect(minSizeHeader).toHaveAttribute('aria-sort', 'descending')
+
+    const counterpartyButton = within(counterpartyHeader).getByRole('button', {
+      name: 'orderbook.table.heading_counterparty',
+    })
+    counterpartyButton.focus()
+    expect(counterpartyButton).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+
+    expect(orderIdsInRowOrder()).toEqual(['2', '1'])
+    expect(counterpartyHeader).toHaveAttribute('aria-sort', 'ascending')
+    expect(minSizeHeader).not.toHaveAttribute('aria-sort')
+  })
+
+  it('renders native button controls without block elements inside sortable column headers', () => {
+    render(<OrderbookTable tableEntries={[absoluteEntry, relativeEntry]} selectedEntries={[]} pinnedEntries={[]} />)
+
+    for (const heading of [
+      'orderbook.table.heading_counterparty',
+      'orderbook.table.heading_order_id',
+      'orderbook.table.heading_type',
+      'orderbook.table.heading_fee',
+      'orderbook.table.heading_minimum_size',
+      'orderbook.table.heading_maximum_size',
+      'orderbook.table.heading_bond_value',
+    ]) {
+      const header = columnHeader(heading)
+      expect(header).not.toHaveAttribute('aria-sort')
+      const button = within(header).getByRole('button', { name: heading })
+      expect(button).toHaveAttribute('type', 'button')
+      expect(button.querySelector('div')).toBeNull()
+    }
   })
 })
