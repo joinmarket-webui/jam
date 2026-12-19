@@ -239,8 +239,9 @@ export const JamSessionInfoContextProvider = ({
       (manualRescanInfo.updatedAt === undefined || manualRescanInfo.updatedAt < getrescaninfoQuery.dataUpdatedAt)
     ) {
       const isRescanning = queryData.rescanning || jmSession?.rescanning === true
-      const rescanningFinished = queryData.rescanning === false && jmSession?.rescanning === true
-      const progress = rescanningFinished ? 1 : (queryData.progress ?? undefined)
+      // only a running rescan has a progress: the rescan info may report no rescan
+      // while the session still does (e.g. JoinMarket NG during the whole rescan)
+      const progress = queryData.rescanning === true ? (queryData.progress ?? undefined) : undefined
 
       return {
         updatedAt: getrescaninfoQuery.dataUpdatedAt,

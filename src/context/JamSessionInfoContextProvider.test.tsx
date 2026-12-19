@@ -9,7 +9,7 @@ import { JamSessionInfoContextProvider } from './JamSessionInfoContextProvider'
 
 const mocks = vi.hoisted(() => ({
   sessionData: undefined as SessionResponse | undefined,
-  rescanData: undefined as { rescanning: boolean; progress?: number } | undefined,
+  rescanData: undefined as { rescanning: boolean; progress?: number | null } | undefined,
   dataUpdatedAt: 0,
 }))
 
@@ -74,8 +74,9 @@ const Consumer = () => {
       <span>{context.blockHeight}</span>
       <span>{context.takerInfo.running ? 'running' : 'idle'}</span>
       <span>{context.takerInfo.currentPaymentAttempt?.walletFileName ?? 'no-payment'}</span>
-      <span>{context.rescanInfo.rescanning ? 'rescanning' : 'not-rescanning'}</span>
+      <span data-testid="rescanning">{context.rescanInfo.rescanning ? 'rescanning' : 'not-rescanning'}</span>
       <span>{context.rescanInfo.progress ?? 0}</span>
+      <span data-testid="rescan-percentage">{context.rescanInfo.progressInPercentage ?? 'no-percentage'}</span>
       <button type="button" onClick={() => context.setCurrentPaymentAttempt(paymentAttempt)}>
         set
       </button>
@@ -130,8 +131,9 @@ describe('<JamSessionInfoContextProvider />', () => {
     expect(screen.getByText('no-payment')).toBeInTheDocument()
   })
 
-  it('uses newer rescan query data when available', () => {
-    mocks.rescanData = { rescanning: false, progress: 0.5 }
+  it('does not report a progress while the session is still rescanning', () => {
+    // JoinMarket NG reports no rescan progress, even while the session reports a rescan
+    mocks.rescanData = { rescanning: false, progress: null }
     mocks.dataUpdatedAt = 100
     mocks.sessionData = {
       block_height: 123,
@@ -145,11 +147,49 @@ describe('<JamSessionInfoContextProvider />', () => {
       </JamSessionInfoContextProvider>,
     )
 
-    expect(screen.getByText('1')).toBeInTheDocument()
+    expect(screen.getByTestId('rescanning')).toHaveTextContent('rescanning')
+    expect(screen.getByTestId('rescan-percentage')).toHaveTextContent('no-percentage')
+  })
+
+  it('reports the progress of a running rescan', () => {
+    mocks.rescanData = { rescanning: true, progress: 0.5 }
+    mocks.dataUpdatedAt = 100
+    mocks.sessionData = {
+      block_height: 123,
+      coinjoin_in_process: false,
+      rescanning: true,
+    } as SessionResponse
+
+    render(
+      <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
+        <Consumer />
+      </JamSessionInfoContextProvider>,
+    )
+
+    expect(screen.getByTestId('rescanning')).toHaveTextContent('rescanning')
+    expect(screen.getByTestId('rescan-percentage')).toHaveTextContent('50.0')
+  })
+
+  it('reports the rescan as finished once neither the session nor the rescan info report it', () => {
+    mocks.rescanData = { rescanning: false, progress: null }
+    mocks.dataUpdatedAt = 100
+    mocks.sessionData = {
+      block_height: 123,
+      coinjoin_in_process: false,
+      rescanning: false,
+    } as SessionResponse
+
+    render(
+      <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
+        <Consumer />
+      </JamSessionInfoContextProvider>,
+    )
+
+    expect(screen.getByTestId('rescanning')).toHaveTextContent('not-rescanning')
   })
 
   it('derives rescanInfo without triggering an extra render-phase state update', () => {
-    mocks.rescanData = { rescanning: false, progress: 0.5 }
+    mocks.rescanData = { rescanning: false, progress: null }
     mocks.dataUpdatedAt = 100
     mocks.sessionData = {
       block_height: 123,
@@ -167,7 +207,7 @@ describe('<JamSessionInfoContextProvider />', () => {
 
     // JamSessionInfoContextProvider calls useQuery 3 times per render; a render-phase setState would double this to 6
     expect(vi.mocked(useQuery)).toHaveBeenCalledTimes(3)
-    expect(screen.getByText('1')).toBeInTheDocument()
+    expect(screen.getByTestId('rescanning')).toHaveTextContent('rescanning')
   })
 
   it('does not overwrite newer local rescanInfo with stale query data', () => {
