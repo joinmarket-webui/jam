@@ -844,7 +844,11 @@
       "heading_miner_fee_contribution": "Miner Gebührenbeitrag ",
       "heading_minimum_size": "Min. Größe",
       "heading_maximum_size": "Max. Größe",
-      "heading_bond_value": "Bond Wert"
+      "heading_bond_value": "Bond Wert",
+      "duplicate_identity_badge_one": "{{count}} Angebot",
+      "duplicate_identity_badge_other": "{{count}} Angebote",
+      "duplicate_identity_tooltip_one": "Diese Gegenpartei hat {{count}} aktives Angebot im Orderbook.",
+      "duplicate_identity_tooltip_other": "Diese Gegenpartei hat {{count}} aktive Angebote im Orderbook."
     }
   },
   "scheduler": {
@@ -934,6 +938,7 @@
     "status_skipped": "Übersprungen",
     "status_pending": "Ausstehend",
     "status_running": "Läuft",
+    "status_awaiting_confirmation": "Wartet auf Bestätigungen",
     "action_earn": "Verdienen",
     "action_send": "Senden",
     "action_sweep": "Sweep",

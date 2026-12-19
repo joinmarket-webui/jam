@@ -897,7 +897,13 @@
       "heading_miner_fee_contribution": "Taxa Contrib. Minerador",
       "heading_minimum_size": "Tam. Mín.",
       "heading_maximum_size": "Tam. Máx",
-      "heading_bond_value": "Valor do Título"
+      "heading_bond_value": "Valor do Título",
+      "duplicate_identity_badge_one": "{{count}} oferta",
+      "duplicate_identity_badge_many": "{{count}} ofertas",
+      "duplicate_identity_badge_other": "{{count}} ofertas",
+      "duplicate_identity_tooltip_one": "Esta contraparte tem {{count}} oferta ativa no livro de ordens.",
+      "duplicate_identity_tooltip_many": "Esta contraparte tem {{count}} ofertas ativas no livro de ordens.",
+      "duplicate_identity_tooltip_other": "Esta contraparte tem {{count}} ofertas ativas no livro de ordens."
     }
   },
   "scheduler": {
@@ -988,6 +994,7 @@
     "status_skipped": "Ignorada",
     "status_pending": "Pendente",
     "status_running": "Em execução",
+    "status_awaiting_confirmation": "Aguardando confirmações",
     "action_earn": "Lucrar",
     "action_send": "Enviar",
     "action_sweep": "Limpar",

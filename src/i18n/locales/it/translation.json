@@ -897,7 +897,13 @@
       "heading_miner_fee_contribution": "Contributo commissione per i miner",
       "heading_minimum_size": "Dimensione min.",
       "heading_maximum_size": "Dimensione max.",
-      "heading_bond_value": "Valore del Bond"
+      "heading_bond_value": "Valore del Bond",
+      "duplicate_identity_badge_one": "{{count}} offerta",
+      "duplicate_identity_badge_many": "{{count}} offerte",
+      "duplicate_identity_badge_other": "{{count}} offerte",
+      "duplicate_identity_tooltip_one": "Questa controparte ha {{count}} offerta attiva nel registro ordini.",
+      "duplicate_identity_tooltip_many": "Questa controparte ha {{count}} offerte attive nel registro ordini.",
+      "duplicate_identity_tooltip_other": "Questa controparte ha {{count}} offerte attive nel registro ordini."
     }
   },
   "scheduler": {
@@ -988,6 +994,7 @@
     "status_skipped": "Saltata",
     "status_pending": "In attesa",
     "status_running": "In esecuzione",
+    "status_awaiting_confirmation": "In attesa di conferme",
     "action_earn": "Guadagna",
     "action_send": "Invia",
     "action_sweep": "Sweep",

@@ -913,7 +913,15 @@
       "heading_miner_fee_contribution": "Доля майнера в комиссии",
       "heading_minimum_size": "Минимум",
       "heading_maximum_size": "Максимум",
-      "heading_bond_value": "Сумма Fidelity Bond"
+      "heading_bond_value": "Сумма Fidelity Bond",
+      "duplicate_identity_badge_one": "{{count}} предложение",
+      "duplicate_identity_badge_few": "{{count}} предложения",
+      "duplicate_identity_badge_many": "{{count}} предложений",
+      "duplicate_identity_badge_other": "{{count}} предложений",
+      "duplicate_identity_tooltip_one": "У этого участника {{count}} активное предложение в книге заказов.",
+      "duplicate_identity_tooltip_few": "У этого участника {{count}} активных предложения в книге заказов.",
+      "duplicate_identity_tooltip_many": "У этого участника {{count}} активных предложений в книге заказов.",
+      "duplicate_identity_tooltip_other": "У этого участника {{count}} активных предложений в книге заказов."
     }
   },
   "scheduler": {
@@ -1005,6 +1013,7 @@
     "status_skipped": "Пропущено",
     "status_pending": "Ожидает",
     "status_running": "Выполняется",
+    "status_awaiting_confirmation": "Ожидает подтверждений",
     "action_earn": "Заработок",
     "action_send": "Отправка",
     "action_sweep": "Перенос",
