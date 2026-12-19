@@ -45,7 +45,6 @@ interface JamSessionInfoContextType {
   setRescanInfo: Dispatch<SetStateAction<RescanInfo>>
   setCurrentPaymentAttempt: (val: PaymentAttempt) => void
   clearCurrentPaymentAttempt: () => void
-  updateSessionInfo: (val: SessionResponse) => void
 }
 
 export const JamSessionInfoContext = createContext<JamSessionInfoContextType | undefined>(undefined)
@@ -72,6 +71,6 @@ export const useCurrentBlockHeight = () => {
 // It should eventually be replaced with custom, domain-specific structures
 // (e.g. TakerInfo, MakerInfo, RescanInfo, etc.) and this hook removed.
 export const useRawJmSession = () => {
-  const { jmSession, updateSessionInfo } = useJamSessionInfoContext()
-  return { jmSession, updateSessionInfo }
+  const { jmSession } = useJamSessionInfoContext()
+  return { jmSession }
 }

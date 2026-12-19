@@ -1,9 +1,8 @@
-import type { TakerStatusResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
+import type { SessionResponse, TakerStatusResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SendFormValues } from '@/components/send/types'
-import { jmSessionStore } from '@/store/jmSessionStore'
 import { useJamSessionInfoContext, type PaymentAttempt } from './JamSessionInfoContext'
 import { JamSessionInfoContextProvider } from './JamSessionInfoContextProvider'
 
@@ -12,6 +11,7 @@ const POLLING_INTERVAL = 50
 const mocks = vi.hoisted(() => ({
   takerStatusQueryFn: vi.fn<() => Promise<TakerStatusResponse>>(),
   pollingInterval: 50,
+  session: undefined as SessionResponse | undefined,
 }))
 
 vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
@@ -21,8 +21,7 @@ vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
   })),
   sessionOptions: vi.fn(() => ({
     queryKey: ['session'],
-    // never resolves: session state is controlled via the store in these tests
-    queryFn: () => new Promise(() => {}),
+    queryFn: () => Promise.resolve(mocks.session ?? null),
   })),
   takerstatusOptions: vi.fn(({ path }: { path: { walletname: string } }) => ({
     queryKey: ['taker-status', path.walletname],
@@ -68,16 +67,21 @@ const Consumer = () => {
   )
 }
 
+let queryClient: QueryClient | undefined
+
 const setSessionTakerActive = (active: boolean) => {
-  jmSessionStore.getState().update({
+  mocks.session = {
     session: true,
     maker_running: false,
     coinjoin_in_process: active,
-  })
+  }
+  queryClient?.setQueryData(['session'], mocks.session)
 }
 
 const renderProvider = () => {
-  const queryClient = new QueryClient()
+  queryClient = new QueryClient()
+  // the session is already known when the provider mounts
+  queryClient.setQueryData(['session'], mocks.session)
   return render(
     <QueryClientProvider client={queryClient}>
       <JamSessionInfoContextProvider walletFileName="wallet.jmdat">

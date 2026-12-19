@@ -148,11 +148,10 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
     setRescanInfo: vi.fn(),
     setCurrentPaymentAttempt: vi.fn(),
     clearCurrentPaymentAttempt: vi.fn(),
-    updateSessionInfo: vi.fn(),
   }),
   useRescanStatus: () => ({ rescanInfo: { updatedAt: 0, rescanning: false }, setRescanInfo: vi.fn() }),
   useCurrentBlockHeight: () => ({ currentBlockHeight: 800_000 }),
-  useRawJmSession: () => ({ jmSession: { session: true }, updateSessionInfo: vi.fn() }),
+  useRawJmSession: () => ({ jmSession: { session: true } }),
 }))
 
 vi.mock('qrcode', () => ({

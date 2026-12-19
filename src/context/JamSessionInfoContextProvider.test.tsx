@@ -4,11 +4,11 @@ import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SendFormValues } from '@/components/send/types'
 import { noop } from '@/lib/utils'
-import { jmSessionStore } from '@/store/jmSessionStore'
 import { useJamSessionInfoContext, type PaymentAttempt } from './JamSessionInfoContext'
 import { JamSessionInfoContextProvider } from './JamSessionInfoContextProvider'
 
 const mocks = vi.hoisted(() => ({
+  sessionData: undefined as SessionResponse | undefined,
   rescanData: undefined as { rescanning: boolean; progress?: number } | undefined,
   dataUpdatedAt: 0,
 }))
@@ -37,6 +37,13 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
         return {
           data: mocks.rescanData,
           dataUpdatedAt: mocks.dataUpdatedAt,
+          refetch: noop,
+        }
+      }
+      if (options?.queryKey?.[0] === 'session-info') {
+        return {
+          data: mocks.sessionData,
+          dataUpdatedAt: 0,
           refetch: noop,
         }
       }
@@ -98,11 +105,11 @@ describe('<JamSessionInfoContextProvider />', () => {
     sessionStorage.clear()
     mocks.rescanData = undefined
     mocks.dataUpdatedAt = 0
-    jmSessionStore.getState().update({
+    mocks.sessionData = {
       block_height: 123,
       coinjoin_in_process: true,
       rescanning: false,
-    } as SessionResponse)
+    } as SessionResponse
   })
 
   it('provides session state and payment attempt helpers', () => {
@@ -126,11 +133,11 @@ describe('<JamSessionInfoContextProvider />', () => {
   it('uses newer rescan query data when available', () => {
     mocks.rescanData = { rescanning: false, progress: 0.5 }
     mocks.dataUpdatedAt = 100
-    jmSessionStore.getState().update({
+    mocks.sessionData = {
       block_height: 123,
       coinjoin_in_process: false,
       rescanning: true,
-    } as SessionResponse)
+    } as SessionResponse
 
     render(
       <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
@@ -144,11 +151,11 @@ describe('<JamSessionInfoContextProvider />', () => {
   it('derives rescanInfo without triggering an extra render-phase state update', () => {
     mocks.rescanData = { rescanning: false, progress: 0.5 }
     mocks.dataUpdatedAt = 100
-    jmSessionStore.getState().update({
+    mocks.sessionData = {
       block_height: 123,
       coinjoin_in_process: false,
       rescanning: true,
-    } as SessionResponse)
+    } as SessionResponse
 
     vi.mocked(useQuery).mockClear()
 
@@ -166,11 +173,11 @@ describe('<JamSessionInfoContextProvider />', () => {
   it('does not overwrite newer local rescanInfo with stale query data', () => {
     mocks.rescanData = { rescanning: true, progress: 0.25 }
     mocks.dataUpdatedAt = 100
-    jmSessionStore.getState().update({
+    mocks.sessionData = {
       block_height: 123,
       coinjoin_in_process: false,
       rescanning: true,
-    } as SessionResponse)
+    } as SessionResponse
 
     const { rerender } = render(
       <JamSessionInfoContextProvider walletFileName="wallet.jmdat">

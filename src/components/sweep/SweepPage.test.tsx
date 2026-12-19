@@ -398,7 +398,6 @@ const makeWalletInfo = (overrides: Partial<WalletInfo> = {}): WalletInfo => {
 vi.mock('@/context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({
     jmSession: mocks.sessionActive ? ({ session: true, wallet_name: 'wallet.jmdat' } as SessionResponse) : undefined,
-    updateSessionInfo: vi.fn(),
   }),
   useJamSessionInfoContext: () => ({
     rescanInfo: { rescanning: mocks.rescanning },

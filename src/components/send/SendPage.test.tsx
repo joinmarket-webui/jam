@@ -183,7 +183,6 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
           rescanning: false,
         } as SessionResponse)
       : undefined,
-    updateSessionInfo: vi.fn(),
   }),
   useJamSessionInfoContext: () => ({
     clearCurrentPaymentAttempt: mocks.clearCurrentPaymentAttempt,

@@ -19,7 +19,7 @@ export interface UseRefreshSessionResult {
 /**
  * Temporarily refresh the session more often than the default interval.
  * The query is shared with `JamSessionInfoContextProvider` (same query key),
- * which takes care of propagating the result to the session store.
+ * so the result is shared with every consumer of the session.
  */
 export function useRefreshSession({
   enabled,

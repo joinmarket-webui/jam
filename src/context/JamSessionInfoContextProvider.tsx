@@ -16,7 +16,6 @@ import { withQueryDelay } from '@/lib/queryClient'
 import { toTakerStatusInfo } from '@/lib/takerStatus'
 import { factorToPercentage, type WalletFileName } from '@/lib/utils'
 import { authStore } from '@/store/authStore'
-import { jmSessionStore } from '@/store/jmSessionStore'
 import { JamSessionInfoContext } from './JamSessionInfoContext'
 import type { MakerInfo, PaymentAttempt, RescanInfo, TakerInfo } from './JamSessionInfoContext'
 
@@ -62,11 +61,10 @@ export const JamSessionInfoContextProvider = ({
   const authWalletFileName = useStore(authStore, (state) => state.state?.walletFileName)
   const activeWalletFileName = walletFileName ?? authWalletFileName
 
-  const { state, update: updateSessionInfo } = useStore(jmSessionStore, (state) => state)
-
   const client = useApiClient()
 
-  const { data: sessionData, refetch: refetchSessionData } = useQuery({
+  // the query cache is the single source of truth for the session
+  const { data: jmSession, refetch: refetchSessionData } = useQuery({
     ...sessionOptions({
       client,
     }),
@@ -77,12 +75,6 @@ export const JamSessionInfoContextProvider = ({
     refetchInterval: JAM.JAM_JM_SESSION_REFRESH_INTERVAL,
     refetchIntervalInBackground: true,
   })
-
-  useEffect(() => {
-    if (sessionData) {
-      updateSessionInfo(sessionData)
-    }
-  }, [sessionData, updateSessionInfo])
 
   useEffect(
     function refetchOnWalletLockOrUnlock() {
@@ -98,7 +90,7 @@ export const JamSessionInfoContextProvider = ({
 
   const [manualRescanInfo, setManualRescanInfo] = useState<RescanInfo>({
     updatedAt: 0,
-    rescanning: state?.rescanning === true,
+    rescanning: jmSession?.rescanning === true,
   })
 
   const {
@@ -107,7 +99,7 @@ export const JamSessionInfoContextProvider = ({
     clear: clearCurrentPaymentAttempt,
   } = useStore(paymentAttemptStore, (state) => state)
 
-  const sessionTakerIsActive = state?.coinjoin_in_process === true
+  const sessionTakerIsActive = jmSession?.coinjoin_in_process === true
 
   const paymentAttempt = useMemo(() => {
     const isWalletPayment = currentPaymentAttempt?.walletFileName === activeWalletFileName
@@ -182,7 +174,7 @@ export const JamSessionInfoContextProvider = ({
 
   const takerInfo = useMemo<TakerInfo>(() => {
     const takerStatus = paymentAttempt?.outcome ?? liveTakerStatus
-    const schedulerIsRunning = takerIsRunning && !!state?.schedule
+    const schedulerIsRunning = takerIsRunning && !!jmSession?.schedule
     return {
       currentPaymentAttempt: paymentAttempt,
       running: takerIsRunning,
@@ -194,14 +186,14 @@ export const JamSessionInfoContextProvider = ({
         running: schedulerIsRunning,
       },
     }
-  }, [paymentAttempt, liveTakerStatus, takerIsRunning, state?.schedule])
+  }, [paymentAttempt, liveTakerStatus, takerIsRunning, jmSession?.schedule])
 
   const makerInfo = useMemo<MakerInfo>(() => {
-    const makerIsRunning = state?.maker_running === true
+    const makerIsRunning = jmSession?.maker_running === true
     return {
       running: makerIsRunning,
     }
-  }, [state?.maker_running])
+  }, [jmSession?.maker_running])
 
   const getrescaninfoQueryOptions = useMemo(
     () =>
@@ -218,7 +210,7 @@ export const JamSessionInfoContextProvider = ({
       const queryFn = withQueryDelay(getrescaninfoQueryOptions.queryFn, { delayBefore: 1_000 })
       if (queryFn === undefined) throw new Error('getrescaninfo query function is missing')
       const result = await queryFn(context)
-      if (result.rescanning === false && state?.rescanning !== true) {
+      if (result.rescanning === false && jmSession?.rescanning !== true) {
         setManualRescanInfo((previous) => (previous.rescanning ? { ...previous, rescanning: false } : previous))
       }
       return result
@@ -227,7 +219,7 @@ export const JamSessionInfoContextProvider = ({
       const queryData = query.state.data
       if (
         queryData?.rescanning === false &&
-        state?.rescanning !== true &&
+        jmSession?.rescanning !== true &&
         (manualRescanInfo.updatedAt === undefined || manualRescanInfo.updatedAt < query.state.dataUpdatedAt)
       ) {
         return false
@@ -235,7 +227,7 @@ export const JamSessionInfoContextProvider = ({
       return JAM_RESCAN_PROGRESS_INTERVAL
     },
     refetchIntervalInBackground: true,
-    enabled: !!activeWalletFileName && (manualRescanInfo.rescanning || state?.rescanning === true),
+    enabled: !!activeWalletFileName && (manualRescanInfo.rescanning || jmSession?.rescanning === true),
   })
 
   // only update rescan info if data is available and the current rescan info is younger than the latest data from the query
@@ -246,8 +238,8 @@ export const JamSessionInfoContextProvider = ({
       queryData &&
       (manualRescanInfo.updatedAt === undefined || manualRescanInfo.updatedAt < getrescaninfoQuery.dataUpdatedAt)
     ) {
-      const isRescanning = queryData.rescanning || state?.rescanning === true
-      const rescanningFinished = queryData.rescanning === false && state?.rescanning === true
+      const isRescanning = queryData.rescanning || jmSession?.rescanning === true
+      const rescanningFinished = queryData.rescanning === false && jmSession?.rescanning === true
       const progress = rescanningFinished ? 1 : (queryData.progress ?? undefined)
 
       return {
@@ -259,18 +251,17 @@ export const JamSessionInfoContextProvider = ({
     }
 
     return manualRescanInfo
-  }, [getrescaninfoQuery.data, getrescaninfoQuery.dataUpdatedAt, manualRescanInfo, state?.rescanning])
+  }, [getrescaninfoQuery.data, getrescaninfoQuery.dataUpdatedAt, manualRescanInfo, jmSession?.rescanning])
 
   const value = {
-    blockHeight: state?.block_height ?? undefined,
+    blockHeight: jmSession?.block_height ?? undefined,
     takerInfo,
     makerInfo,
-    jmSession: state,
+    jmSession,
     rescanInfo,
     setRescanInfo: setManualRescanInfo,
     setCurrentPaymentAttempt,
     clearCurrentPaymentAttempt,
-    updateSessionInfo,
   }
 
   return <JamSessionInfoContext.Provider value={value}>{children}</JamSessionInfoContext.Provider>

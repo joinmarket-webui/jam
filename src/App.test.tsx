@@ -171,7 +171,6 @@ vi.mock('@/hooks/useRefreshSession', () => ({ useRefreshSession: () => undefined
 vi.mock('./context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({
     jmSession: holders.jmSession,
-    updateSessionInfo: vi.fn(),
   }),
   useJamSessionInfoContext: () => ({
     blockHeight: holders.blockHeight,

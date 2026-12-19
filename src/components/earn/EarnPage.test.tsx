@@ -138,7 +138,6 @@ vi.mock('@/components/ui/jam/PageLoading', () => ({
 vi.mock('@/context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({
     jmSession: mocks.jmSession,
-    updateSessionInfo: vi.fn(),
   }),
 }))
 

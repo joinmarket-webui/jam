@@ -65,7 +65,6 @@ vi.mock('sonner', () => ({
 vi.mock('@/context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({
     jmSession: mocks.sessionState,
-    updateSessionInfo: vi.fn(),
   }),
 }))
 

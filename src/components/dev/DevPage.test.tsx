@@ -32,7 +32,6 @@ vi.mock('@/context/JamWalletInfoContext', () => ({
 vi.mock('@/context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({
     jmSession: undefined,
-    updateSessionInfo: vi.fn(),
   }),
 }))
 
