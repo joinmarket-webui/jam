@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, options?: Record<string, unknown>) => (options ? `${key}:${JSON.stringify(options)}` : key),
   }),
 }))
 
@@ -70,6 +70,8 @@ const findFirstDataRowCheckbox = () => {
   return within(firstDataRow).getByRole('checkbox')
 }
 
+const checkboxInRowOf = (text: string) => within(screen.getByText(text).closest('tr')!).getByRole('checkbox')
+
 describe('JarUtxosTable', () => {
   beforeEach(() => {
     mocks.toastDismiss.mockReset()
@@ -98,6 +100,27 @@ describe('JarUtxosTable', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'jar_details.utxo_list.row_button_details' })[0])
     expect(screen.getByText(/"utxo": "txid-c:2"/u)).toBeInTheDocument()
+  })
+
+  it('labels the checkbox to select all UTXOs', () => {
+    render(<JarUtxosTable tableEntries={[firstEntry, frozenEntry]} pinnedEntries={[]} />)
+
+    expect(screen.getAllByRole('checkbox')[0]).toHaveAccessibleName('jar_details.utxo_list.label_select_all')
+  })
+
+  it('labels the checkbox of each UTXO with its shortened address', () => {
+    const entry: UtxoTableEntry = {
+      utxo: makeUtxo({ address: 'bcrt1q6rz28mcfaxtmd6v789l9rrlrusdprr9pz3cppk', value: 7_000 }),
+      tags: [],
+    }
+    render(<JarUtxosTable tableEntries={[entry, frozenEntry]} pinnedEntries={[]} />)
+
+    expect(checkboxInRowOf('7000')).toHaveAccessibleName(
+      'jar_details.utxo_list.label_select_utxo:{"address":"bcrt1q6r…9pz3cppk"}',
+    )
+    expect(checkboxInRowOf('20000')).toHaveAccessibleName(
+      'jar_details.utxo_list.label_select_utxo:{"address":"bc1qfrozen"}',
+    )
   })
 
   it('selects related UTXOs from the same address and reports selection changes', async () => {

@@ -1026,6 +1026,8 @@
       "alert_reused_address_other": "{{ count }} UTXOs at reused addresses. Reusing addresses links your transactions and degrades privacy.",
       "placeholder_search": "Search UTXOs",
       "row_button_details": "Details",
+      "label_select_all": "Select all UTXOs",
+      "label_select_utxo": "Select UTXO with address {{ address }}",
       "toast_freeze_success_one": "Selected UTXO has been frozen.",
       "toast_freeze_success_other": "Selected UTXOs have been frozen.",
       "toast_freeze_error_one": "Selected UTXO could not be frozen. Please try again.",
