@@ -3,6 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { act, render, screen, fireEvent } from '@testing-library/react'
 import { Network } from 'bitcoin-address-validation'
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
+import { DUMMY_SEED_PHRASE } from '@/lib/utils'
 import { AccountXpubsAccordion, AccountXpubsDialog } from './AccountXpubsDialog'
 
 type ChildrenProps = { children: ReactNode }
@@ -39,6 +40,7 @@ const h = vi.hoisted(() => ({
     dataUpdatedAt: 0,
   },
   seedRefetch: vi.fn(() => Promise.resolve()),
+  xpubsQueryFn: undefined as (() => Promise<unknown>) | undefined,
   removeQueries: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
@@ -71,7 +73,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
     ...actual,
     // The component calls useQuery twice: the seed query (has `select`) and the
     // accountXpubs query (has `queryFn` but no `select`). Distinguish by `select`.
-    useQuery: (options: { select?: unknown; queryKey?: unknown }) => {
+    useQuery: (options: { select?: unknown; queryKey?: unknown; queryFn?: () => Promise<unknown> }) => {
       if (options.select !== undefined) {
         return {
           data: h.seed.data,
@@ -81,6 +83,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
           refetch: h.seedRefetch,
         } as unknown as UseQueryResult
       }
+      h.xpubsQueryFn = options.queryFn
       return {
         data: h.xpubs.data,
         error: h.xpubs.error,
@@ -154,6 +157,7 @@ beforeEach(() => {
   h.seed = { data: undefined, error: null, isFetching: false, dataUpdatedAt: 0 }
   h.xpubs = { data: [], error: null, isFetching: false, dataUpdatedAt: 0 }
   h.seedRefetch.mockClear()
+  h.xpubsQueryFn = undefined
   h.removeQueries.mockClear()
   h.toastSuccess.mockClear()
   h.toastError.mockClear()
@@ -253,6 +257,52 @@ describe('AccountXpubsDialog', () => {
     verify()
     expect(screen.getByText('settings.xpubs_modal.text_info_title')).toBeInTheDocument()
     expect(screen.getByText('Default')).toBeInTheDocument()
+  })
+
+  // Expected values are BIP84 account xpubs of DUMMY_SEED_PHRASE; m/84'/0'/0' is the BIP84 test vector.
+  it.each([
+    {
+      network: Network.mainnet,
+      expected: [
+        "m/84'/0'/0'",
+        'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs',
+        "m/84'/0'/4'",
+        'zpub6rFR7y4Q2AijM8GBWicX3FmPEK8juiGC1TueN7qQzGFLTKQbFrQsgBwrco3DgKidS4DwYUC12UULUux5XvPtgzmy1HoDpDhGABnnEyBQzsL',
+      ],
+    },
+    {
+      network: Network.regtest,
+      expected: [
+        "m/84'/1'/0'",
+        'vpub5Y6cjg78GGuNLsaPhmYsiw4gYX3HoQiRBiSwDaBXKUafCt9bNwWQiitDk5VZ5BVxYnQdwoTyXSs2JHRPAgjAvtbBrf8ZhDYe2jWAqvZVnsc',
+        "m/84'/1'/4'",
+        'vpub5Y6cjg78GGuNXTZwgaTndzbFsD1BnNbsUNzrCiYzXintG1DHpvA9GjHGWkGCcrjui8XWYqGTJNJcvHyvYWCdRtvFuAmujMFUpAEby54Srm3',
+      ],
+    },
+  ])('derives the account xpubs from the seed phrase ($network)', async ({ network, expected }) => {
+    h.network = network
+    h.jars = [
+      { jarIndex: 0, name: 'Apricot' },
+      { jarIndex: 4, name: 'Elderberry' },
+    ]
+    setSeed({ data: DUMMY_SEED_PHRASE })
+    renderDialog()
+
+    const [path0, xpub0, path4, xpub4] = expected
+    await expect(h.xpubsQueryFn?.()).resolves.toEqual([
+      {
+        accountIndex: 0,
+        accountName: 'Apricot',
+        path: path0,
+        xpubs: [{ name: xpub0.slice(0, 4), network, path: path0, xpub: xpub0 }],
+      },
+      {
+        accountIndex: 4,
+        accountName: 'Elderberry',
+        path: path4,
+        xpubs: [{ name: xpub4.slice(0, 4), network, path: path4, xpub: xpub4 }],
+      },
+    ])
   })
 
   it('shows the no-data message when there are no xpubs', () => {

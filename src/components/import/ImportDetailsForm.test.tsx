@@ -64,6 +64,18 @@ describe('ImportDetailsForm', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('warns and does not submit when the mnemonic has valid words but an invalid checksum', async () => {
+    const onSubmit = vi.fn()
+    render(<ImportDetailsForm onSubmit={onSubmit} sessionInfo={mockedSessionInfo} />)
+    typeMnemonic(Array.from({ length: 12 }, () => 'abandon').join(' '))
+    expect(screen.queryByText('import_wallet.import_details.text_mnemonic_valid')).not.toBeInTheDocument()
+    fireEvent.submit(document.querySelector('form')!)
+    await waitFor(() =>
+      expect(screen.getByText('import_wallet.import_details.alert_mnemonic_not_recognized_title')).toBeInTheDocument(),
+    )
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it('warns and does not submit when the blockheight is larger than current blockheight', async () => {
     await withRuntimeLocale('en-US', async () => {
       const onSubmit = vi.fn()
