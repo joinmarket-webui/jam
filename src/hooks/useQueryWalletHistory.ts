@@ -50,8 +50,10 @@ export function useQueryWalletHistory({
     }),
     enabled: enabled && !!walletFileName && !!jmSession?.session,
     // `limit` is part of the query key, so "load more" starts a new query: keep showing the
-    // rows already loaded until the larger page arrives instead of falling back to loading.
-    placeholderData: (previousData) => previousData,
+    // rows already loaded until the larger page arrives instead of falling back to loading,
+    // but only when the previous query belongs to the same wallet.
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[0].path?.walletname === walletFileName ? previousData : undefined,
   })
 
   const { refetch } = queryResult
