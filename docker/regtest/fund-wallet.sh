@@ -95,11 +95,11 @@ parse_params() {
   [ -z "${wallet_password-}" ] && die "Missing required parameter: 'password'"
 
   [ -z "${mixdepth-}" ] && die "Missing required parameter: 'mixdepth'"
-  [ -z "${mixdepth//[\-0-9]}" ] || die "Invalid parameter: 'mixdepth' must be an integer"
+  [[ "$mixdepth" =~ ^-?[0-9]+$ ]] || die "Invalid parameter: 'mixdepth' must be an integer"
   [ "$mixdepth" -ge 0 ] && [ "$mixdepth" -le 4 ] || die "Invalid parameter: 'mixdepth' must be in range 0..4"
 
   [ -z "${blocks-}" ] && die "Missing required parameter: 'blocks'"
-  [ -z "${blocks//[\-0-9]}" ] || die "Invalid parameter: 'blocks' must be an integer"
+  [[ "$blocks" =~ ^-?[0-9]+$ ]] || die "Invalid parameter: 'blocks' must be an integer"
   [ "$blocks" -ge 1 ] || die "Invalid parameter: 'blocks' must be a positve integer"
 
   [ "$container" == "jm_regtest_joinmarket" ] || 
@@ -192,7 +192,7 @@ msg "Fetching new funding address from wallet '$wallet_name' in mixdepth $mixdep
 
 address=$(fetch_new_address "$base_url" "$auth_header" "$wallet_name" "$mixdepth")
 
-if [ "$address" = "null" ]; then
+if [ -z "$address" ] || [ "$address" = "null" ]; then
     # just print an error message -> wallet must be locked before we can exit
     msg_error "No address found - aborting."
 else
@@ -210,7 +210,9 @@ lock_result=$(lock_wallet "$base_url" "$auth_header" "$wallet_name")
 msg_success "Successfully locked wallet '$wallet_name'."
 
 # In case an address could not be fetched, exit hard now.
-[ "$address" = "null" ] && die "No address found."
+if [ -z "$address" ] || [ "$address" = "null" ]; then
+  die "No address found."
+fi
 
 
 # --------------------------
