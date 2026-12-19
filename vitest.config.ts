@@ -60,6 +60,8 @@ export default defineConfig((args: ConfigEnv): ViteUserConfig => {
             name: 'unit',
             globals: true,
             environment: 'jsdom',
+            // reuses jsdom per worker; not `vmThreads`: worker threads ignore `TZ` changes (`withTimeZone`)
+            pool: 'vmForks',
             setupFiles: './vitest.setup.ts',
             include: ['**/*.test.{ts,tsx}'],
             exclude: ['**/*.slow.test.{ts,tsx}', 'node_modules', '.storybook', 'tests/**'],
