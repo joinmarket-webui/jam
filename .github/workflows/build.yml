@@ -10,18 +10,15 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: ['v26.7.0']
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup (Node.js ${{ matrix.node-version }})
+      - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: .nvmrc
       
       - name: Install
         run: npm clean-install --no-audit --no-fund
@@ -75,12 +72,10 @@ jobs:
       matrix:
         include:
           # decimal comma and daylight saving time
-          - node-version: 'v26.7.0'
-            lang: de_DE.UTF-8
+          - lang: de_DE.UTF-8
             tz: America/New_York
           # lakh/crore digit grouping and a half-hour UTC offset
-          - node-version: 'v26.7.0'
-            lang: en_IN.UTF-8
+          - lang: en_IN.UTF-8
             tz: Asia/Kolkata
 
     env:
@@ -92,10 +87,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup (Node.js ${{ matrix.node-version }})
+      - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: .nvmrc
 
       - name: Install
         run: npm clean-install --no-audit --no-fund
