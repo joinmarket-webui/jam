@@ -2,6 +2,7 @@
 import js from '@eslint/js'
 import pluginQuery from '@tanstack/eslint-plugin-query'
 import compat from 'eslint-plugin-compat'
+import { importX } from 'eslint-plugin-import-x'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
@@ -187,6 +188,14 @@ export default defineConfig(
     rules: {
       'jsx-a11y/anchor-has-content': ['off'], // content is injected by <Trans components={...}>
       'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
+    },
+  },
+  {
+    files: ['**/*.{js,mjs,ts,tsx}'],
+    plugins: { 'import-x': importX },
+    rules: {
+      // every imported package must be declared in package.json (not only installed as a transitive dependency)
+      'import-x/no-extraneous-dependencies': ['error', { includeTypes: true }],
     },
   },
   compat.configs['flat/recommended'],
