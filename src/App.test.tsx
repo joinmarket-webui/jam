@@ -135,10 +135,6 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   }
 })
 
-vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
-  lockwalletOptions: () => ({ queryKey: ['lock'] }),
-}))
-
 vi.mock('@joinmarket-webui/joinmarket-api-ts/jm', () => ({
   token: vi.fn().mockResolvedValue({ data: { token: 't', refresh_token: 'r' } }),
 }))

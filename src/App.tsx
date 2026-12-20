@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ComponentType, PropsWithChildren } from 'react'
-import { lockwalletOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
 import { token } from '@joinmarket-webui/joinmarket-api-ts/jm'
-import { CancelledError, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query'
+import { CancelledError, QueryClientProvider } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { ThemeProvider } from 'next-themes'
 import { useTranslation } from 'react-i18next'
@@ -42,7 +41,8 @@ import { JamDisplayContextProvider } from '@/context/JamDisplayContextProvider'
 import { JamWalletInfoContextProvider } from '@/context/JamWalletInfoContextProvider'
 import { useApiClient } from '@/hooks/useApiClient'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
-import { queryClient, withMutationDelay } from '@/lib/queryClient'
+import { useLockWallet } from '@/hooks/useLockWallet'
+import { queryClient } from '@/lib/queryClient'
 import { setIntervalDebounced, walletDisplayName, type WalletFileName } from '@/lib/utils'
 import { authStore, computeAuthExpiresAt } from '@/store/authStore'
 import { jamSettingsStore, useDeveloperMode } from '@/store/jamSettingsStore'
@@ -119,32 +119,7 @@ const ProtectedNavbarRoute = () => {
   const makerRunning = jmSession?.maker_running === true
   const schedulerRunning = (jmSession?.schedule?.length || 0) > 0
   const coinjoinInProgress = jmSession?.coinjoin_in_process === true && !schedulerRunning
-  const client = useApiClient()
-  const lockWalletQuery = useQuery(
-    {
-      ...lockwalletOptions({
-        client,
-        path: { walletname: walletFileName || '' },
-      }),
-      enabled: false,
-    },
-    queryClient,
-  )
-  const lockWalletMutation = useMutation(
-    {
-      scope: { id: 'lock-wallet' },
-      mutationFn: withMutationDelay(
-        async () => {
-          return await lockWalletQuery.refetch({ throwOnError: true })
-        },
-        {
-          throttle: 210,
-        },
-      ),
-      retry: false,
-    },
-    queryClient,
-  )
+  const lockWalletMutation = useLockWallet({ walletFileName })
 
   const [lockWalletDialogContext, setLockWalletDialogContext] = useState<LockWalletDialogContext>()
 
