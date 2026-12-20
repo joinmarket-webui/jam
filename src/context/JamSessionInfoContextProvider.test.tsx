@@ -4,7 +4,8 @@ import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SendFormValues } from '@/components/send/types'
 import { noop } from '@/lib/utils'
-import { useJamSessionInfoContext, type PaymentAttempt } from './JamSessionInfoContext'
+import { type PaymentAttempt } from '@/store/paymentAttemptStore'
+import { useJamSessionInfoContext } from './JamSessionInfoContext'
 import { JamSessionInfoContextProvider } from './JamSessionInfoContextProvider'
 
 const mocks = vi.hoisted(() => ({

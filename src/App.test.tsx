@@ -98,6 +98,8 @@ vi.mock('@/store/authStore', () => {
         update: updateAuth,
       }),
     },
+    useAuthStore: (selector: (store: unknown) => unknown) =>
+      selector({ state: getSnapshot(), clear: clearAuth, update: updateAuth }),
     computeAuthExpiresAt: (expiresInSeconds: number | undefined) =>
       Date.now() + (expiresInSeconds !== undefined ? expiresInSeconds * 1_000 : 1_800_000),
   }

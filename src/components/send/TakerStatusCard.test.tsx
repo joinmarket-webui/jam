@@ -4,10 +4,11 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { PaymentAttempt, TakerInfo } from '@/context/JamSessionInfoContext'
+import type { TakerInfo } from '@/context/JamSessionInfoContext'
 import type { Jar } from '@/context/JamWalletInfoContext'
 import { TX_FEE_UNITS } from '@/lib/feeConfig'
 import { toTakerStatusInfo } from '@/lib/takerStatus'
+import type { PaymentAttempt } from '@/store/paymentAttemptStore'
 import { TakerStatusCard } from './TakerStatusCard'
 
 vi.mock('react-i18next', () => ({

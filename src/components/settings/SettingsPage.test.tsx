@@ -5,20 +5,7 @@ import { JAM_DOCS_URL } from '@/constants/jam'
 import type { WalletFileName } from '@/lib/utils'
 import { SettingsPage } from './SettingsPage'
 
-type AuthStoreState = {
-  state?: {
-    hashed_password?: string
-  }
-}
-
-type JamSettingsStoreState = {
-  state: {
-    developerMode: boolean
-  }
-  update: (value: { developerMode: boolean }) => void
-}
-
-type StoreSelector<TStore, TResult> = (state: TStore) => TResult
+type StoreSelector<TStore> = (store: TStore) => unknown
 
 const mocks = vi.hoisted(() => ({
   addressChunkingEnabled: true,
@@ -70,33 +57,14 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => mocks.navigate,
 }))
 
-vi.mock('zustand', () => ({
-  useStore: (store: string, selector?: StoreSelector<AuthStoreState, unknown>) => {
-    if (store === 'auth-store') {
-      const state: AuthStoreState = {
-        state: mocks.hashedPassword !== undefined ? { hashed_password: mocks.hashedPassword } : undefined,
-      }
-
-      return selector ? selector(state) : state
-    }
-
-    const jamSettingsState: JamSettingsStoreState = {
-      state: {
-        developerMode: mocks.developerMode,
-      },
-      update: mocks.updateJamSettings,
-    }
-
-    return jamSettingsState
-  },
-}))
-
 vi.mock('@/store/authStore', () => ({
-  authStore: 'auth-store',
+  useAuthStore: (selector: StoreSelector<{ state?: { hashed_password?: string } }>) =>
+    selector({ state: mocks.hashedPassword !== undefined ? { hashed_password: mocks.hashedPassword } : undefined }),
 }))
 
 vi.mock('@/store/jamSettingsStore', () => ({
-  jamSettingsStore: 'jam-settings-store',
+  useJamSettingsStore: (selector: StoreSelector<{ state: { developerMode: boolean }; update: unknown }>) =>
+    selector({ state: { developerMode: mocks.developerMode }, update: mocks.updateJamSettings }),
 }))
 
 vi.mock('@/components/settings/fees/FeeConfigDialog', () => ({

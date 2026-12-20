@@ -3,7 +3,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useStore } from 'zustand'
 import { routes } from '@/constants/routes'
 import { useRawJmSession } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
@@ -12,7 +11,7 @@ import { hashPassword } from '@/lib/hash'
 import { withQueryDelay } from '@/lib/queryClient'
 import { isWalletFileName, sortWallets } from '@/lib/utils'
 import type { WalletFileName } from '@/lib/utils'
-import { authStore, computeAuthExpiresAt, type AuthState } from '@/store/authStore'
+import { computeAuthExpiresAt, useAuthStore, type AuthState } from '@/store/authStore'
 import { AuthPageShell } from '../layout/AuthPageShell'
 import { LoginCard } from './LoginCard'
 
@@ -24,7 +23,7 @@ interface LoginFormData {
 const LoginPage = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const updateAuthState = useStore(authStore, (state) => state.update)
+  const updateAuthState = useAuthStore((store) => store.update)
   const client = useApiClient()
   const { jmSession } = useRawJmSession()
 

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { PaymentAttempt } from '@/context/JamSessionInfoContext'
 import type { Jar } from '@/context/JamWalletInfoContext'
+import type { PaymentAttempt } from '@/store/paymentAttemptStore'
 import { PaymentAbortDialog } from './PaymentAbortDialog'
 
 type ChildrenProps = { children: ReactNode }

@@ -1,8 +1,7 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
 import type { SessionResponse, TakerStatusResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
-import type { SendFormValues } from '@/components/send/types'
 import type { TakerStatusInfo } from '@/lib/takerStatus'
-import type { WalletFileName } from '@/lib/utils'
+import type { PaymentAttempt } from '@/store/paymentAttemptStore'
 import type { Factor } from '@/types/global'
 
 export interface RescanInfo {
@@ -10,15 +9,6 @@ export interface RescanInfo {
   rescanning: boolean
   progress?: Factor
   progressInPercentage?: string
-}
-
-export interface PaymentAttempt {
-  createdAt: number
-  utxosHashHex: string
-  walletFileName: WalletFileName
-  data: SendFormValues
-  // the taker status as reported when the attempt ended, so it is not mixed up with a later run
-  outcome?: TakerStatusResponse
 }
 
 export interface TakerInfo {

@@ -7,37 +7,16 @@ import {
 } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
 import type { TakerStatusResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useQuery, type QueryFunction, type QueryKey } from '@tanstack/react-query'
-import { createStore, useStore } from 'zustand'
-import { createJSONStorage, persist } from 'zustand/middleware'
 import { JAM_RESCAN_PROGRESS_INTERVAL } from '@/constants/jam'
 import * as JAM from '@/constants/jam'
 import { useApiClient } from '@/hooks/useApiClient'
 import { withQueryDelay } from '@/lib/queryClient'
 import { toTakerStatusInfo } from '@/lib/takerStatus'
 import { factorToPercentage, type WalletFileName } from '@/lib/utils'
-import { authStore } from '@/store/authStore'
+import { useAuthStore } from '@/store/authStore'
+import { usePaymentAttemptStore } from '@/store/paymentAttemptStore'
 import { JamSessionInfoContext } from './JamSessionInfoContext'
-import type { MakerInfo, PaymentAttempt, RescanInfo, TakerInfo } from './JamSessionInfoContext'
-
-interface PaymentAttemptStoreState {
-  state?: PaymentAttempt
-  update: (val: PaymentAttempt) => void
-  clear: () => void
-}
-
-const paymentAttemptStore = createStore<PaymentAttemptStoreState>()(
-  persist(
-    (set) => ({
-      state: undefined,
-      update: (val) => set(() => ({ state: val })),
-      clear: () => set({ state: undefined }),
-    }),
-    {
-      name: 'jam-payment-attempt-store',
-      storage: createJSONStorage(() => sessionStorage),
-    },
-  ),
-)
+import type { MakerInfo, RescanInfo, TakerInfo } from './JamSessionInfoContext'
 
 // the time of the request (not of the response) tells whether a snapshot can belong to a payment attempt
 const withRequestTime = <TQueryFnData, TQueryKey extends QueryKey>(
@@ -58,7 +37,7 @@ export const JamSessionInfoContextProvider = ({
   walletFileName,
   children,
 }: PropsWithChildren<JamSessionInfoContextProviderProps>) => {
-  const authWalletFileName = useStore(authStore, (state) => state.state?.walletFileName)
+  const authWalletFileName = useAuthStore((store) => store.state?.walletFileName)
   const activeWalletFileName = walletFileName ?? authWalletFileName
 
   const client = useApiClient()
@@ -97,7 +76,7 @@ export const JamSessionInfoContextProvider = ({
     state: currentPaymentAttempt,
     update: setCurrentPaymentAttempt,
     clear: clearCurrentPaymentAttempt,
-  } = useStore(paymentAttemptStore, (state) => state)
+  } = usePaymentAttemptStore((store) => store)
 
   const sessionTakerIsActive = jmSession?.coinjoin_in_process === true
 

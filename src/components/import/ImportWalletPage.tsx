@@ -13,7 +13,6 @@ import { CircleCheckBigIcon, KeyRoundIcon, WalletIcon, type LucideIcon } from 'l
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useStore } from 'zustand'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { JM_DEFAULT_WALLET_TYPE, JM_GAPLIMIT_CONFIGKEY, JM_GAPLIMIT_DEFAULT } from '@/constants/jm'
 import { routes } from '@/constants/routes'
@@ -24,7 +23,7 @@ import { getErrorReason } from '@/lib/errorReason'
 import { hashPassword } from '@/lib/hash'
 import { walletDisplayNameToFileName } from '@/lib/utils'
 import type { WalletFileName } from '@/lib/utils'
-import { authStore, computeAuthExpiresAt, type AuthState } from '@/store/authStore'
+import { computeAuthExpiresAt, useAuthStore, type AuthState } from '@/store/authStore'
 import type { CreateWalletForm } from '../create/CreateWalletForm'
 import { AuthPageShell } from '../layout/AuthPageShell'
 import PreventLeavingPageByMistake from '../utils/PreventLeavingPageByMistake'
@@ -66,7 +65,7 @@ const ImportWalletPage = () => {
 
   const { jmSession } = useRawJmSession()
   const { setRescanInfo } = useRescanStatus()
-  const { update: updateAuthState } = useStore(authStore, (state) => state)
+  const updateAuthState = useAuthStore((store) => store.update)
   const [step, setStep] = useState<ImportFlowStep>('wallet_details')
   const [stepWalletDetailsValues, setStepWalletDetailsValues] = useState<WalletDetailsValues>()
   const [stepImportDetailsValues, setStepImportDetailsValues] = useState<ImportDetailsValues>()

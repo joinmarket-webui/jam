@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SendFormValues } from '@/components/send/types'
-import { useJamSessionInfoContext, type PaymentAttempt } from './JamSessionInfoContext'
+import { paymentAttemptStore, type PaymentAttempt } from '@/store/paymentAttemptStore'
+import { useJamSessionInfoContext } from './JamSessionInfoContext'
 import { JamSessionInfoContextProvider } from './JamSessionInfoContextProvider'
 
 const POLLING_INTERVAL = 50
@@ -91,19 +92,11 @@ const renderProvider = () => {
   )
 }
 
-// the payment attempt is kept in memory, hence it must not leak into the next test
-const clearPaymentAttempt = () => {
-  mocks.takerStatusQueryFn.mockResolvedValue({ running: false, status: null })
-  const { unmount } = renderProvider()
-  act(() => screen.getByRole('button', { name: 'clear' }).click())
-  unmount()
-}
-
 const sleep = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 
 describe('<JamSessionInfoContextProvider /> taker status', () => {
   beforeEach(() => {
-    clearPaymentAttempt()
+    paymentAttemptStore.getState().clear()
     sessionStorage.clear()
     mocks.takerStatusQueryFn.mockReset()
     mocks.pollingInterval = POLLING_INTERVAL

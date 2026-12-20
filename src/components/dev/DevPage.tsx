@@ -11,8 +11,8 @@ import { useRawJmSession } from '@/context/JamSessionInfoContext'
 import { useJars, useWalletBalanceSummary } from '@/context/JamWalletInfoContext'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
 import type { WalletFileName } from '@/lib/utils'
-import { authStore } from '@/store/authStore'
-import { jamSettingsStore } from '@/store/jamSettingsStore'
+import { useAuthStore } from '@/store/authStore'
+import { useJamSettingsStore } from '@/store/jamSettingsStore'
 import { jmTxStore } from '@/store/jmTxStore'
 import { DevBadge } from './DevBadge'
 
@@ -21,9 +21,9 @@ interface DevConfigTabContentProps {
 }
 
 function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
-  const authState = useStore(authStore, (state) => state.state)
+  const authState = useAuthStore((store) => store.state)
   const { jmSession } = useRawJmSession()
-  const jamSettingsState = useStore(jamSettingsStore, (state) => state.state)
+  const jamSettingsState = useJamSettingsStore((store) => store.state)
   const jmTxStoreState = useStore(jmTxStore, (state) => state.state)
   const [showFeeConfigDialog, setShowFeeConfigDialog] = useState(false)
 
@@ -37,7 +37,7 @@ function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
         <pre className="text-xs">{JSON.stringify(import.meta.env, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useStore(authStore):</code>
+        <code className="light:text-red-700 text-red-800">useAuthStore():</code>
         <pre className="text-xs">{JSON.stringify(authState, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
@@ -49,7 +49,7 @@ function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
         <pre className="text-xs">{JSON.stringify(feeConfigValidation.jmRawFeeConfigValues, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useStore(jamSettingsStore):</code>
+        <code className="light:text-red-700 text-red-800">useJamSettingsStore():</code>
         <pre className="text-xs">{JSON.stringify(jamSettingsState, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
