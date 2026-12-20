@@ -62,6 +62,29 @@ describe('<TablePagination />', () => {
     expect(onPageChange.mock.calls.map(([page]) => page as number)).toEqual([1, 1, 3, 3, 5])
   })
 
+  it('labels the items per page select, also with multiple paginations on a page', () => {
+    const pagination = (
+      <TablePagination
+        currentPage={1}
+        totalPages={5}
+        itemsPerPage={25}
+        totalItems={125}
+        onPageChange={vi.fn()}
+        onItemsPerPageChange={vi.fn()}
+      />
+    )
+    render(
+      <>
+        {pagination}
+        {pagination}
+      </>,
+    )
+
+    const selects = screen.getAllByRole('combobox', { name: 'Items per page' })
+    expect(selects).toHaveLength(2)
+    expect(new Set(selects.map((it) => it.id)).size).toBe(2)
+  })
+
   it('handles empty and show-all states', () => {
     const { rerender } = render(
       <TablePagination

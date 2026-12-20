@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Label } from '@/components/ui/label'
 import {
@@ -41,6 +42,7 @@ const TablePagination = ({
   allowShowAll = DEFAULT_PAGE_SIZES_ALLOW_SHOW_ALL,
 }: TablePaginationProps) => {
   const { t } = useTranslation()
+  const itemsPerPageId = useId()
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
       onPageChange(page)
@@ -59,11 +61,11 @@ const TablePagination = ({
       )}
     >
       <div className="flex items-center gap-2">
-        <Label className="text-muted-foreground text-sm text-nowrap">
+        <Label htmlFor={itemsPerPageId} className="text-muted-foreground text-sm text-nowrap">
           {t('global.table.pagination.items_per_page.label')}
         </Label>
         <Select value={String(itemsPerPage)} onValueChange={(it) => onItemsPerPageChange(Number.parseInt(it, 10))}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger id={itemsPerPageId} className="w-full">
             <SelectValue placeholder={t('global.table.pagination.items_per_page.label')} />
           </SelectTrigger>
           <SelectContent>
