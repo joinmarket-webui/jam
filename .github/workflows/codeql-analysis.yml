@@ -22,6 +22,11 @@ on:
       - master
       - devel
 
+# cancel superseded runs of a pull request; every other run gets its own group
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     name: Analyze

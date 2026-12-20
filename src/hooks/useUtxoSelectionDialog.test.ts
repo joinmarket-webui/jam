@@ -1,4 +1,3 @@
-import type { RowSelectionState } from '@tanstack/react-table'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AddressSummary, Jar } from '@/context/JamWalletInfoContext'
@@ -149,7 +148,7 @@ describe('useUtxoSelectionDialog', () => {
     )
 
     act(() => result.current.onOpenUtxoSelector())
-    act(() => result.current.dialogProps.onRowSelectionChange?.({ 'a:0': true } as RowSelectionState))
+    act(() => result.current.dialogProps.onRowSelectionChange?.({ 'a:0': true }))
     await act(async () => result.current.dialogProps.onSubmit())
 
     expect(mocks.toastWarning).toHaveBeenCalledWith(
