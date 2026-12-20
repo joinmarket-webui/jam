@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import * as yup from 'yup'
 import { DevBadge } from '@/components/dev/DevBadge'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -84,9 +85,12 @@ export const FeeConfigDialog = ({
     }
   }, [feeConfigValidation.feeConfigValues])
 
+  // values that could not be loaded must not be overwritten by values entered without knowing them
+  const loadFailed = feeConfigValidation.loadError != null
+
   const miningFeesForm = useForm<MiningFeesFormValues, unknown, MiningFeesFormValues>({
     mode: 'onChange',
-    disabled: isSubmitting || feeConfigValidation.isLoading,
+    disabled: isSubmitting || feeConfigValidation.isLoading || loadFailed,
     values: miningFeeFormInitialValues,
     resolver: yupResolver(miningFeeFormSchema as yup.AnyObjectSchema),
   })
@@ -102,7 +106,7 @@ export const FeeConfigDialog = ({
 
   const collaboratorFeesForm = useForm<CollaboratorFeesFormValues, unknown, CollaboratorFeesFormValues>({
     mode: 'onChange',
-    disabled: isSubmitting || feeConfigValidation.isLoading,
+    disabled: isSubmitting || feeConfigValidation.isLoading || loadFailed,
     values: collaboratorFeesFormInitialValues,
     resolver: yupResolver(collaboratorFormSchema as yup.AnyObjectSchema),
   })
@@ -225,6 +229,31 @@ export const FeeConfigDialog = ({
             </>
           )}
 
+          {loadFailed && (
+            <Alert variant="destructive">
+              <AlertTriangleIcon />
+              <AlertDescription className="flex flex-col gap-2">
+                <div>
+                  {t('settings.fees.error_loading_fee_config_failed', {
+                    reason: getErrorReason(feeConfigValidation.loadError, t('global.errors.reason_unknown')),
+                  })}
+                </div>
+                <div>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      feeConfigValidation.refetchAll().catch(() => {
+                        // a failed retry is reported as load error
+                      })
+                    }}
+                  >
+                    {t('global.retry')}
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
           <Accordion type="multiple" value={accordionValue} onValueChange={setAccordionValue}>
             <AccordionItem value="collaborator-fees">
               <AccordionTrigger
@@ -294,11 +323,14 @@ export const FeeConfigDialog = ({
           <Button
             variant="outline"
             onClick={() => void handleResetFormValues()}
-            disabled={isSubmitting || feeConfigValidation.isLoading}
+            disabled={isSubmitting || feeConfigValidation.isLoading || loadFailed}
           >
             {t('settings.fees.text_button_reset')}
           </Button>
-          <Button onClick={() => void handleSubmit()} disabled={isSubmitting || feeConfigValidation.isLoading}>
+          <Button
+            onClick={() => void handleSubmit()}
+            disabled={isSubmitting || feeConfigValidation.isLoading || loadFailed}
+          >
             {isSubmitting ? t('settings.fees.text_button_submitting') : t('settings.fees.text_button_submit')}
           </Button>
         </DialogFooter>

@@ -31,8 +31,6 @@ const {
   navigateStub,
   refetchWalletBalance,
   mutateAsync,
-  refetchAllFeeConfig,
-  clearJmConfig,
   lockT,
   getErrorReasonMock,
 } = vi.hoisted(() => {
@@ -56,8 +54,6 @@ const {
     navigateStub: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     refetchWalletBalance: vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined),
     mutateAsync: vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined),
-    refetchAllFeeConfig: vi.fn<() => Promise<unknown>>().mockResolvedValue([]),
-    clearJmConfig: vi.fn(),
     lockT: vi.fn((key: string) => key),
     getErrorReasonMock: vi.fn((_error: unknown, _fallback: string) => 'reason'),
   }
@@ -106,10 +102,6 @@ vi.mock('@/store/authStore', () => {
       Date.now() + (expiresInSeconds !== undefined ? expiresInSeconds * 1_000 : 1_800_000),
   }
 })
-
-vi.mock('@/store/jmConfigStore', () => ({
-  jmConfigStore: { getState: () => ({ clear: clearJmConfig }) },
-}))
 
 const mockJmTxStoreState = { state: {} }
 vi.mock('./store/jmTxStore', () => ({
@@ -163,9 +155,6 @@ vi.mock('./lib/errorReason', () => ({
 }))
 
 vi.mock('@/hooks/useApiClient', () => ({ useApiClient: () => ({}) }))
-vi.mock('@/hooks/useFeeConfigValidation', () => ({
-  useFeeConfigValidation: () => ({ refetchAll: refetchAllFeeConfig }),
-}))
 vi.mock('@/hooks/useRefreshSession', () => ({ useRefreshSession: () => undefined }))
 
 vi.mock('./context/JamSessionInfoContext', () => ({
@@ -323,7 +312,7 @@ describe('App', () => {
     fireEvent.click(screen.getByTestId('confirm-lock'))
     await waitFor(() => expect(mutateAsync).toHaveBeenCalled())
     expect(clearAuth).toHaveBeenCalled()
-    expect(clearJmConfig).toHaveBeenCalled()
+    expect(queryClientClear).toHaveBeenCalled()
   })
 
   it('opens the lock wallet dialog when schedule is running and confirms locking', async () => {
@@ -369,21 +358,7 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByText('logout')).toBeInTheDocument())
     fireEvent.click(screen.getByText('logout'))
     await waitFor(() => expect(clearAuth).toHaveBeenCalled())
-    expect(clearJmConfig).toHaveBeenCalled()
-  })
-
-  it('refetches the fee config when a wallet is unlocked', async () => {
-    render(<App />)
-    await waitFor(() => expect(screen.getByText('main-wallet-page')).toBeInTheDocument())
-    expect(refetchAllFeeConfig).toHaveBeenCalled()
-  })
-
-  it('does not toast a cancelled initial fee-config load', async () => {
-    refetchAllFeeConfig.mockRejectedValueOnce(new CancelledError())
-    render(<App />)
-    await waitFor(() => expect(screen.getByText('main-wallet-page')).toBeInTheDocument())
-    expect(refetchAllFeeConfig).toHaveBeenCalled()
-    expect(toast.error).not.toHaveBeenCalled()
+    expect(queryClientClear).toHaveBeenCalled()
   })
 
   it('includes developer routes when developer mode is enabled', async () => {

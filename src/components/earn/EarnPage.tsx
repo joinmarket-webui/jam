@@ -262,9 +262,19 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
         </Button>
       </PageTitle>
 
-      {feeConfigValidation.maxFeesConfigMissing && (
-        <FeeConfigErrorAlert onOpenFeeConfig={() => setShowFeeConfigDialog(true)} className="mb-4" />
-      )}
+      {!feeConfigValidation.isLoading &&
+        (feeConfigValidation.maxFeesConfigMissing || feeConfigValidation.loadError !== null) && (
+          <FeeConfigErrorAlert
+            onOpenFeeConfig={() => setShowFeeConfigDialog(true)}
+            loadError={feeConfigValidation.loadError}
+            onRetry={() => {
+              feeConfigValidation.refetchAll().catch(() => {
+                // a failed retry is reported as load error
+              })
+            }}
+            className="mb-4"
+          />
+        )}
 
       {jmSession.coinjoin_in_process === true && (
         <Alert variant="warning">

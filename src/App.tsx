@@ -39,13 +39,11 @@ import { routes } from '@/constants/routes'
 import { JamDisplayContextProvider } from '@/context/JamDisplayContextProvider'
 import { JamWalletInfoContextProvider } from '@/context/JamWalletInfoContextProvider'
 import { useApiClient } from '@/hooks/useApiClient'
-import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
 import { useLockWallet } from '@/hooks/useLockWallet'
 import { queryClient } from '@/lib/queryClient'
 import { setIntervalDebounced, walletDisplayName, type WalletFileName } from '@/lib/utils'
 import { authStore, computeAuthExpiresAt } from '@/store/authStore'
 import { jamSettingsStore, useDeveloperMode } from '@/store/jamSettingsStore'
-import { jmConfigStore } from '@/store/jmConfigStore'
 import { EarnReportPage } from './components/earn/report/EarnReportPage'
 import { RootLayout } from './components/layout/RootLayout'
 import { LockWalletConfirmDialog } from './components/ui/jam/LockWalletConfirmDialog'
@@ -69,7 +67,6 @@ const DevErrorThrowingComponent = lazy(() => import('@/components/dev/DevErrorTh
 const clearAuthAndQueryCache = () => {
   authStore.getState().clear()
   queryClient.clear()
-  jmConfigStore.getState().clear()
 }
 
 const doOnLogout = async (navigate: NavigateFunction) => {
@@ -270,15 +267,12 @@ const router = createBrowserRouter(
 )
 
 function App() {
-  const walletFileName = useStore(authStore, (state) => state.state?.walletFileName)
-
   return (
     <JamDisplayContextProvider>
       <QueryClientProvider client={queryClient}>
         <JamSessionInfoContextProvider>
           <JmWebsocketContextProvider>
             <RefreshApiToken />
-            {walletFileName && <LoadFeeConfigData walletFileName={walletFileName} />}
             <RouterProvider router={router} />
             <Toaster closeButton />
           </JmWebsocketContextProvider>
@@ -367,41 +361,6 @@ function RefreshApiToken() {
       clearInterval(intervalId)
     }
   }, [client, hasRefreshToken])
-
-  return <></>
-}
-
-function LoadFeeConfigData({ walletFileName }: { walletFileName: WalletFileName }) {
-  const { t } = useTranslation()
-  const { refetchAll } = useFeeConfigValidation({ walletFileName })
-
-  useEffect(() => {
-    const isDevMode = jamSettingsStore.getState().state.developerMode
-    if (isDevMode) {
-      console.debug('[DEV] Reloading fee values...')
-    }
-
-    refetchAll()
-      .then((values) => {
-        const consoleInfo = 'Fee values loaded successfully.'
-        console.info(consoleInfo)
-        if (!isDevMode) {
-          return
-        }
-
-        console.table(values)
-        toast.success(`[DEV] ${consoleInfo}`, {
-          id: 'fee-values-success',
-        })
-      })
-      .catch((error) => {
-        if (error instanceof CancelledError) return
-        const reason = getErrorReason(error, t('global.errors.reason_unknown'))
-        const errorMessage = t('settings.fees.error_loading_fee_config_failed', { reason })
-        toast.error(errorMessage)
-        console.error(errorMessage)
-      })
-  }, [refetchAll, t])
 
   return <></>
 }

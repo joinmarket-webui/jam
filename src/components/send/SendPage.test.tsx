@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
   directSend: vi.fn(),
   fetchIfMissing: vi.fn(),
   feeConfigMissing: false,
+  feeConfigLoading: false,
+  feeConfigPending: false,
+  refetchFeeConfig: vi.fn(),
+  feeConfigLoadError: null as string | null,
   getFeeConfigValues: vi.fn<() => JamFeeConfigValues>(),
   jmSessionPresent: true,
   onOpenUtxoSelector: vi.fn(),
@@ -113,8 +117,19 @@ vi.mock('@/components/settings/fees/FeeConfigDialog', () => ({
 }))
 
 vi.mock('@/components/ui/jam/FeeConfigErrorAlert', () => ({
-  FeeConfigErrorAlert: ({ onOpenFeeConfig }: { onOpenFeeConfig: () => void }) => (
-    <button onClick={onOpenFeeConfig}>open-fee-config</button>
+  FeeConfigErrorAlert: ({
+    onOpenFeeConfig,
+    onRetry,
+    loadError,
+  }: {
+    onOpenFeeConfig: () => void
+    onRetry?: () => void
+    loadError?: string | null
+  }) => (
+    <>
+      <button onClick={onOpenFeeConfig}>open-fee-config{loadError ? `:${loadError}` : ''}</button>
+      {onRetry && <button onClick={onRetry}>retry-fee-config</button>}
+    </>
   ),
 }))
 
@@ -133,6 +148,10 @@ vi.mock('@/hooks/useFeeConfigValidation', () => ({
     get maxFeesConfigMissing() {
       return mocks.feeConfigMissing
     },
+    isLoading: mocks.feeConfigLoading,
+    isPending: mocks.feeConfigPending,
+    loadError: mocks.feeConfigLoadError,
+    refetchAll: mocks.refetchFeeConfig,
   }),
 }))
 
@@ -370,6 +389,11 @@ describe('SendPage', () => {
     mocks.fetchIfMissing.mockReset()
     mocks.fetchIfMissing.mockResolvedValue({ value: '4' })
     mocks.feeConfigMissing = false
+    mocks.feeConfigLoading = false
+    mocks.feeConfigPending = false
+    mocks.refetchFeeConfig.mockReset()
+    mocks.refetchFeeConfig.mockResolvedValue([])
+    mocks.feeConfigLoadError = null
     mocks.getFeeConfigValues.mockReset()
     mocks.getFeeConfigValues.mockReturnValue({
       maxCjAbsoluteFee: 10_000,
@@ -431,6 +455,70 @@ describe('SendPage', () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith('send.alert_direct_payment_success_title')
     expect(screen.getByText(/send.alert_payment_successful/u)).toBeInTheDocument()
     expect(mocks.scrollIntoView).toHaveBeenCalled()
+  })
+
+  it('shows no fee config alert while the fee config values are loading', () => {
+    mocks.feeConfigMissing = true
+    mocks.feeConfigLoading = true
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.queryByText(/^open-fee-config/)).not.toBeInTheDocument()
+  })
+
+  it('reports a failed load of the fee config values in the fee config alert', () => {
+    mocks.feeConfigMissing = true
+    mocks.feeConfigLoadError = 'load-failed'
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.getByText('open-fee-config:load-failed')).toBeInTheDocument()
+  })
+
+  it('shows the loading page until the fee config values have been loaded, so the form starts with them', () => {
+    mocks.feeConfigPending = true
+    mocks.feeConfigLoading = true
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.getByText('page-loading')).toBeInTheDocument()
+    expect(screen.queryByText('submit-coinjoin')).not.toBeInTheDocument()
+  })
+
+  it('reports a failed load of the fee config values although the max fees are set', () => {
+    mocks.feeConfigLoadError = 'load-failed'
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.getByText('open-fee-config:load-failed')).toBeInTheDocument()
+  })
+
+  it('retries a failed load of the fee config values from the fee config alert', async () => {
+    const user = userEvent.setup()
+    mocks.feeConfigMissing = true
+    mocks.feeConfigLoadError = 'load-failed'
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+    await user.click(screen.getByText('retry-fee-config'))
+
+    expect(mocks.refetchFeeConfig).toHaveBeenCalledOnce()
+  })
+
+  it('reports a failed load instead of missing max fees when a CoinJoin is submitted', async () => {
+    const user = userEvent.setup()
+    mocks.feeConfigMissing = true
+    mocks.feeConfigLoadError = 'load-failed'
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+    await user.click(screen.getByText('submit-coinjoin'))
+
+    expect(mocks.startCoinjoin).not.toHaveBeenCalled()
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      expect.stringMatching(/^settings\.fees\.error_loading_fee_config_failed:/),
+    )
+    expect(mocks.toastError).not.toHaveBeenCalledWith('send.taker_error_message_max_fees_config_missing')
+    // the fee config cannot be edited without its current values
+    expect(screen.getByText('fee-config-dialog:{"open":false}')).toBeInTheDocument()
   })
 
   it('opens fee config instead of starting CoinJoin when max fees are missing', async () => {

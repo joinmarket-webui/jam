@@ -12,6 +12,7 @@ import { EarnPage } from './EarnPage'
 const mocks = vi.hoisted(() => ({
   developerMode: false,
   feeConfigMissing: false,
+  feeConfigLoading: false,
   jmSession: undefined as SessionResponse | undefined,
   orderbookData: vi.fn<() => unknown>(),
   orderbookQueryOptions: vi.fn(),
@@ -151,8 +152,9 @@ vi.mock('@/hooks/useApiClient', () => ({
 
 vi.mock('@/hooks/useFeeConfigValidation', () => ({
   useFeeConfigValidation: () => ({
-    isLoading: false,
+    isLoading: mocks.feeConfigLoading,
     maxFeesConfigMissing: mocks.feeConfigMissing,
+    loadError: null,
   }),
 }))
 
@@ -314,6 +316,7 @@ describe('EarnPage', () => {
   beforeEach(() => {
     mocks.developerMode = false
     mocks.feeConfigMissing = false
+    mocks.feeConfigLoading = false
     mocks.orderbookData.mockReset()
     mocks.orderbookData.mockReturnValue(undefined)
     mocks.orderbookQueryOptions.mockReset()
@@ -378,6 +381,15 @@ describe('EarnPage', () => {
       path: { walletname: 'wallet.jmdat' },
     })
     expect(mocks.scrollIntoView).toHaveBeenCalled()
+  })
+
+  it('does not warn about missing fee config while it is still loading', () => {
+    mocks.feeConfigMissing = true
+    mocks.feeConfigLoading = true
+
+    render(<EarnPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.queryByText('open-fee-config')).not.toBeInTheDocument()
   })
 
   it('opens fee/report dialogs', async () => {

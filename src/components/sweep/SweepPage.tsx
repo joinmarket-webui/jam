@@ -314,8 +314,17 @@ export const SweepPage = ({ walletFileName }: SweepPageProps) => {
           subtitle={t('scheduler.subtitle')}
         />
 
-        {feeConfigValidation.maxFeesConfigMissing && (
-          <FeeConfigErrorAlert onOpenFeeConfig={() => setShowFeeConfigDialog(true)} className="mb-4" />
+        {(feeConfigValidation.maxFeesConfigMissing || feeConfigValidation.loadError !== null) && (
+          <FeeConfigErrorAlert
+            onOpenFeeConfig={() => setShowFeeConfigDialog(true)}
+            loadError={feeConfigValidation.loadError}
+            onRetry={() => {
+              feeConfigValidation.refetchAll().catch(() => {
+                // a failed retry is reported as load error
+              })
+            }}
+            className="mb-4"
+          />
         )}
 
         {!makerRunning &&

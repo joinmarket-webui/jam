@@ -341,14 +341,23 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     },
   })
 
+  // max fees are also missing when they could not be loaded
+  const maxFeesConfigMissingMessage = () =>
+    feeConfigValidation.loadError === null
+      ? t('send.taker_error_message_max_fees_config_missing')
+      : t('settings.fees.error_loading_fee_config_failed', {
+          reason: getErrorReason(feeConfigValidation.loadError, t('global.errors.reason_unknown')),
+        })
+
   const onPaymentValuesConfirmed = async (data: SendFormValues) => {
     setShowPaymentConfirmDialog(false)
     setSendFromValuesAwaitingConfirmation(undefined)
 
     if (data.isCoinJoin === true) {
       if (feeConfigValidation.maxFeesConfigMissing) {
-        toast.error(t('send.taker_error_message_max_fees_config_missing'))
-        throw new Error(t('send.taker_error_message_max_fees_config_missing'))
+        const message = maxFeesConfigMissingMessage()
+        toast.error(message)
+        throw new Error(message)
       }
 
       try {
@@ -367,8 +376,9 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
 
   const onSubmit: SubmitHandler<SendFormValues> = (data) => {
     if (data.isCoinJoin && feeConfigValidation.maxFeesConfigMissing) {
-      toast.error(t('send.taker_error_message_max_fees_config_missing'))
-      setShowFeeConfigDialog(true)
+      toast.error(maxFeesConfigMissingMessage())
+      // the fee config cannot be edited without its current values
+      if (feeConfigValidation.loadError === null) setShowFeeConfigDialog(true)
       return
     }
     setSendFromValuesAwaitingConfirmation(data)
@@ -400,7 +410,8 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     }
   }
 
-  if (!jmSessionActive || walletInfoIsLoading) {
+  // the form only takes the fee config values it starts with
+  if (!jmSessionActive || walletInfoIsLoading || feeConfigValidation.isPending) {
     return <PageLoading />
   }
 
@@ -441,9 +452,19 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
       <div className="mx-auto max-w-4xl space-y-3 p-4" ref={pageTopElementRef}>
         <PageTitle title={t('send.title')} subtitle={t('send.subtitle')} />
 
-        {feeConfigValidation.maxFeesConfigMissing && (
-          <FeeConfigErrorAlert onOpenFeeConfig={() => setShowFeeConfigDialog(true)} className="mb-4" />
-        )}
+        {!feeConfigValidation.isLoading &&
+          (feeConfigValidation.maxFeesConfigMissing || feeConfigValidation.loadError !== null) && (
+            <FeeConfigErrorAlert
+              onOpenFeeConfig={() => setShowFeeConfigDialog(true)}
+              loadError={feeConfigValidation.loadError}
+              onRetry={() => {
+                feeConfigValidation.refetchAll().catch(() => {
+                  // a failed retry is reported as load error
+                })
+              }}
+              className="mb-4"
+            />
+          )}
         {makerRunning === true && (
           <Alert variant="warning">
             <HourglassIcon className="motion-safe:animate-pulse" />

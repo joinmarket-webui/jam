@@ -13,7 +13,6 @@ import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
 import type { WalletFileName } from '@/lib/utils'
 import { authStore } from '@/store/authStore'
 import { jamSettingsStore } from '@/store/jamSettingsStore'
-import { jmConfigStore } from '@/store/jmConfigStore'
 import { jmTxStore } from '@/store/jmTxStore'
 import { DevBadge } from './DevBadge'
 
@@ -25,7 +24,6 @@ function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
   const authState = useStore(authStore, (state) => state.state)
   const { jmSession } = useRawJmSession()
   const jamSettingsState = useStore(jamSettingsStore, (state) => state.state)
-  const jmConfigStoreState = useStore(jmConfigStore, (state) => state.state)
   const jmTxStoreState = useStore(jmTxStore, (state) => state.state)
   const [showFeeConfigDialog, setShowFeeConfigDialog] = useState(false)
 
@@ -47,8 +45,8 @@ function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
         <pre className="text-xs">{JSON.stringify(jmSession, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useStore(jmConfigStore):</code>
-        <pre className="text-xs">{JSON.stringify(jmConfigStoreState, null, 2)}</pre>
+        <code className="light:text-red-700 text-red-800">feeConfig.jmRawFeeConfigValues:</code>
+        <pre className="text-xs">{JSON.stringify(feeConfigValidation.jmRawFeeConfigValues, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
         <code className="light:text-red-700 text-red-800">useStore(jamSettingsStore):</code>

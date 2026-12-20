@@ -61,15 +61,12 @@ vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => {
   }
 })
 
-vi.mock('@joinmarket-webui/joinmarket-api-ts/jm', () => {
+vi.mock('@joinmarket-webui/joinmarket-api-ts/jm', async (importOriginal) => {
   const apiCall = vi.fn()
 
-  return new Proxy(
-    {},
-    {
-      get: () => apiCall,
-    },
-  )
+  // a `Proxy` cannot be used as module mock: importing from it fails
+  const actual = await importOriginal<Record<string, unknown>>()
+  return Object.fromEntries(Object.keys(actual).map((name) => [name, apiCall]))
 })
 
 vi.mock('html5-qrcode', () => ({

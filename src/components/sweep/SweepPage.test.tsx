@@ -318,6 +318,7 @@ vi.mock('@/hooks/useFeeConfigValidation', () => ({
   useFeeConfigValidation: () => ({
     isLoading: mocks.feeConfigLoading,
     maxFeesConfigMissing: mocks.feeConfigMissing,
+    loadError: null,
   }),
 }))
 
