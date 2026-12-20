@@ -1,5 +1,4 @@
 import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
-import { useQuery } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SendFormValues } from '@/components/send/types'
@@ -10,8 +9,6 @@ import { JamSessionInfoContextProvider } from './JamSessionInfoContextProvider'
 
 const mocks = vi.hoisted(() => ({
   sessionData: undefined as SessionResponse | undefined,
-  rescanData: undefined as { rescanning: boolean; progress?: number | null } | undefined,
-  dataUpdatedAt: 0,
 }))
 
 vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
@@ -33,14 +30,9 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>()
   return {
     ...actual,
+    // the rescan status is tested with a real query client (see `JamSessionInfoContextProvider.rescan.test.tsx`)
+    useMutationState: vi.fn(() => []),
     useQuery: vi.fn((options?: { queryKey?: unknown[] }) => {
-      if (options?.queryKey?.[0] === 'rescan-info') {
-        return {
-          data: mocks.rescanData,
-          dataUpdatedAt: mocks.dataUpdatedAt,
-          refetch: noop,
-        }
-      }
       if (options?.queryKey?.[0] === 'session-info') {
         return {
           data: mocks.sessionData,
@@ -75,38 +67,27 @@ const Consumer = () => {
       <span>{context.blockHeight}</span>
       <span>{context.takerInfo.running ? 'running' : 'idle'}</span>
       <span>{context.takerInfo.currentPaymentAttempt?.walletFileName ?? 'no-payment'}</span>
-      <span data-testid="rescanning">{context.rescanInfo.rescanning ? 'rescanning' : 'not-rescanning'}</span>
-      <span>{context.rescanInfo.progress ?? 0}</span>
-      <span data-testid="rescan-percentage">{context.rescanInfo.progressInPercentage ?? 'no-percentage'}</span>
       <button type="button" onClick={() => context.setCurrentPaymentAttempt(paymentAttempt)}>
         set
       </button>
       <button type="button" onClick={() => context.clearCurrentPaymentAttempt()}>
         clear
       </button>
-      <button
-        type="button"
-        onClick={() =>
-          context.setRescanInfo({
-            updatedAt: 200,
-            rescanning: false,
-            progress: 1,
-            progressInPercentage: '100.0',
-          })
-        }
-      >
-        set-rescan
-      </button>
     </div>
   )
 }
+
+const SchedulerConsumer = () => {
+  const { schedulerInfo } = useJamSessionInfoContext()
+  return <span>{schedulerInfo.running ? 'scheduler-running' : 'scheduler-idle'}</span>
+}
+
+const SCHEDULE = [[0, 0, 3, 'INTERNAL', 0, 0]] as unknown as SessionResponse['schedule']
 
 describe('<JamSessionInfoContextProvider />', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     sessionStorage.clear()
-    mocks.rescanData = undefined
-    mocks.dataUpdatedAt = 0
     mocks.sessionData = {
       block_height: 123,
       coinjoin_in_process: true,
@@ -132,118 +113,50 @@ describe('<JamSessionInfoContextProvider />', () => {
     expect(screen.getByText('no-payment')).toBeInTheDocument()
   })
 
-  it('does not report a progress while the session is still rescanning', () => {
-    // JoinMarket NG reports no rescan progress, even while the session reports a rescan
-    mocks.rescanData = { rescanning: false, progress: null }
-    mocks.dataUpdatedAt = 100
+  it('reports the scheduler as running while the taker runs a schedule', () => {
     mocks.sessionData = {
       block_height: 123,
-      coinjoin_in_process: false,
-      rescanning: true,
-    } as SessionResponse
-
-    render(
-      <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
-        <Consumer />
-      </JamSessionInfoContextProvider>,
-    )
-
-    expect(screen.getByTestId('rescanning')).toHaveTextContent('rescanning')
-    expect(screen.getByTestId('rescan-percentage')).toHaveTextContent('no-percentage')
-  })
-
-  it('reports the progress of a running rescan', () => {
-    mocks.rescanData = { rescanning: true, progress: 0.5 }
-    mocks.dataUpdatedAt = 100
-    mocks.sessionData = {
-      block_height: 123,
-      coinjoin_in_process: false,
-      rescanning: true,
-    } as SessionResponse
-
-    render(
-      <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
-        <Consumer />
-      </JamSessionInfoContextProvider>,
-    )
-
-    expect(screen.getByTestId('rescanning')).toHaveTextContent('rescanning')
-    expect(screen.getByTestId('rescan-percentage')).toHaveTextContent('50.0')
-  })
-
-  it('reports the rescan as finished once neither the session nor the rescan info report it', () => {
-    mocks.rescanData = { rescanning: false, progress: null }
-    mocks.dataUpdatedAt = 100
-    mocks.sessionData = {
-      block_height: 123,
-      coinjoin_in_process: false,
+      coinjoin_in_process: true,
       rescanning: false,
-    } as SessionResponse
-
+      schedule: [[0, 0, 3, 'INTERNAL', 0, 0]],
+    } as unknown as SessionResponse
+    const Capture = () => {
+      const { schedulerInfo, takerInfo } = useJamSessionInfoContext()
+      return (
+        <output>{JSON.stringify({ schedulerInfo, takerHasScheduler: Object.hasOwn(takerInfo, 'scheduler') })}</output>
+      )
+    }
     render(
       <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
-        <Consumer />
+        <Capture />
       </JamSessionInfoContextProvider>,
     )
 
-    expect(screen.getByTestId('rescanning')).toHaveTextContent('not-rescanning')
+    expect(JSON.parse(screen.getByRole('status').textContent ?? '')).toEqual({
+      schedulerInfo: { running: true },
+      takerHasScheduler: false,
+    })
   })
 
-  it('derives rescanInfo without triggering an extra render-phase state update', () => {
-    mocks.rescanData = { rescanning: false, progress: null }
-    mocks.dataUpdatedAt = 100
-    mocks.sessionData = {
-      block_height: 123,
-      coinjoin_in_process: false,
-      rescanning: true,
-    } as SessionResponse
-
-    vi.mocked(useQuery).mockClear()
-
+  it('does not report the scheduler as running while the taker runs without a schedule', () => {
+    mocks.sessionData = { coinjoin_in_process: true, schedule: null } as SessionResponse
     render(
       <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
-        <Consumer />
+        <SchedulerConsumer />
       </JamSessionInfoContextProvider>,
     )
 
-    // JamSessionInfoContextProvider calls useQuery 3 times per render; a render-phase setState would double this to 6
-    expect(vi.mocked(useQuery)).toHaveBeenCalledTimes(3)
-    expect(screen.getByTestId('rescanning')).toHaveTextContent('rescanning')
+    expect(screen.getByText('scheduler-idle')).toBeInTheDocument()
   })
 
-  it('does not overwrite newer local rescanInfo with stale query data', () => {
-    mocks.rescanData = { rescanning: true, progress: 0.25 }
-    mocks.dataUpdatedAt = 100
-    mocks.sessionData = {
-      block_height: 123,
-      coinjoin_in_process: false,
-      rescanning: true,
-    } as SessionResponse
-
-    const { rerender } = render(
+  it('does not report the scheduler as running while a schedule is present but the taker is idle', () => {
+    mocks.sessionData = { coinjoin_in_process: false, schedule: SCHEDULE } as SessionResponse
+    render(
       <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
-        <Consumer />
+        <SchedulerConsumer />
       </JamSessionInfoContextProvider>,
     )
 
-    expect(screen.getByText('rescanning')).toBeInTheDocument()
-    expect(screen.getByText('0.25')).toBeInTheDocument()
-
-    // Simulate a local update (e.g. user/component sets updatedAt: 200, rescanning: false)
-    act(() => screen.getByRole('button', { name: 'set-rescan' }).click())
-    expect(screen.getByText('not-rescanning')).toBeInTheDocument()
-    expect(screen.getByText('1')).toBeInTheDocument()
-
-    // Stale query data (dataUpdatedAt: 150 < 200) arrives on rerender — must not overwrite local state
-    mocks.rescanData = { rescanning: true, progress: 0.5 }
-    mocks.dataUpdatedAt = 150
-    rerender(
-      <JamSessionInfoContextProvider walletFileName="wallet.jmdat">
-        <Consumer />
-      </JamSessionInfoContextProvider>,
-    )
-
-    expect(screen.getByText('not-rescanning')).toBeInTheDocument()
-    expect(screen.getByText('1')).toBeInTheDocument()
+    expect(screen.getByText('scheduler-idle')).toBeInTheDocument()
   })
 })

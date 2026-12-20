@@ -19,7 +19,7 @@ import { isDevMode } from '@/constants/debugFeatures'
 import * as JAM from '@/constants/jam'
 import { OFFERTYPE_ABS } from '@/constants/jm'
 import { routes } from '@/constants/routes'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useRawJmSession, useRescanStatus } from '@/context/JamSessionInfoContext'
 import { useJamWalletInfoContext } from '@/context/JamWalletInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
@@ -77,6 +77,7 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
   const { t } = useTranslation()
   const client = useApiClient()
   const { jmSession } = useRawJmSession()
+  const { rescanInfo } = useRescanStatus()
 
   const enableCustomEarnFeeValues = useExpertFeatureEnabled('custom-earn-fee-values')
   const { enabled: isDeveloperMode } = useDeveloperMode()
@@ -178,8 +179,8 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
 
   const hasFidelityBond = walletInfo.fidelityBondSummary.fbOutputs.length > 0
   const isFidelityBondActionsEnabled =
-    jmSession?.rescanning === false &&
-    jmSession.maker_running === false &&
+    !rescanInfo.rescanning &&
+    jmSession?.maker_running === false &&
     jmSession.coinjoin_in_process === false &&
     !waitingForMakerUpdate &&
     !waitingForOfferUpdate &&
@@ -351,7 +352,7 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
             waitingForOfferUpdate ||
             jmSession.maker_running ||
             jmSession.coinjoin_in_process ||
-            jmSession.rescanning,
+            rescanInfo.rescanning,
         })}
       >
         <CardContent>
@@ -369,7 +370,7 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
               isWaitingMakerStop ||
               jmSession.maker_running ||
               jmSession.coinjoin_in_process ||
-              jmSession.rescanning
+              rescanInfo.rescanning
             }
             enableCustomEarnFeeValues={enableCustomEarnFeeValues}
             debug={isDeveloperMode}

@@ -12,7 +12,7 @@ import { ThemeToggleButton } from '@/components/ui/jam/ThemeToggleButton'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { SidebarContextProps } from '@/components/ui/use-sidebar'
 import { routes } from '@/constants/routes'
-import type { RescanInfo } from '@/context/JamSessionInfoContext'
+import type { RescanInfo, SchedulerInfo } from '@/context/JamSessionInfoContext'
 import { cn, shortenStringMiddle } from '@/lib/utils'
 import type { AmountSats } from '@/types/global'
 import { WithActivityIndicator } from '../ui/jam/ActivityIndicator'
@@ -84,7 +84,7 @@ const WalletPreview = ({
   )
 }
 
-type SessionInfo = Pick<SessionResponse, 'maker_running' | 'coinjoin_in_process' | 'schedule'>
+type SessionInfo = Pick<SessionResponse, 'maker_running' | 'coinjoin_in_process'>
 type SidebarInfo = Pick<SidebarContextProps, 'isMobile' | 'open' | 'openMobile'>
 
 type AppNavbarProps = WalletPreviewProps & {
@@ -94,6 +94,7 @@ type AppNavbarProps = WalletPreviewProps & {
   onLockWallet: (navigate: NavigateFunction, t: TFunction<'translation', undefined>) => Promise<void>
   sidebarTrigger?: React.ReactNode
   sessionInfo?: SessionInfo
+  schedulerInfo?: SchedulerInfo
   sidebarInfo?: SidebarInfo
   rescanInfo?: RescanInfo
   tooltipSide?: ComponentProps<typeof TooltipContent>['side']
@@ -110,6 +111,7 @@ export function AppNavbar({
   onLockWallet,
   sidebarTrigger,
   sessionInfo,
+  schedulerInfo,
   sidebarInfo,
   rescanInfo,
   tooltipSide,
@@ -122,8 +124,8 @@ export function AppNavbar({
     sidebarInfo === undefined ? false : sidebarInfo.isMobile ? sidebarInfo.openMobile : sidebarInfo.open
 
   const makerRunning = sessionInfo?.maker_running === true
-  const singleCoinJoinRunning = sessionInfo?.coinjoin_in_process === true && !sessionInfo?.schedule
-  const schedulerRunning = sessionInfo?.coinjoin_in_process === true && !!sessionInfo?.schedule
+  const schedulerRunning = schedulerInfo?.running === true
+  const singleCoinJoinRunning = sessionInfo?.coinjoin_in_process === true && !schedulerRunning
 
   // While a maker/taker/rescan is in progress the wallet cannot be locked, so
   // only offer "logout"; otherwise offer "lock wallet".

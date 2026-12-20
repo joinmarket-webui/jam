@@ -127,6 +127,9 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({
     jmSession: { block_height: 123 } as SessionState,
   }),
+  useJamSessionInfoContext: () => ({
+    schedulerInfo: { running: false },
+  }),
   useRescanStatus: () => ({
     rescanInfo: undefined,
   }),

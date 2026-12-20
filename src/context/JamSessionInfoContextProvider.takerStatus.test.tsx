@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
   getrescaninfoOptions: vi.fn(() => ({
     queryKey: ['rescan-info'],
-    queryFn: vi.fn(),
+    queryFn: () => Promise.resolve({ rescanning: false }),
   })),
   sessionOptions: vi.fn(() => ({
     queryKey: ['session'],

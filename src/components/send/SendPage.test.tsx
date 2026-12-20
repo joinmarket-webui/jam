@@ -222,9 +222,9 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
           ? undefined
           : { running: false, status: mocks.takerStatus, txid: mocks.takerTxid },
       running: mocks.takerRunning,
-      scheduler: {
-        running: mocks.schedulerRunning,
-      },
+    },
+    schedulerInfo: {
+      running: mocks.schedulerRunning,
     },
     makerInfo: {
       running: mocks.makerRunning,

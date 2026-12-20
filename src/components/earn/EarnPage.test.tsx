@@ -140,6 +140,9 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({
     jmSession: mocks.jmSession,
   }),
+  useRescanStatus: () => ({
+    rescanInfo: { rescanning: mocks.jmSession?.rescanning === true },
+  }),
 }))
 
 vi.mock('@/context/JamWalletInfoContext', () => ({

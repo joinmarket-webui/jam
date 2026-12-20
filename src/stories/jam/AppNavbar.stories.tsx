@@ -52,7 +52,6 @@ export const RescanInProgress: Story = {
     rescanInfo: {
       rescanning: true,
       progressInPercentage: factorToPercentage(0.210123456789, 2).toFixed(1),
-      updatedAt: Date.now(),
     },
   },
 }
@@ -62,7 +61,6 @@ export const RescanInProgressWithoutPercentage: Story = {
     ...defaults,
     rescanInfo: {
       rescanning: true,
-      updatedAt: Date.now(),
     },
   },
 }
@@ -73,7 +71,6 @@ export const SendActive: Story = {
     sessionInfo: {
       maker_running: false,
       coinjoin_in_process: true,
-      schedule: undefined,
     },
   },
 }
@@ -84,7 +81,6 @@ export const EarnActive: Story = {
     sessionInfo: {
       maker_running: true,
       coinjoin_in_process: false,
-      schedule: undefined,
     },
   },
 }
@@ -95,8 +91,8 @@ export const SweepActive: Story = {
     sessionInfo: {
       maker_running: false,
       coinjoin_in_process: true,
-      schedule: [],
     },
+    schedulerInfo: { running: true },
   },
 }
 

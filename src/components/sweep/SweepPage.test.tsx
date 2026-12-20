@@ -404,9 +404,9 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
     rescanInfo: { rescanning: mocks.rescanning },
     takerInfo: {
       running: mocks.coinjoinInProcess,
-      scheduler: {
-        running: mocks.coinjoinInProcess && mocks.hasSchedule,
-      },
+    },
+    schedulerInfo: {
+      running: mocks.coinjoinInProcess && mocks.hasSchedule,
     },
     makerInfo: {
       running: mocks.makerRunning,

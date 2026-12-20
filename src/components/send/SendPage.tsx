@@ -83,6 +83,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
   const {
     makerInfo: { running: makerRunning },
     takerInfo,
+    schedulerInfo,
     rescanInfo,
     setCurrentPaymentAttempt,
     clearCurrentPaymentAttempt,
@@ -91,7 +92,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
   const takerRunning = takerInfo.running
   // the outcome is kept with the attempt, as a taker started afterwards (e.g. by the scheduler) is unrelated to it
   const paymentAttemptEnded = takerInfo.currentPaymentAttempt?.outcome !== undefined
-  const schedulerRunning = takerInfo.scheduler.running
+  const schedulerRunning = schedulerInfo.running
 
   const { enabled: isDeveloperMode } = useDeveloperMode()
 

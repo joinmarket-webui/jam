@@ -110,8 +110,9 @@ const ProtectedRoute = () => {
 const ProtectedNavbarRoute = () => {
   const walletFileName = useOutletContext<WalletFileName>()
   const { jmSession } = useRawJmSession()
+  const { schedulerInfo } = useJamSessionInfoContext()
   const makerRunning = jmSession?.maker_running === true
-  const schedulerRunning = (jmSession?.schedule?.length || 0) > 0
+  const schedulerRunning = schedulerInfo.running
   const coinjoinInProgress = jmSession?.coinjoin_in_process === true && !schedulerRunning
   const lockWalletMutation = useLockWallet({ walletFileName })
 

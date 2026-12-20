@@ -61,10 +61,8 @@ export const SweepPage = ({ walletFileName }: SweepPageProps) => {
   const {
     rescanInfo,
     makerInfo: { running: makerRunning },
-    takerInfo: {
-      running: takerRunning,
-      scheduler: { running: schedulerRunning },
-    },
+    takerInfo: { running: takerRunning },
+    schedulerInfo: { running: schedulerRunning },
   } = useJamSessionInfoContext()
   const { jmSession } = useRawJmSession()
   const walletInfo = useJamWalletInfoContext()

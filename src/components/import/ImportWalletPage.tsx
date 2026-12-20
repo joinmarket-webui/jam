@@ -7,7 +7,7 @@ import {
   recoverwalletMutation,
   unlockwalletMutation,
 } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
-import { lockwallet, rescanblockchain } from '@joinmarket-webui/joinmarket-api-ts/jm'
+import { lockwallet } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { CircleCheckBigIcon, KeyRoundIcon, WalletIcon, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -16,8 +16,9 @@ import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { JM_DEFAULT_WALLET_TYPE, JM_GAPLIMIT_CONFIGKEY, JM_GAPLIMIT_DEFAULT } from '@/constants/jm'
 import { routes } from '@/constants/routes'
-import { useRawJmSession, useRescanStatus } from '@/context/JamSessionInfoContext'
+import { useRawJmSession } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
+import { useStartRescan } from '@/hooks/useRescan'
 import { buildAuthHeaderMap, type ApiToken } from '@/lib/config'
 import { getErrorReason } from '@/lib/errorReason'
 import { hashPassword } from '@/lib/hash'
@@ -64,7 +65,6 @@ const ImportWalletPage = () => {
   const client = useApiClient()
 
   const { jmSession } = useRawJmSession()
-  const { setRescanInfo } = useRescanStatus()
   const updateAuthState = useAuthStore((store) => store.update)
   const [step, setStep] = useState<ImportFlowStep>('wallet_details')
   const [stepWalletDetailsValues, setStepWalletDetailsValues] = useState<WalletDetailsValues>()
@@ -128,21 +128,7 @@ const ImportWalletPage = () => {
     retry: false,
   })
 
-  const rescanMutation = useMutation({
-    mutationFn: async (parameters: { walletFileName: WalletFileName; token: ApiToken; blockHeight: number }) => {
-      const { data } = await rescanblockchain({
-        client,
-        path: {
-          walletname: parameters.walletFileName,
-          blockheight: parameters.blockHeight,
-        },
-        headers: { ...buildAuthHeaderMap(parameters.token) },
-        throwOnError: true,
-      })
-      return data
-    },
-    retry: false,
-  })
+  const startRescan = useStartRescan()
 
   const handleConfirm = async ({
     walletDetails,
@@ -275,15 +261,10 @@ const ImportWalletPage = () => {
         // Step #5: invoke rescanning the timechain
         try {
           console.info('Will start rescanning timechain from block %d', importDetails.blockheight)
-          await rescanMutation.mutateAsync({
+          await startRescan.mutateAsync({
             walletFileName: authState.walletFileName,
             token: authState.auth.token,
             blockHeight: importDetails.blockheight,
-          })
-
-          setRescanInfo({
-            updatedAt: Date.now(),
-            rescanning: true,
           })
           toast.success(t('rescan_chain.success_rescan_started'))
         } catch (error: unknown) {

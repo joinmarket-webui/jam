@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
   lockWallet: vi.fn(),
   recoverWallet: vi.fn(),
   rescanBlockchain: vi.fn(),
-  setRescanInfo: vi.fn(),
   unlockWallet: vi.fn(),
   hashPassword: vi.fn(),
   navigate: vi.fn(),
@@ -37,7 +36,10 @@ vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
 
 vi.mock('@joinmarket-webui/joinmarket-api-ts/jm', () => ({
   lockwallet: mocks.lockWallet,
-  rescanblockchain: mocks.rescanBlockchain,
+}))
+
+vi.mock('@/hooks/useRescan', () => ({
+  useStartRescan: () => ({ mutateAsync: mocks.rescanBlockchain }),
 }))
 
 vi.mock('@tanstack/react-query', () => ({
@@ -73,9 +75,6 @@ vi.mock('sonner', () => ({
 vi.mock('@/context/JamSessionInfoContext', () => ({
   useRawJmSession: () => ({
     jmSession: mocks.sessionState,
-  }),
-  useRescanStatus: () => ({
-    setRescanInfo: mocks.setRescanInfo,
   }),
 }))
 
@@ -172,7 +171,6 @@ describe('ImportWalletPage', () => {
     mocks.lockWallet.mockReset()
     mocks.recoverWallet.mockReset()
     mocks.rescanBlockchain.mockReset()
-    mocks.setRescanInfo.mockReset()
     mocks.unlockWallet.mockReset()
     mocks.hashPassword.mockReset()
     mocks.navigate.mockReset()
@@ -218,8 +216,10 @@ describe('ImportWalletPage', () => {
       }),
     )
     expect(mocks.configSet).toHaveBeenCalledTimes(2)
-    expect(mocks.rescanBlockchain).toHaveBeenCalled()
-    expect(mocks.setRescanInfo).toHaveBeenCalledWith({ updatedAt: expect.any(Number) as number, rescanning: true })
+    // the rescan is started with the token of the new session
+    expect(mocks.rescanBlockchain).toHaveBeenCalledWith(
+      expect.objectContaining({ walletFileName: 'restored.jmdat', token: 'unlock-token' }),
+    )
     expect(mocks.navigate).toHaveBeenCalledWith(routes.home)
     expect(mocks.toastDismiss).toHaveBeenCalledWith('toast-id')
   })
@@ -266,7 +266,6 @@ describe('ImportWalletPage', () => {
     )
     expect(mocks.navigate).toHaveBeenCalledWith(routes.home)
     expect(mocks.toastWarning).toHaveBeenCalledWith('import_wallet.warning_partial_import')
-    expect(mocks.setRescanInfo).not.toHaveBeenCalled()
     expect(mocks.toastError).not.toHaveBeenCalled()
   })
 

@@ -46,9 +46,6 @@ const rawCompletedUnverified: TakerStatusResponse = {
 const takerInfo: TakerInfo = {
   running: true,
   status: statusFetchingOrderbook,
-  scheduler: {
-    running: false,
-  },
 }
 
 const jars: Jar[] = [

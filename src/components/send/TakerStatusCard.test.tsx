@@ -71,9 +71,6 @@ const sampleTakerInfo: TakerInfo = {
   currentPaymentAttempt: sampleAttempt,
   running: true,
   status: toTakerStatusInfo({ running: true, status: 'idle' }),
-  scheduler: {
-    running: false,
-  },
 }
 
 const endedTakerInfo = (raw?: TakerStatusResponse): TakerInfo => ({

@@ -1,11 +1,10 @@
-import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
+import { createContext, useContext } from 'react'
 import type { SessionResponse, TakerStatusResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import type { TakerStatusInfo } from '@/lib/takerStatus'
 import type { PaymentAttempt } from '@/store/paymentAttemptStore'
 import type { Factor } from '@/types/global'
 
 export interface RescanInfo {
-  updatedAt: number
   rescanning: boolean
   progress?: Factor
   progressInPercentage?: string
@@ -16,10 +15,10 @@ export interface TakerInfo {
   status: TakerStatusInfo
   __raw?: TakerStatusResponse
   currentPaymentAttempt?: PaymentAttempt
-  // move to own "schedulerInfo"
-  scheduler: {
-    running: boolean
-  }
+}
+
+export interface SchedulerInfo {
+  running: boolean
 }
 
 export interface MakerInfo {
@@ -29,10 +28,10 @@ export interface MakerInfo {
 interface JamSessionInfoContextType {
   blockHeight?: number
   takerInfo: TakerInfo
+  schedulerInfo: SchedulerInfo
   rescanInfo: RescanInfo
   makerInfo: MakerInfo
   jmSession?: SessionResponse
-  setRescanInfo: Dispatch<SetStateAction<RescanInfo>>
   setCurrentPaymentAttempt: (val: PaymentAttempt) => void
   clearCurrentPaymentAttempt: () => void
 }
@@ -48,8 +47,8 @@ export const useJamSessionInfoContext = () => {
 }
 
 export const useRescanStatus = () => {
-  const { rescanInfo, setRescanInfo } = useJamSessionInfoContext()
-  return { rescanInfo, setRescanInfo }
+  const { rescanInfo } = useJamSessionInfoContext()
+  return { rescanInfo }
 }
 
 export const useCurrentBlockHeight = () => {

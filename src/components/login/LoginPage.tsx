@@ -28,7 +28,8 @@ const LoginPage = () => {
   const { jmSession } = useRawJmSession()
 
   const makerRunning = jmSession?.maker_running === true
-  const coinjoinInProgress = jmSession?.coinjoin_in_process === true || (jmSession?.schedule?.length || 0) > 0
+  // NG also reports a running scheduled sweep as a coinjoin in process
+  const coinjoinInProgress = jmSession?.coinjoin_in_process === true
 
   const listwalletsQueryOptions = listwalletsOptions({ client })
 

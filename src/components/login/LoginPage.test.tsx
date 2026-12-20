@@ -127,8 +127,8 @@ describe('LoginPage', () => {
       rescanning: false,
       wallet_name: 'active.jmdat',
       maker_running: true,
-      coinjoin_in_process: false,
-      schedule: [['pending coinjoin']],
+      coinjoin_in_process: true,
+      schedule: null,
     }
   })
 
