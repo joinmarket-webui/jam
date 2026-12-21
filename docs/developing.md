@@ -43,6 +43,8 @@ The end-to-end tests are split into two tiers (Playwright projects):
 
 An automated end-to-end smoke test verifies the core browser-driven wallet journey against an isolated, pinned JoinMarket NG and Bitcoin Core regtest backend.
 
+The smoke and regression environments also bind published ports to `127.0.0.1` by default. Set `JAM_REGTEST_BIND_HOST` before starting them to bind to a different host address.
+
 The smoke journey validates:
 
 - Disposable wallet creation and backup confirmation
