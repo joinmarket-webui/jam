@@ -445,6 +445,7 @@
     "preset_from_block": "From block #{{ blockHeight }}",
     "tooltip_segwit_activation": "Segwit Activation Block",
     "error_rescanning_failed": "Error while starting the rescan process. Reason: {{ reason }}",
+    "error_rescan_failed": "The rescan failed. Some transactions might be missing from your balance. Reason: {{ reason }}",
     "success_rescan_started": "Rescan started successfully.",
     "feedback_invalid_blockheight": "Please provide a valid value between {{ min }} and the current blockheight.",
     "text_button_submit": "Rescan timechain",

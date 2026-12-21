@@ -10,6 +10,8 @@ export interface RescanInfo {
   rescanning: boolean
   progress?: Factor
   progressInPercentage?: string
+  // the reason why the most recent rescan failed - unset as soon as another rescan is started
+  error?: string
 }
 
 export interface PaymentAttempt {
