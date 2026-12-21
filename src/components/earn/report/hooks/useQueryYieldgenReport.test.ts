@@ -61,7 +61,7 @@ describe('useQueryYieldgenReport', () => {
     await expect(runQueryFn()).rejects.toBe(error)
   })
 
-  it('rethrows non-404 errors', async () => {
+  it('rethrows a thrown error', async () => {
     yieldgenreportMock.mockRejectedValue({ status: 500 })
     renderHook(() => useQueryYieldgenReport())
 
@@ -75,10 +75,12 @@ describe('useQueryYieldgenReport', () => {
     await expect(runQueryFn()).rejects.toMatchObject({ message: 'Report unavailable', cause: error })
   })
 
-  it('accepts the expected HTTP 404 error result as empty', async () => {
-    yieldgenreportMock.mockResolvedValue({ error: { detail: 'Not found' }, response: { status: 404 } })
+  // NG answers an empty report with a header-only 200; a 404 means no wallet is loaded or the history is unreadable
+  it('rejects an HTTP 404 error result instead of reporting no earnings', async () => {
+    const error = { message: 'No wallet loaded.' }
+    yieldgenreportMock.mockResolvedValue({ error, response: { status: 404 } })
     renderHook(() => useQueryYieldgenReport())
-    await expect(runQueryFn()).resolves.toEqual([])
+    await expect(runQueryFn()).rejects.toMatchObject({ message: 'No wallet loaded.', cause: error })
   })
 
   it('passes enabled through to useQuery', () => {
