@@ -1,4 +1,3 @@
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   refetchFeeConfig: vi.fn(),
   feeConfigLoadError: null as string | null,
   getFeeConfigValues: vi.fn<() => JamFeeConfigValues>(),
-  jmSessionPresent: true,
+  sessionLoaded: true,
   onOpenUtxoSelector: vi.fn(),
   scrollIntoView: vi.fn(),
   setCurrentPaymentAttempt: vi.fn(),
@@ -192,18 +191,8 @@ vi.mock('@/context/JamDisplayContext', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: mocks.jmSessionPresent
-      ? ({
-          coinjoin_in_process: false,
-          maker_running: false,
-          session: true,
-          wallet_name: 'wallet.jmdat',
-          rescanning: false,
-        } as SessionResponse)
-      : undefined,
-  }),
   useJamSessionInfoContext: () => ({
+    walletSessionInfo: { loaded: mocks.sessionLoaded, active: mocks.sessionLoaded },
     clearCurrentPaymentAttempt: mocks.clearCurrentPaymentAttempt,
     rescanInfo: { rescanning: false },
     setCurrentPaymentAttempt: mocks.setCurrentPaymentAttempt,
@@ -421,12 +410,12 @@ describe('SendPage', () => {
     mocks.hasOrders = true
     mocks.orderbookIsLoading = false
     mocks.orderbookError = null
-    mocks.jmSessionPresent = true
+    mocks.sessionLoaded = true
     jmTxStore.getState().clear()
   })
 
   it('shows loading until session and wallet data are ready', async () => {
-    mocks.jmSessionPresent = false
+    mocks.sessionLoaded = false
 
     render(<SendPage walletFileName="wallet.jmdat" />)
     await flushActUpdates()

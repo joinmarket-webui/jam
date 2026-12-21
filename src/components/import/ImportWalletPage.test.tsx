@@ -1,5 +1,4 @@
 import type { PropsWithChildren } from 'react'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastWarning: vi.fn(),
   toastError: vi.fn(),
-  sessionState: undefined as SessionResponse | undefined,
 }))
 
 type MutationOptions = { mutationFn: (input: unknown) => Promise<unknown> }
@@ -73,8 +71,10 @@ vi.mock('sonner', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: mocks.sessionState,
+  useJamSessionInfoContext: () => ({
+    walletSessionInfo: { loaded: true, active: false },
+    rescanInfo: { rescanning: false },
+    blockHeight: undefined,
   }),
 }))
 
@@ -180,7 +180,6 @@ describe('ImportWalletPage', () => {
     mocks.toastWarning.mockReset()
     mocks.toastError.mockReset()
     authStore.getState().clear()
-    mocks.sessionState = undefined
 
     mocks.recoverWallet.mockResolvedValue({
       walletname: 'restored.jmdat',

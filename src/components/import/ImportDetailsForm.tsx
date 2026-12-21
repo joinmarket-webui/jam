@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { yupResolver } from '@hookform/resolvers/yup'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
 import type { TFunction } from 'i18next'
@@ -126,7 +125,7 @@ const importDetailsFormSchema = (currentBlockHeight: BlockHeight | undefined, t:
 
 type ImportDetailsFormProps = {
   className?: string
-  sessionInfo: SessionResponse | undefined
+  blockHeight?: number
   onSubmit: SubmitHandler<ImportDetailsFormValues>
   initialValues?: ImportDetailsFormValues
   disabled?: boolean
@@ -135,7 +134,7 @@ type ImportDetailsFormProps = {
 
 export const ImportDetailsForm = ({
   className,
-  sessionInfo,
+  blockHeight,
   onSubmit,
   initialValues,
   disabled,
@@ -143,10 +142,7 @@ export const ImportDetailsForm = ({
 }: ImportDetailsFormProps) => {
   const { t } = useTranslation()
 
-  const schema = useMemo(
-    () => importDetailsFormSchema(sessionInfo?.block_height ?? undefined, t),
-    [sessionInfo?.block_height, t],
-  )
+  const schema = useMemo(() => importDetailsFormSchema(blockHeight, t), [blockHeight, t])
 
   const {
     register,

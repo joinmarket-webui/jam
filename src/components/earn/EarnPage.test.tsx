@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as JAM from '@/constants/jam'
 import type { Jar } from '@/context/JamWalletInfoContext'
+import { toMakerInfo, toWalletSessionInfo } from '@/context/sessionDomainInfo'
 import type { FidelityBondUtxo, Utxo } from '@/hooks/useQueryUtxos'
 import type { EarnFormValues } from './EarnForm'
 import { EarnPage } from './EarnPage'
@@ -14,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   feeConfigMissing: false,
   feeConfigLoading: false,
   jmSession: undefined as SessionResponse | undefined,
+  // a taker reported as running by the taker status only (not by the session)
+  takerStatusRunning: false,
   orderbookData: vi.fn<() => unknown>(),
   orderbookQueryOptions: vi.fn(),
   orderbookQueryState: {
@@ -137,8 +140,11 @@ vi.mock('@/components/ui/jam/PageLoading', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: mocks.jmSession,
+  // derived from the raw session with the mapping of `JamSessionInfoContextProvider`
+  useJamSessionInfoContext: () => ({
+    walletSessionInfo: toWalletSessionInfo(mocks.jmSession),
+    makerInfo: toMakerInfo(mocks.jmSession ?? { maker_running: false }),
+    takerInfo: { running: mocks.jmSession?.coinjoin_in_process === true || mocks.takerStatusRunning },
   }),
   useRescanStatus: () => ({
     rescanInfo: { rescanning: mocks.jmSession?.rescanning === true },
@@ -347,6 +353,7 @@ describe('EarnPage', () => {
     mocks.walletInfo.isLoading = false
     mocks.walletInfo.jars = [makeJar()]
     mocks.walletInfo.maxJarAvailableBalance = 100_000_000
+    mocks.takerStatusRunning = false
     setSession()
   })
 
@@ -614,6 +621,15 @@ describe('EarnPage', () => {
     expect(screen.getByText('submit-earn')).toBeDisabled()
   })
 
+  it('shows the coinjoin-in-progress alert while only the taker status reports a running taker', () => {
+    mocks.takerStatusRunning = true
+
+    render(<EarnPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.getByText('send.text_coinjoin_already_running')).toBeInTheDocument()
+    expect(screen.getByText('submit-earn')).toBeDisabled()
+  })
+
   it('shows the waiting-to-stop alert', () => {
     setSession({ maker_running: true })
     mocks.stopMutationState.isSuccess = true
@@ -633,6 +649,15 @@ describe('EarnPage', () => {
     expect(screen.getByText('earn.alert_loading_offer')).toBeInTheDocument()
 
     expect(screen.getByText('submit-earn')).toBeDisabled()
+  })
+
+  it('shows the loading-offer alert while the maker reports no offers yet', () => {
+    setSession({ maker_running: true, offer_list: null, nickname: null })
+
+    render(<EarnPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.getByText('earn.alert_loading_offer')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'earn.button_stop' })).not.toBeInTheDocument()
   })
 
   it('warns when the spendable balance is only unconfirmed', () => {

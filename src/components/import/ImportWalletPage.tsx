@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { JM_DEFAULT_WALLET_TYPE, JM_GAPLIMIT_CONFIGKEY, JM_GAPLIMIT_DEFAULT } from '@/constants/jm'
 import { routes } from '@/constants/routes'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { useStartRescan } from '@/hooks/useRescan'
 import { buildAuthHeaderMap, type ApiToken } from '@/lib/config'
@@ -64,7 +64,7 @@ const ImportWalletPage = () => {
   const navigate = useNavigate()
   const client = useApiClient()
 
-  const { jmSession } = useRawJmSession()
+  const { walletSessionInfo, rescanInfo, blockHeight } = useJamSessionInfoContext()
   const updateAuthState = useAuthStore((store) => store.update)
   const [step, setStep] = useState<ImportFlowStep>('wallet_details')
   const [stepWalletDetailsValues, setStepWalletDetailsValues] = useState<WalletDetailsValues>()
@@ -306,7 +306,8 @@ const ImportWalletPage = () => {
       {step === 'wallet_details' && (
         <ImportWalletCard icon={WalletIcon} title={t('import_wallet.wallet_details.title')}>
           <ImportStepWalletDetails
-            sessionInfo={jmSession}
+            walletSessionInfo={walletSessionInfo}
+            rescanning={rescanInfo.rescanning}
             wallets={(listWalletsQuery.data?.wallets ?? []) as WalletFileName[]}
             initialValues={stepWalletDetailsValues}
             onSubmit={onSubmitWalletDetails}
@@ -325,7 +326,9 @@ const ImportWalletPage = () => {
           description={t('import_wallet.import_details.subtitle')}
         >
           <ImportStepImportDetails
-            sessionInfo={jmSession}
+            walletSessionInfo={walletSessionInfo}
+            rescanning={rescanInfo.rescanning}
+            blockHeight={blockHeight}
             initialValues={stepImportDetailsValues}
             onSubmit={onSubmitImportDetails}
             onBack={onBackImportDetails}

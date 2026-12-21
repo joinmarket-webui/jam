@@ -1,27 +1,23 @@
 import type { ComponentProps } from 'react'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { routes } from '@/constants/routes'
-import type { WalletFileName } from '@/lib/utils'
+import type { WalletSessionInfo } from '@/context/JamSessionInfoContext'
 import { CreateWalletForm } from './CreateWalletForm'
 import { OtherWalletActiveAlert } from './OtherWalletActiveAlert'
 
 type CreateStepWalletDetailsProps = ComponentProps<typeof CreateWalletForm> & {
-  sessionInfo: SessionResponse | undefined
+  walletSessionInfo: WalletSessionInfo
 }
 
-export const CreateStepWalletDetails = ({ sessionInfo, ...createFormProps }: CreateStepWalletDetailsProps) => {
+export const CreateStepWalletDetails = ({ walletSessionInfo, ...createFormProps }: CreateStepWalletDetailsProps) => {
   const { t } = useTranslation()
 
   return (
     <div className="space-y-2">
-      {sessionInfo?.session === true ? (
-        <OtherWalletActiveAlert
-          linkTarget={'login'}
-          walletFileName={sessionInfo.wallet_name as WalletFileName | undefined}
-        />
+      {walletSessionInfo.active === true ? (
+        <OtherWalletActiveAlert linkTarget={'login'} walletFileName={walletSessionInfo.walletFileName} />
       ) : (
         <CreateWalletForm {...createFormProps} />
       )}

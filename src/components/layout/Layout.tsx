@@ -9,7 +9,7 @@ import { useSidebar } from '@/components/ui/use-sidebar'
 import { isDevMode } from '@/constants/debugFeatures'
 import { APP_DISPLAY_VERSION } from '@/constants/jam'
 import { routes } from '@/constants/routes'
-import { useJamSessionInfoContext, useRawJmSession, useRescanStatus } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext, useRescanStatus } from '@/context/JamSessionInfoContext'
 import { useJamWalletInfoContext } from '@/context/JamWalletInfoContext'
 import { useJmWebsocketContext } from '@/context/JmWebsocketContext'
 import { useCheatsheet } from '@/hooks/useCheatsheet'
@@ -36,8 +36,7 @@ export function LayoutInner({ onLogout, onLockWallet, children }: LayoutInnerPro
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { jmSession } = useRawJmSession()
-  const { schedulerInfo } = useJamSessionInfoContext()
+  const { schedulerInfo, makerInfo, takerInfo, blockHeight } = useJamSessionInfoContext()
   const rescanStatus = useRescanStatus()
 
   const { backendName, backendVersion } = useQueryJamInfo()
@@ -95,7 +94,8 @@ export function LayoutInner({ onLogout, onLockWallet, children }: LayoutInnerPro
             </TooltipContent>
           </Tooltip>
         }
-        sessionInfo={jmSession}
+        makerInfo={makerInfo}
+        takerInfo={takerInfo}
         schedulerInfo={schedulerInfo}
         sidebarInfo={sidebarContext}
         tooltipSide={NAVBAR_TOOLTIP_SIDE}
@@ -104,7 +104,7 @@ export function LayoutInner({ onLogout, onLockWallet, children }: LayoutInnerPro
       <main className="min-w-0 flex-1">{children}</main>
       <AppFooter
         websocketInfo={websocket}
-        blockHeight={jmSession?.block_height ?? undefined}
+        blockHeight={blockHeight}
         jamVersion={APP_DISPLAY_VERSION}
         backendVersion={backendVersion}
         backendName={backendName}

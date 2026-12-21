@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { sessionOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useStore } from 'zustand'
 import { FeeConfigTestComponent } from '@/components/dev/FeeConfigTestComponent'
@@ -7,8 +9,8 @@ import { Button } from '@/components/ui/button'
 import PageTitle from '@/components/ui/jam/PageTitle'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { routes } from '@/constants/routes'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
 import { useJars, useWalletBalanceSummary } from '@/context/JamWalletInfoContext'
+import { useApiClient } from '@/hooks/useApiClient'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
 import type { WalletFileName } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -22,7 +24,10 @@ interface DevConfigTabContentProps {
 
 function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
   const authState = useAuthStore((store) => store.state)
-  const { jmSession } = useRawJmSession()
+  const client = useApiClient()
+  // observes the session query of `JamSessionInfoContextProvider` (same query key) without fetching it itself; the
+  // query keeps the largest gcTime of its observers, hence the same one as the provider
+  const { data: session } = useQuery({ ...sessionOptions({ client }), enabled: false, gcTime: 1 })
   const jamSettingsState = useJamSettingsStore((store) => store.state)
   const jmTxStoreState = useStore(jmTxStore, (state) => state.state)
   const [showFeeConfigDialog, setShowFeeConfigDialog] = useState(false)
@@ -41,8 +46,8 @@ function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
         <pre className="text-xs">{JSON.stringify(authState, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useRawJmSession():</code>
-        <pre className="text-xs">{JSON.stringify(jmSession, null, 2)}</pre>
+        <code className="light:text-red-700 text-red-800">useQuery(session):</code>
+        <pre className="text-xs">{JSON.stringify(session, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
         <code className="light:text-red-700 text-red-800">feeConfig.jmRawFeeConfigValues:</code>

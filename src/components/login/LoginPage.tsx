@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { routes } from '@/constants/routes'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { getErrorReason } from '@/lib/errorReason'
 import { hashPassword } from '@/lib/hash'
 import { withQueryDelay } from '@/lib/queryClient'
-import { isWalletFileName, sortWallets } from '@/lib/utils'
+import { sortWallets } from '@/lib/utils'
 import type { WalletFileName } from '@/lib/utils'
 import { computeAuthExpiresAt, useAuthStore, type AuthState } from '@/store/authStore'
 import { AuthPageShell } from '../layout/AuthPageShell'
@@ -25,11 +25,11 @@ const LoginPage = () => {
   const navigate = useNavigate()
   const updateAuthState = useAuthStore((store) => store.update)
   const client = useApiClient()
-  const { jmSession } = useRawJmSession()
+  const { walletSessionInfo, makerInfo, takerInfo } = useJamSessionInfoContext()
 
-  const makerRunning = jmSession?.maker_running === true
-  // NG also reports a running scheduled sweep as a coinjoin in process
-  const coinjoinInProgress = jmSession?.coinjoin_in_process === true
+  const makerRunning = makerInfo.running
+  // NG also reports a running scheduled sweep as a running taker
+  const coinjoinInProgress = takerInfo.running
 
   const listwalletsQueryOptions = listwalletsOptions({ client })
 
@@ -46,10 +46,7 @@ const LoginPage = () => {
     }),
   })
 
-  const activeWalletOrNull: WalletFileName | null =
-    jmSession?.session === true && jmSession.wallet_name && isWalletFileName(jmSession.wallet_name)
-      ? jmSession.wallet_name
-      : null
+  const activeWalletOrNull: WalletFileName | null = walletSessionInfo.walletFileName ?? null
   const wallets = sortWallets((listWalletsData?.wallets || []) as WalletFileName[], activeWalletOrNull)
 
   const unlockWallet = useMutation({

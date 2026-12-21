@@ -48,14 +48,14 @@ describe('AppNavbar lock/logout toggle', () => {
   })
 
   it('shows "logout" and hides "lock wallet" while the maker is running', () => {
-    render(<AppNavbar {...defaults} sessionInfo={{ maker_running: true, coinjoin_in_process: false }} />)
+    render(<AppNavbar {...defaults} makerInfo={{ running: true }} takerInfo={{ running: false }} />)
 
     expect(queryLogoutButton()).toBeInTheDocument()
     expect(queryLockWalletButton()).not.toBeInTheDocument()
   })
 
   it('shows "logout" and hides "lock wallet" while a taker coinjoin is running', () => {
-    render(<AppNavbar {...defaults} sessionInfo={{ maker_running: false, coinjoin_in_process: true }} />)
+    render(<AppNavbar {...defaults} makerInfo={{ running: false }} takerInfo={{ running: true }} />)
 
     expect(queryLogoutButton()).toBeInTheDocument()
     expect(queryLockWalletButton()).not.toBeInTheDocument()
@@ -65,10 +65,18 @@ describe('AppNavbar lock/logout toggle', () => {
     render(
       <AppNavbar
         {...defaults}
-        sessionInfo={{ maker_running: false, coinjoin_in_process: true }}
+        makerInfo={{ running: false }}
+        takerInfo={{ running: true }}
         schedulerInfo={{ running: true }}
       />,
     )
+
+    expect(queryLogoutButton()).toBeInTheDocument()
+    expect(queryLockWalletButton()).not.toBeInTheDocument()
+  })
+
+  it('shows "logout" and hides "lock wallet" while only the taker status reports a running taker', () => {
+    render(<AppNavbar {...defaults} takerInfo={{ running: true }} />)
 
     expect(queryLogoutButton()).toBeInTheDocument()
     expect(queryLockWalletButton()).not.toBeInTheDocument()
@@ -90,7 +98,8 @@ describe('AppNavbar joining indicator', () => {
     render(
       <AppNavbar
         {...defaults}
-        sessionInfo={{ maker_running: false, coinjoin_in_process: true }}
+        makerInfo={{ running: false }}
+        takerInfo={{ running: true }}
         schedulerInfo={{ running: true }}
       />,
     )
@@ -104,12 +113,21 @@ describe('AppNavbar joining indicator', () => {
     render(
       <AppNavbar
         {...defaults}
-        sessionInfo={{ maker_running: false, coinjoin_in_process: true }}
+        makerInfo={{ running: false }}
+        takerInfo={{ running: true }}
         schedulerInfo={{ running: false }}
       />,
     )
 
     clickJoiningIndicator()
     expect(navigate).toHaveBeenCalledWith('/send')
+  })
+
+  it('leads to the earn page while only the maker is running', () => {
+    navigate.mockClear()
+    render(<AppNavbar {...defaults} makerInfo={{ running: true }} takerInfo={{ running: false }} />)
+
+    clickJoiningIndicator()
+    expect(navigate).toHaveBeenCalledWith('/earn')
   })
 })

@@ -16,7 +16,7 @@ type Holders = {
   expiresAt?: number
   authRevision?: number
   developerMode: boolean
-  jmSession: Record<string, unknown>
+  makerRunning: boolean
   rescanning: boolean
   blockHeight?: number
   takerRunning: boolean
@@ -41,7 +41,7 @@ const {
     refreshToken: 'refresh',
     expiresAt: Date.now() + 1_800_000,
     developerMode: false,
-    jmSession: { maker_running: true, coinjoin_in_process: false, schedule: [] },
+    makerRunning: true,
     rescanning: false,
     blockHeight: 100,
     takerRunning: false,
@@ -162,11 +162,9 @@ vi.mock('@/hooks/useApiClient', () => ({ useApiClient: () => ({}) }))
 vi.mock('@/hooks/useRefreshSession', () => ({ useRefreshSession: () => undefined }))
 
 vi.mock('./context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: holders.jmSession,
-  }),
   useJamSessionInfoContext: () => ({
     blockHeight: holders.blockHeight,
+    makerInfo: { running: holders.makerRunning, offers: [] },
     takerInfo: { running: holders.takerRunning },
     schedulerInfo: { running: holders.schedulerRunning },
     rescanInfo: { rescanning: holders.rescanning },
@@ -265,7 +263,7 @@ describe('App', () => {
     holders.refreshToken = 'refresh'
     holders.expiresAt = Date.now() + 1_800_000
     holders.developerMode = false
-    holders.jmSession = { maker_running: true, coinjoin_in_process: false, schedule: [] }
+    holders.makerRunning = true
     holders.rescanning = false
     holders.blockHeight = 100
     holders.takerRunning = false
@@ -322,7 +320,8 @@ describe('App', () => {
   })
 
   it('opens the lock wallet dialog when schedule is running and confirms locking', async () => {
-    holders.jmSession = { maker_running: false, coinjoin_in_process: true, schedule: null }
+    holders.makerRunning = false
+    holders.takerRunning = true
     holders.schedulerRunning = true
     render(<App />)
     await waitFor(() => expect(screen.getByText('lock')).toBeInTheDocument())
@@ -337,8 +336,20 @@ describe('App', () => {
     expect(clearAuth).toHaveBeenCalled()
   })
 
+  it('opens the lock wallet dialog with the coinjoin warning while only the taker is running', async () => {
+    holders.makerRunning = false
+    holders.takerRunning = true
+    render(<App />)
+    await waitFor(() => expect(screen.getByText('lock')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByText('lock'))
+    await waitFor(() => expect(screen.getByTestId('confirm-lock')).toBeInTheDocument())
+    expect(screen.getByTestId('lock-dialog')).toHaveAttribute('data-coinjoin-in-progress', 'true')
+    expect(screen.getByTestId('lock-dialog')).toHaveAttribute('data-scheduler-running', 'false')
+  })
+
   it('shows the reason when locking the wallet fails', async () => {
-    holders.jmSession = { maker_running: false, coinjoin_in_process: false, schedule: [] }
+    holders.makerRunning = false
     vi.spyOn(console, 'error').mockImplementation(() => {})
     // API errors reach the UI as plain objects (see `normalizeAppError`), not as `Error` instances
     const lockError = { message: 'Wallet is busy', error_message: 'Wallet is busy', context: {} }
@@ -508,7 +519,7 @@ describe('WalletInfoAutoReload', () => {
     holders.walletFileName = 'wallet.jmdat'
     holders.token = 'tok'
     holders.refreshToken = 'refresh'
-    holders.jmSession = { maker_running: true, coinjoin_in_process: false, schedule: [] }
+    holders.makerRunning = true
     holders.utxosHashHex = 'initial-hash'
     holders.takerRunning = false
   })

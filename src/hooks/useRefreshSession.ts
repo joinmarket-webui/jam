@@ -1,7 +1,5 @@
 import { sessionOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useQuery } from '@tanstack/react-query'
-import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { withQueryDelay } from '@/lib/queryClient'
 import type { Milliseconds } from '@/types/global'
@@ -12,22 +10,13 @@ export interface UseRefreshSessionProps {
   refetchDelay?: Milliseconds
 }
 
-export interface UseRefreshSessionResult {
-  data?: SessionResponse
-}
-
 /**
  * Temporarily refresh the session more often than the default interval.
  * The query is shared with `JamSessionInfoContextProvider` (same query key),
  * so the result is shared with every consumer of the session.
  */
-export function useRefreshSession({
-  enabled,
-  refetchInterval,
-  refetchDelay = 1,
-}: UseRefreshSessionProps): UseRefreshSessionResult {
+export function useRefreshSession({ enabled, refetchInterval, refetchDelay = 1 }: UseRefreshSessionProps): void {
   const client = useApiClient()
-  const { jmSession } = useJamSessionInfoContext()
   const sessionQueryOptions = sessionOptions({
     client,
   })
@@ -44,8 +33,4 @@ export function useRefreshSession({
     refetchInterval,
     refetchIntervalInBackground: true,
   })
-
-  return {
-    data: jmSession,
-  }
 }

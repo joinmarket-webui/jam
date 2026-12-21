@@ -67,8 +67,10 @@ vi.mock('sonner', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: undefined,
+  useJamSessionInfoContext: () => ({
+    walletSessionInfo: { loaded: true, active: false },
+    rescanInfo: { rescanning: false },
+    blockHeight: undefined,
   }),
 }))
 

@@ -1,5 +1,4 @@
 import type { ComponentProps } from 'react'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { LockKeyholeIcon, LogOutIcon, PackageSearchIcon, SettingsIcon, ShuffleIcon, WalletIcon } from 'lucide-react'
@@ -12,7 +11,7 @@ import { ThemeToggleButton } from '@/components/ui/jam/ThemeToggleButton'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { SidebarContextProps } from '@/components/ui/use-sidebar'
 import { routes } from '@/constants/routes'
-import type { RescanInfo, SchedulerInfo } from '@/context/JamSessionInfoContext'
+import type { MakerInfo, RescanInfo, SchedulerInfo, TakerInfo } from '@/context/JamSessionInfoContext'
 import { cn, shortenStringMiddle } from '@/lib/utils'
 import type { AmountSats } from '@/types/global'
 import { WithActivityIndicator } from '../ui/jam/ActivityIndicator'
@@ -84,7 +83,6 @@ const WalletPreview = ({
   )
 }
 
-type SessionInfo = Pick<SessionResponse, 'maker_running' | 'coinjoin_in_process'>
 type SidebarInfo = Pick<SidebarContextProps, 'isMobile' | 'open' | 'openMobile'>
 
 type AppNavbarProps = WalletPreviewProps & {
@@ -93,7 +91,8 @@ type AppNavbarProps = WalletPreviewProps & {
   onLogout: (navigate: NavigateFunction) => Promise<void>
   onLockWallet: (navigate: NavigateFunction, t: TFunction<'translation', undefined>) => Promise<void>
   sidebarTrigger?: React.ReactNode
-  sessionInfo?: SessionInfo
+  makerInfo?: Pick<MakerInfo, 'running'>
+  takerInfo?: Pick<TakerInfo, 'running'>
   schedulerInfo?: SchedulerInfo
   sidebarInfo?: SidebarInfo
   rescanInfo?: RescanInfo
@@ -110,7 +109,8 @@ export function AppNavbar({
   onLogout,
   onLockWallet,
   sidebarTrigger,
-  sessionInfo,
+  makerInfo,
+  takerInfo,
   schedulerInfo,
   sidebarInfo,
   rescanInfo,
@@ -123,13 +123,14 @@ export function AppNavbar({
   const isSidebarOpen =
     sidebarInfo === undefined ? false : sidebarInfo.isMobile ? sidebarInfo.openMobile : sidebarInfo.open
 
-  const makerRunning = sessionInfo?.maker_running === true
+  const makerRunning = makerInfo?.running === true
   const schedulerRunning = schedulerInfo?.running === true
-  const singleCoinJoinRunning = sessionInfo?.coinjoin_in_process === true && !schedulerRunning
+  const takerRunning = takerInfo?.running === true
+  const singleCoinJoinRunning = takerRunning && !schedulerRunning
 
   // While a maker/taker/rescan is in progress the wallet cannot be locked, so
   // only offer "logout"; otherwise offer "lock wallet".
-  const serviceRunning = makerRunning || sessionInfo?.coinjoin_in_process === true || rescanInfo?.rescanning === true
+  const serviceRunning = makerRunning || takerRunning || rescanInfo?.rescanning === true
 
   const joiningRoute = (() => {
     if (schedulerRunning) return routes.sweep

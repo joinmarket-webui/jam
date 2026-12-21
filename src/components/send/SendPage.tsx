@@ -16,7 +16,7 @@ import { FeeConfigErrorAlert } from '@/components/ui/jam/FeeConfigErrorAlert'
 import { PageLoading } from '@/components/ui/jam/PageLoading'
 import PageTitle from '@/components/ui/jam/PageTitle'
 import * as JAM from '@/constants/jam'
-import { useRawJmSession, useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import {
   useAddressSummary,
   useJamWalletInfoContext,
@@ -78,9 +78,8 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     waitForUtxosToBeSpent,
     setWaitForUtxosToBeSpent,
   } = useJamWalletInfoContext()
-  const { jmSession } = useRawJmSession()
-  const jmSessionActive = !!jmSession
   const {
+    walletSessionInfo: { loaded: sessionLoaded },
     makerInfo: { running: makerRunning },
     takerInfo,
     schedulerInfo,
@@ -412,7 +411,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
   }
 
   // the form only takes the fee config values it starts with
-  if (!jmSessionActive || walletInfoIsLoading || feeConfigValidation.isPending) {
+  if (!sessionLoaded || walletInfoIsLoading || feeConfigValidation.isPending) {
     return <PageLoading />
   }
 

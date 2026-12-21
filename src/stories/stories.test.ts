@@ -141,14 +141,14 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
     takerInfo: { running: false },
     schedulerInfo: { running: false },
     rescanInfo: { rescanning: false },
-    makerInfo: { running: false },
-    jmSession: { session: true },
+    makerInfo: { running: false, offers: [] },
+    walletSessionInfo: { loaded: true, active: true, walletFileName: 'wallet.jmdat' },
     setCurrentPaymentAttempt: vi.fn(),
     clearCurrentPaymentAttempt: vi.fn(),
   }),
   useRescanStatus: () => ({ rescanInfo: { rescanning: false } }),
   useCurrentBlockHeight: () => ({ currentBlockHeight: 800_000 }),
-  useRawJmSession: () => ({ jmSession: { session: true } }),
+  useWalletSessionInfo: () => ({ loaded: true, active: true, walletFileName: 'wallet.jmdat' }),
 }))
 
 vi.mock('qrcode', () => ({

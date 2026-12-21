@@ -50,7 +50,7 @@ import { LockWalletConfirmDialog } from './components/ui/jam/LockWalletConfirmDi
 import { Spinner } from './components/ui/spinner'
 import { TxHistoryPage } from './components/wallet/TxHistoryPage'
 import { WalletJarsDetailsPage } from './components/wallet/WalletJarsDetailsPage'
-import { useRawJmSession, useJamSessionInfoContext } from './context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from './context/JamSessionInfoContext'
 import { JamSessionInfoContextProvider } from './context/JamSessionInfoContextProvider'
 import { useJamWalletInfoContext } from './context/JamWalletInfoContext'
 import { JmWebsocketContextProvider } from './context/JmWebsocketContextProvider'
@@ -109,11 +109,10 @@ const ProtectedRoute = () => {
 
 const ProtectedNavbarRoute = () => {
   const walletFileName = useOutletContext<WalletFileName>()
-  const { jmSession } = useRawJmSession()
-  const { schedulerInfo } = useJamSessionInfoContext()
-  const makerRunning = jmSession?.maker_running === true
+  const { schedulerInfo, makerInfo, takerInfo } = useJamSessionInfoContext()
+  const makerRunning = makerInfo.running
   const schedulerRunning = schedulerInfo.running
-  const coinjoinInProgress = jmSession?.coinjoin_in_process === true && !schedulerRunning
+  const coinjoinInProgress = takerInfo.running && !schedulerRunning
   const lockWalletMutation = useLockWallet({ walletFileName })
 
   const [lockWalletDialogContext, setLockWalletDialogContext] = useState<LockWalletDialogContext>()

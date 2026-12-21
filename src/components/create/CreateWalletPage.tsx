@@ -15,7 +15,7 @@ import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { JM_DEFAULT_WALLET_TYPE } from '@/constants/jm'
 import { routes } from '@/constants/routes'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { buildAuthHeaderMap, type ApiToken } from '@/lib/config'
 import { getErrorReason } from '@/lib/errorReason'
@@ -60,7 +60,7 @@ const CreateWalletPage = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const client = useApiClient()
-  const { jmSession } = useRawJmSession()
+  const { walletSessionInfo, blockHeight } = useJamSessionInfoContext()
   const clearAuthState = useAuthStore((store) => store.clear)
   const updateAuthState = useAuthStore((store) => store.update)
   const [createWalletSuccessInfo, setCreateWalletSuccessInfo] = useState<CreateWalletSuccessInfo>()
@@ -178,7 +178,7 @@ const CreateWalletPage = () => {
         hashedPassword,
         mnemonicPhrase: createData.seedphrase.split(/\s+/),
         createdAt: new Date(),
-        blockHeight: jmSession?.block_height ?? undefined,
+        blockHeight,
       })
 
       setStep('confirm')
@@ -230,7 +230,7 @@ const CreateWalletPage = () => {
           <CreateStepWalletDetails
             wallets={(listWalletsQuery.data?.wallets ?? []) as WalletFileName[]}
             onSubmit={handleCreateWallet}
-            sessionInfo={jmSession}
+            walletSessionInfo={walletSessionInfo}
             submitButtonText={({ isSubmitting }) =>
               isSubmitting ? t('create_wallet.button_creating') : t('create_wallet.button_create')
             }

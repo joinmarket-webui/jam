@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { WalletFileName } from '@/lib/utils'
 import { useQueryWalletHistory } from './useQueryWalletHistory'
 
+const walletSession = vi.hoisted(() => ({ active: true }))
+
 const queryMock = vi.fn<(options: unknown) => unknown>()
 
 vi.mock('@tanstack/react-query', () => ({
@@ -10,7 +12,7 @@ vi.mock('@tanstack/react-query', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({ jmSession: { session: 'mock-session' } }),
+  useWalletSessionInfo: () => ({ loaded: true, active: walletSession.active }),
 }))
 
 vi.mock('@/hooks/useApiClient', () => ({
@@ -64,5 +66,15 @@ describe('useQueryWalletHistory', () => {
     const { result } = renderHook(() => useQueryWalletHistory({ walletFileName: 'wallet.jmdat', enabled: false }))
 
     expect((result.current.queryResult as { enabled?: boolean }).enabled).toBe(false)
+  })
+
+  it('is not enabled while the wallet session is not active', () => {
+    queryMock.mockImplementation((options) => options)
+    walletSession.active = false
+
+    const { result } = renderHook(() => useQueryWalletHistory({ walletFileName: 'wallet.jmdat' }))
+
+    expect((result.current.queryResult as { enabled?: boolean }).enabled).toBe(false)
+    walletSession.active = true
   })
 })

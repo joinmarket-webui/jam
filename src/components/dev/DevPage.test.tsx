@@ -29,10 +29,18 @@ vi.mock('@/context/JamWalletInfoContext', () => ({
   useWalletBalanceSummary: () => ({}),
 }))
 
-vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: undefined,
-  }),
+vi.mock('@/hooks/useApiClient', () => ({
+  useApiClient: () => ({}),
+}))
+
+vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
+  sessionOptions: () => ({ queryKey: ['session'], queryFn: vi.fn() }),
+}))
+
+const useQueryMock = vi.hoisted(() => vi.fn(() => ({ data: { session: true, wallet_name: 'test.jmdat' } })))
+
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: useQueryMock,
 }))
 
 vi.mock('@/components/settings/fees/FeeConfigDialog', () => ({
@@ -58,9 +66,19 @@ describe('DevPage', () => {
 
     // Check Config tab
     expect(screen.getByText(/import\.meta\.env/)).toBeInTheDocument()
+    expect(screen.getByText('useQuery(session):')).toBeInTheDocument()
+    expect(screen.getByText(/"wallet_name": "test.jmdat"/)).toBeInTheDocument()
 
     // Check FeeConfig validations
     expect(screen.getByTestId('fee-config-dialog')).toBeInTheDocument()
     expect(screen.getByTestId('fee-config-test')).toBeInTheDocument()
+  })
+
+  it('observes the session query without fetching it or keeping it cached longer than the provider does', () => {
+    render(<DevPage walletFileName="test.jmdat" />)
+
+    expect(useQueryMock).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ['session'], enabled: false, gcTime: 1 }),
+    )
   })
 })

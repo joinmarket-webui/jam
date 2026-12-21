@@ -19,7 +19,7 @@ import { isDevMode } from '@/constants/debugFeatures'
 import * as JAM from '@/constants/jam'
 import { OFFERTYPE_ABS } from '@/constants/jm'
 import { routes } from '@/constants/routes'
-import { useRawJmSession, useRescanStatus } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext, useRescanStatus } from '@/context/JamSessionInfoContext'
 import { useJamWalletInfoContext } from '@/context/JamWalletInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
@@ -76,12 +76,14 @@ const JAM_EARN_CREATE_MULTIPLE_FIDELITY_BONDS_ENABLED = isDevMode()
 export const EarnPage = ({ walletFileName }: EarnPageProps) => {
   const { t } = useTranslation()
   const client = useApiClient()
-  const { jmSession } = useRawJmSession()
+  const { walletSessionInfo, makerInfo, takerInfo } = useJamSessionInfoContext()
   const { rescanInfo } = useRescanStatus()
 
   const enableCustomEarnFeeValues = useExpertFeatureEnabled('custom-earn-fee-values')
   const { enabled: isDeveloperMode } = useDeveloperMode()
-  const makerRunning = jmSession?.maker_running === true
+  const makerRunning = makerInfo.running
+  const takerRunning = takerInfo.running
+  const makerNickname = makerInfo.nickname
 
   const walletInfo = useJamWalletInfoContext()
   const feeConfigValidation = useFeeConfigValidation({ walletFileName })
@@ -99,15 +101,15 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
 
   const [showFeeConfigDialog, setShowFeeConfigDialog] = useState(false)
 
-  const isCurrentOfferAvailable = jmSession?.offer_list && jmSession.offer_list.length > 0
-  const currentOffer = jmSession?.offer_list?.[0]
+  const currentOffer = makerInfo.offers.at(0)
+  const isCurrentOfferAvailable = currentOffer !== undefined
   const isCurrentOrderbookOffer = (offer: OrderbookApi.OrderbookOffer) =>
-    offer.counterparty === jmSession?.nickname && String(offer.oid) === String(currentOffer?.oid)
+    offer.counterparty === makerNickname && String(offer.oid) === String(currentOffer?.oid)
 
   const {
     queryResult: { data: orderbookData, isFetching: orderbookIsFetching, isError: orderbookIsError },
   } = useQueryOrderbook({
-    enabled: makerRunning && !!currentOffer && !!jmSession?.nickname,
+    enabled: makerRunning && !!currentOffer && !!makerNickname,
     staleTime: Infinity,
     refetchInterval: (query) =>
       query.state.error || !query.state.data?.offers.some((offer) => isCurrentOrderbookOffer(offer))
@@ -118,10 +120,10 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
   const currentOrderbookOffer = orderbookData?.offers.find((offer) => isCurrentOrderbookOffer(offer))
   const currentOrderbookFidelityBond =
     Number(currentOrderbookOffer?.fidelity_bond_value) > 0
-      ? orderbookData?.fidelitybonds?.findLast((bond) => bond.counterparty === jmSession?.nickname)
+      ? orderbookData?.fidelitybonds?.findLast((bond) => bond.counterparty === makerNickname)
       : undefined
   const orderbookStatus =
-    !jmSession?.nickname || orderbookIsFetching
+    !makerNickname || orderbookIsFetching
       ? 'checking'
       : orderbookIsError
         ? 'error'
@@ -180,8 +182,9 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
   const hasFidelityBond = walletInfo.fidelityBondSummary.fbOutputs.length > 0
   const isFidelityBondActionsEnabled =
     !rescanInfo.rescanning &&
-    jmSession?.maker_running === false &&
-    jmSession.coinjoin_in_process === false &&
+    walletSessionInfo.loaded &&
+    !makerRunning &&
+    !takerRunning &&
     !waitingForMakerUpdate &&
     !waitingForOfferUpdate &&
     !walletInfo.isFetching
@@ -232,24 +235,24 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
   // Reset the mutations once the maker started/stopped: the session changes regularly (e.g. on every
   // new block) and must not announce the same start/stop again.
   useEffect(() => {
-    if (!jmSession || !startMakerIsSuccess || !makerRunning) return
+    if (!walletSessionInfo.loaded || !startMakerIsSuccess || !makerRunning) return
     startMakerReset()
     toast.dismiss('earn.alert_starting')
     toast.dismiss('earn.alert_stopping')
     toast.dismiss('earn.alert_stopped')
     toast.success(t('earn.alert_running'), { id: 'earn.alert_running' })
-  }, [jmSession, makerRunning, startMakerIsSuccess, startMakerReset, t])
+  }, [walletSessionInfo.loaded, makerRunning, startMakerIsSuccess, startMakerReset, t])
 
   useEffect(() => {
-    if (!jmSession || !stopMakerIsSuccess || makerRunning) return
+    if (!walletSessionInfo.loaded || !stopMakerIsSuccess || makerRunning) return
     stopMakerReset()
     toast.dismiss('earn.alert_stopping')
     toast.dismiss('earn.alert_starting')
     toast.dismiss('earn.alert_running')
     toast.success(t('earn.alert_stopped'), { id: 'earn.alert_stopped' })
-  }, [jmSession, makerRunning, stopMakerIsSuccess, stopMakerReset, t])
+  }, [walletSessionInfo.loaded, makerRunning, stopMakerIsSuccess, stopMakerReset, t])
 
-  if (!jmSession || walletInfo.isLoading) {
+  if (!walletSessionInfo.loaded || walletInfo.isLoading) {
     return <PageLoading />
   }
 
@@ -277,14 +280,14 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
           />
         )}
 
-      {jmSession.coinjoin_in_process === true && (
+      {takerRunning && (
         <Alert variant="warning">
           <HourglassIcon className="motion-safe:animate-pulse" />
           <AlertTitle>{t('send.text_coinjoin_already_running')}</AlertTitle>
         </Alert>
       )}
 
-      {jmSession.maker_running === true && (
+      {makerRunning && (
         <Alert variant="success" className="motion-safe:animate-in blur-in my-2">
           <ShuffleIcon className="motion-safe:animate-pulse" />
           <AlertTitle>{t('earn.alert_running')}</AlertTitle>
@@ -309,7 +312,7 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
         </Alert>
       )}
 
-      {!isWaitingMakerStart && !isWaitingMakerStop && !jmSession.maker_running && earnPreconditionWarning && (
+      {!isWaitingMakerStart && !isWaitingMakerStop && !makerRunning && earnPreconditionWarning && (
         <>
           {earnPreconditionWarning === 'non-frozen-fb-present' ? (
             <NonFrozenFidelityBondsAlert numberOfNonFrozenFidelityBondOutputs={numberOfNonFrozenFidelityBondOutputs} />
@@ -321,11 +324,11 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
         </>
       )}
 
-      {jmSession.offer_list && jmSession.offer_list.length > 0 && (
+      {currentOffer !== undefined && (
         <OfferCard
           className="motion-safe:animate-in blur-in"
-          value={jmSession.offer_list[0]}
-          nickname={jmSession.nickname}
+          value={currentOffer}
+          nickname={makerNickname}
           orderbookStatus={orderbookStatus}
           orderbookOffer={currentOrderbookOffer}
           fidelityBond={currentOrderbookFidelityBond}
@@ -346,13 +349,9 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
       {/* Earn Form */}
       <Card
         className={cn({
-          hidden: jmSession.maker_running && !waitingForOfferUpdate,
+          hidden: makerRunning && !waitingForOfferUpdate,
           'blur-[2px]':
-            isWaitingMakerStop ||
-            waitingForOfferUpdate ||
-            jmSession.maker_running ||
-            jmSession.coinjoin_in_process ||
-            rescanInfo.rescanning,
+            isWaitingMakerStop || waitingForOfferUpdate || makerRunning || takerRunning || rescanInfo.rescanning,
         })}
       >
         <CardContent>
@@ -368,8 +367,8 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
               walletInfo.isFetching ||
               isWaitingMakerStart ||
               isWaitingMakerStop ||
-              jmSession.maker_running ||
-              jmSession.coinjoin_in_process ||
+              makerRunning ||
+              takerRunning ||
               rescanInfo.rescanning
             }
             enableCustomEarnFeeValues={enableCustomEarnFeeValues}
@@ -382,7 +381,7 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
       {!hasFidelityBond ? (
         <div
           className={cn('mt-8', {
-            hidden: jmSession.maker_running || waitingForMakerUpdate || waitingForOfferUpdate,
+            hidden: makerRunning || waitingForMakerUpdate || waitingForOfferUpdate,
           })}
         >
           {/* Fidelity Bonds missing */}
@@ -524,8 +523,8 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
               <pre className="text-xs">{JSON.stringify(walletInfo.fidelityBondSummary.fbOutputs, null, 2)}</pre>
             </div>
             <div className="mt-8 overflow-scroll">
-              <code className="text-destructive">jmSessionState.offer_list:</code>
-              <pre className="text-xs">{JSON.stringify(jmSession.offer_list, null, 2)}</pre>
+              <code className="text-destructive">makerInfo.offers:</code>
+              <pre className="text-xs">{JSON.stringify(makerInfo.offers, null, 2)}</pre>
             </div>
           </CardContent>
         </Card>

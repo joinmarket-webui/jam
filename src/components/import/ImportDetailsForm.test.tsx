@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DUMMY_SEED_PHRASE, pseudoRandomInteger } from '@/lib/utils'
@@ -35,11 +34,9 @@ const typeBlockheight = (value: BlockHeight) => {
   })
 }
 
-const mockedSessionInfo: SessionResponse = { session: false, maker_running: false, coinjoin_in_process: false }
-
 describe('ImportDetailsForm', () => {
   it('renders the mnemonic, blockheight and gaplimit fields', async () => {
-    render(<ImportDetailsForm onSubmit={vi.fn()} sessionInfo={mockedSessionInfo} />)
+    render(<ImportDetailsForm onSubmit={vi.fn()} />)
     expect(screen.getByText('import_wallet.import_details.label_mnemonic_phrase')).toBeInTheDocument()
     expect(document.querySelector('#blockheight')).toBeInTheDocument()
     expect(document.querySelector('#gaplimit')).toBeInTheDocument()
@@ -47,7 +44,7 @@ describe('ImportDetailsForm', () => {
   })
 
   it('shows a success alert when the mnemonic is a valid BIP-39 phrase', async () => {
-    render(<ImportDetailsForm onSubmit={vi.fn()} sessionInfo={mockedSessionInfo} />)
+    render(<ImportDetailsForm onSubmit={vi.fn()} />)
     typeMnemonic(VALID_MNEMONIC)
     expect(screen.getByText('import_wallet.import_details.text_mnemonic_valid')).toBeInTheDocument()
     await flushActUpdates()
@@ -55,7 +52,7 @@ describe('ImportDetailsForm', () => {
 
   it('warns and does not submit when the mnemonic is not recognized', async () => {
     const onSubmit = vi.fn()
-    render(<ImportDetailsForm onSubmit={onSubmit} sessionInfo={mockedSessionInfo} />)
+    render(<ImportDetailsForm onSubmit={onSubmit} />)
     typeMnemonic('not a real seed phrase at all')
     fireEvent.submit(document.querySelector('form')!)
     await waitFor(() =>
@@ -66,7 +63,7 @@ describe('ImportDetailsForm', () => {
 
   it('warns and does not submit when the mnemonic has valid words but an invalid checksum', async () => {
     const onSubmit = vi.fn()
-    render(<ImportDetailsForm onSubmit={onSubmit} sessionInfo={mockedSessionInfo} />)
+    render(<ImportDetailsForm onSubmit={onSubmit} />)
     typeMnemonic(Array.from({ length: 12 }, () => 'abandon').join(' '))
     expect(screen.queryByText('import_wallet.import_details.text_mnemonic_valid')).not.toBeInTheDocument()
     fireEvent.submit(document.querySelector('form')!)
@@ -80,12 +77,7 @@ describe('ImportDetailsForm', () => {
     await withRuntimeLocale('en-US', async () => {
       const onSubmit = vi.fn()
       const currentBlockHeight = pseudoRandomInteger(1, Number.MAX_SAFE_INTEGER - 1)
-      render(
-        <ImportDetailsForm
-          onSubmit={onSubmit}
-          sessionInfo={{ ...mockedSessionInfo, block_height: currentBlockHeight }}
-        />,
-      )
+      render(<ImportDetailsForm onSubmit={onSubmit} blockHeight={currentBlockHeight} />)
       typeBlockheight(currentBlockHeight + 1)
       fireEvent.submit(document.querySelector('form')!)
       await waitFor(() =>
@@ -104,7 +96,7 @@ describe('ImportDetailsForm', () => {
     render(
       <ImportDetailsForm
         onSubmit={onSubmit}
-        sessionInfo={mockedSessionInfo}
+
         initialValues={{ mnemonicPhrase: VALID_MNEMONIC, blockheight: 700_000, gaplimit: 50 }}
       />,
     )
@@ -116,7 +108,7 @@ describe('ImportDetailsForm', () => {
     render(
       <ImportDetailsForm
         onSubmit={vi.fn()}
-        sessionInfo={mockedSessionInfo}
+
         initialValues={{ mnemonicPhrase: VALID_MNEMONIC, blockheight: 700_000, gaplimit: 9_999 }}
       />,
     )
@@ -125,7 +117,7 @@ describe('ImportDetailsForm', () => {
   })
 
   it('renders a disabled submit button when disabled', async () => {
-    render(<ImportDetailsForm onSubmit={vi.fn()} sessionInfo={mockedSessionInfo} disabled />)
+    render(<ImportDetailsForm onSubmit={vi.fn()} disabled />)
     const submit = document.querySelector('button[type="submit"]')
     expect(submit).toBeDisabled()
     await flushActUpdates()
@@ -139,7 +131,7 @@ describe('ImportDetailsForm', () => {
     render(
       <ImportDetailsForm
         onSubmit={onSubmit}
-        sessionInfo={mockedSessionInfo}
+
         initialValues={{ mnemonicPhrase: numberedMnemonic, blockheight: 700_000, gaplimit: 6 }}
       />,
     )
