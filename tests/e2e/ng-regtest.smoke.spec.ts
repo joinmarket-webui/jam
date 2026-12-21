@@ -8,6 +8,7 @@ import {
   lockWalletAndVerifyLogout,
   lockWalletIfActive,
   lockWalletViaUi,
+  rescanViaUi,
   submitCollaborativeSend,
   takerStatusCard,
   waitForBackendAndOpenJam,
@@ -233,6 +234,19 @@ test.describe('JoinMarket NG Regtest Live Wallet Smoke Suite', () => {
         path: path.join(EVIDENCE_DIR, '04-wallet-after-reload.png'),
         fullPage: false,
       })
+    })
+
+    // F2. Rescan the chain without changing the balance
+    await test.step('F2. Rescan the chain without changing the balance', async () => {
+      await rescanViaUi(page)
+
+      await page.goto('/')
+      const fundedJar = page.locator('[data-tour-id="wallet-jars"]').getByRole('button', { name: /Apricot/ })
+      await expect(fundedJar.getByTestId('sats-amount').first()).toHaveAttribute(
+        'data-raw-value',
+        String(FUNDING_AMOUNT_SATS - SEND_AMOUNT_SATS - actualMinerFeeSats),
+        { timeout: 60_000 },
+      )
     })
 
     // G. Collaborative send reports the taker status until acknowledged
