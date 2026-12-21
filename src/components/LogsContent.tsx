@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { AlertTriangleIcon, Loader2Icon } from 'lucide-react'
+import { AlertTriangleIcon, Loader2Icon, RefreshCwIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { LogViewer } from '@/components/logging/LogViewer'
 import { useJmwalletdStdoutLog } from '@/components/logging/useJmwalletdStdoutLog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 interface LogsContentProps {
@@ -14,7 +15,7 @@ interface LogsContentProps {
 export const LogsContent = ({ enabled, className }: LogsContentProps) => {
   const { t } = useTranslation()
   const [isAutoFollowEnabled, setIsAutoFollowEnabled] = useState(false)
-  const { alert, isInitialized, logFileContent, refresh, fileName } = useJmwalletdStdoutLog({
+  const { alert, isInitialized, isFetching, canRetry, logFileContent, refresh, fileName } = useJmwalletdStdoutLog({
     enabled,
     enableAutoFollow: isAutoFollowEnabled,
   })
@@ -37,7 +38,14 @@ export const LogsContent = ({ enabled, className }: LogsContentProps) => {
         </Alert>
       )}
 
-      {logFileContent && (
+      {canRetry && (
+        <Button variant="ghost" className="self-start" onClick={() => void refresh()} disabled={isFetching}>
+          <RefreshCwIcon className={cn({ 'motion-safe:animate-spin': isFetching })} />
+          {t('global.retry')}
+        </Button>
+      )}
+
+      {logFileContent !== undefined && (
         <LogViewer
           fileName={fileName}
           value={logFileContent}

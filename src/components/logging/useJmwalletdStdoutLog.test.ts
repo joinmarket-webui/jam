@@ -68,6 +68,7 @@ describe('useJmwalletdStdoutLog', () => {
       message: 'logs.error_no_auth_token',
     })
     expect(mocks.queryOptions?.enabled).toBe(false)
+    expect(result.current.canRetry).toBe(false)
   })
 
   it('fetches logs from the joinmarket-ng logs endpoint', async () => {
@@ -110,6 +111,7 @@ describe('useJmwalletdStdoutLog', () => {
       variant: 'warning',
       message: 'logs.error_loading_logs_failed:disk unavailable',
     })
+    expect(result.current.canRetry).toBe(true)
   })
 
   it('stays idle when explicitly disabled', async () => {

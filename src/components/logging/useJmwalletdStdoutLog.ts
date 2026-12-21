@@ -32,6 +32,7 @@ export function useJmwalletdStdoutLog({
 
   const {
     refetch: logQueryRefetch,
+    isFetching,
     isFetched: logQueryIsFetched,
     data: logQueryData,
     error: logQueryError,
@@ -83,5 +84,15 @@ export function useJmwalletdStdoutLog({
     await logQueryRefetch()
   }, [logQueryRefetch, token, enabled])
 
-  return { alert, isInitialized, logFileContent: logQueryData, refresh, fileName: JMWALLETD_LOG_FILE_NAME }
+  const canRetry = enabled && token !== undefined && !!logQueryError && logQueryData === undefined
+
+  return {
+    alert,
+    isInitialized,
+    isFetching,
+    canRetry,
+    logFileContent: logQueryData,
+    refresh,
+    fileName: JMWALLETD_LOG_FILE_NAME,
+  }
 }
