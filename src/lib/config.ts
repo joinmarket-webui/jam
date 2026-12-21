@@ -42,10 +42,7 @@ const createJamAuthenticationMiddleware = () => {
 
 export function unauthorizedResponseInterceptor(response: Response, request: Request) {
   if (response.status === 401) {
-    // "invalid_token" error handling:
-    // - joinmarket-clientserver (https://github.com/JoinMarket-Org/joinmarket-clientserver/blob/v0.9.12/src/jmclient/wallet_rpc.py#L285-L290)
-    // - joinmarket-ng (https://github.com/joinmarket-ng/joinmarket-ng/blob/0.28.1/jmwalletd/src/jmwalletd/app.py#L129)
-    // last checked 2026-05-02
+    // joinmarket-ng also sends 401s that must not log out, e.g. `error="service_state"` when stopping a service that is not running
     const wwwAuthenticate = response.headers.get('WWW-Authenticate')
     const isInvalidToken =
       typeof wwwAuthenticate === 'string' && wwwAuthenticate.toLowerCase().includes('error="invalid_token"')
