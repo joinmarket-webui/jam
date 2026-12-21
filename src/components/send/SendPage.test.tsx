@@ -411,7 +411,7 @@ describe('SendPage', () => {
     mocks.orderbookIsLoading = false
     mocks.orderbookError = null
     mocks.sessionLoaded = true
-    jmTxStore.getState().clear()
+    jmTxStore.setState({ state: {} })
   })
 
   it('shows loading until session and wallet data are ready', async () => {

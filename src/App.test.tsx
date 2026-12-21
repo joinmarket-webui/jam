@@ -110,6 +110,7 @@ vi.mock('@/store/authStore', () => {
 const mockJmTxStoreState = { state: {} }
 vi.mock('./store/jmTxStore', () => ({
   jmTxStore: { getState: () => mockJmTxStoreState },
+  useJmTxStore: <T,>(selector: (store: typeof mockJmTxStoreState) => T): T => selector(mockJmTxStoreState),
 }))
 
 vi.mock('@/store/jamSettingsStore', () => ({

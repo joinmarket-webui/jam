@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { sessionOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { useStore } from 'zustand'
 import { FeeConfigTestComponent } from '@/components/dev/FeeConfigTestComponent'
 import { FeeConfigDialog } from '@/components/settings/fees/FeeConfigDialog'
 import { Button } from '@/components/ui/button'
@@ -15,7 +14,7 @@ import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
 import type { WalletFileName } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useJamSettingsStore } from '@/store/jamSettingsStore'
-import { jmTxStore } from '@/store/jmTxStore'
+import { useJmTxStore } from '@/store/jmTxStore'
 import { DevBadge } from './DevBadge'
 
 interface DevConfigTabContentProps {
@@ -29,7 +28,7 @@ function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
   // query keeps the largest gcTime of its observers, hence the same one as the provider
   const { data: session } = useQuery({ ...sessionOptions({ client }), enabled: false, gcTime: 1 })
   const jamSettingsState = useJamSettingsStore((store) => store.state)
-  const jmTxStoreState = useStore(jmTxStore, (state) => state.state)
+  const jmTxStoreState = useJmTxStore((store) => store.state)
   const [showFeeConfigDialog, setShowFeeConfigDialog] = useState(false)
 
   const feeConfigValidation = useFeeConfigValidation({ walletFileName: walletFileName ?? 'None.jmdat' })
@@ -58,7 +57,7 @@ function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
         <pre className="text-xs">{JSON.stringify(jamSettingsState, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useStore(jmTxStore):</code>
+        <code className="light:text-red-700 text-red-800">useJmTxStore():</code>
         <pre className="text-xs">{JSON.stringify(jmTxStoreState, null, 2)}</pre>
       </div>
 

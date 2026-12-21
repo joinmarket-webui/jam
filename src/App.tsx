@@ -15,7 +15,6 @@ import {
   useOutletContext,
 } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useStore } from 'zustand'
 import { LogsPage } from '@/components/LogsPage'
 import MainWalletPage from '@/components/MainWalletPage'
 import CreateWalletPage from '@/components/create/CreateWalletPage'
@@ -55,7 +54,7 @@ import { JamSessionInfoContextProvider } from './context/JamSessionInfoContextPr
 import { useJamWalletInfoContext } from './context/JamWalletInfoContext'
 import { JmWebsocketContextProvider } from './context/JmWebsocketContextProvider'
 import { getErrorReason } from './lib/errorReason'
-import { jmTxStore, type JmTxInfos } from './store/jmTxStore'
+import { useJmTxStore, type JmTxInfos } from './store/jmTxStore'
 import type { Milliseconds } from './types/global'
 
 const SendPage = lazy(() => import('@/components/send/SendPage').then((module) => ({ default: module.SendPage })))
@@ -423,7 +422,7 @@ export const WalletInfoAutoReload = () => {
   const previousBlockHeightRef = useRef<number | undefined>(currentBlockHeight)
   const previousTakerRunningRef = useRef<boolean>(currentTakerRunning)
 
-  const jmTxs = useStore(jmTxStore, (state) => state.state)
+  const jmTxs = useJmTxStore((store) => store.state)
   const previousJmTxsRef = useRef<JmTxInfos>(jmTxs)
 
   const { refetch: refetchWalletBalance, utxosHashHex } = useJamWalletInfoContext()
