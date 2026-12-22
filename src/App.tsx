@@ -3,7 +3,6 @@ import type { ComponentType, PropsWithChildren } from 'react'
 import { token } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { CancelledError, QueryClientProvider } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { ThemeProvider } from 'next-themes'
 import { useTranslation } from 'react-i18next'
 import {
   createBrowserRouter,
@@ -274,20 +273,18 @@ function App() {
   const walletFileName = useStore(authStore, (state) => state.state?.walletFileName)
 
   return (
-    <ThemeProvider defaultTheme="dark" enableSystem>
-      <JamDisplayContextProvider>
-        <QueryClientProvider client={queryClient}>
-          <JamSessionInfoContextProvider>
-            <JmWebsocketContextProvider>
-              <RefreshApiToken />
-              {walletFileName && <LoadFeeConfigData walletFileName={walletFileName} />}
-              <RouterProvider router={router} />
-              <Toaster closeButton />
-            </JmWebsocketContextProvider>
-          </JamSessionInfoContextProvider>
-        </QueryClientProvider>
-      </JamDisplayContextProvider>
-    </ThemeProvider>
+    <JamDisplayContextProvider>
+      <QueryClientProvider client={queryClient}>
+        <JamSessionInfoContextProvider>
+          <JmWebsocketContextProvider>
+            <RefreshApiToken />
+            {walletFileName && <LoadFeeConfigData walletFileName={walletFileName} />}
+            <RouterProvider router={router} />
+            <Toaster closeButton />
+          </JmWebsocketContextProvider>
+        </JamSessionInfoContextProvider>
+      </QueryClientProvider>
+    </JamDisplayContextProvider>
   )
 }
 

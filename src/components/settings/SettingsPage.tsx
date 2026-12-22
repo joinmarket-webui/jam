@@ -22,7 +22,6 @@ import {
   FlaskConicalIcon,
   PenLineIcon,
 } from 'lucide-react'
-import { useTheme } from 'next-themes'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from 'zustand'
@@ -37,6 +36,7 @@ import { JAM_DOCS_URL, JAM_MATRIX_URL, JAM_REPO_URL, JAM_SEED_MODAL_TIMEOUT, JAM
 import { routes } from '@/constants/routes'
 import { useJamDisplayContext } from '@/context/JamDisplayContext'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
+import { useTheme } from '@/hooks/useTheme'
 import { cn, type WalletFileName } from '@/lib/utils'
 import { authStore } from '@/store/authStore'
 import { jamSettingsStore } from '@/store/jamSettingsStore'
@@ -90,7 +90,7 @@ type SettingBasicContentProps = Pick<SettingPageProps, 'walletFileName' | 'onLoc
 export const SettingsBasicContent = ({ walletFileName, onLockWallet }: SettingBasicContentProps) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { resolvedTheme, setTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const { currency, toggleCurrencyUnit, isPrivate, togglePrivacyMode } = useJamDisplayContext()
 
   const feeConfigValidation = useFeeConfigValidation({ walletFileName })
@@ -157,10 +157,10 @@ export const SettingsBasicContent = ({ walletFileName, onLockWallet }: SettingBa
           />
           <Separator className="opacity-50" />
           <SettingsSwitch
-            icon={resolvedTheme === 'dark' ? SunIcon : MoonIcon}
-            title={resolvedTheme === 'dark' ? t('settings.use_light_theme') : t('settings.use_dark_theme')}
-            checked={resolvedTheme === 'dark'}
-            onCheckedChange={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+            icon={theme === 'dark' ? SunIcon : MoonIcon}
+            title={theme === 'dark' ? t('settings.use_light_theme') : t('settings.use_dark_theme')}
+            checked={theme === 'dark'}
+            onCheckedChange={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             displayToggle={false}
           />
           <Separator className="opacity-50" />
