@@ -46,7 +46,7 @@ test.describe('JoinMarket NG Regtest CoinJoin Regression Suite', () => {
   const MAKER_FUNDING_AMOUNT_BTC = '0.002'
   const MAKER_FUNDING_AMOUNT_SATS = 200_000
 
-  test.beforeAll(async () => {
+  test.beforeAll(() => {
     fs.mkdirSync(EVIDENCE_DIR, { recursive: true })
     const uniqueSuffix = Date.now().toString(36)
     walletName = `regression_${uniqueSuffix}`

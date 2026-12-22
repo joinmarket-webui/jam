@@ -31,7 +31,7 @@ test.describe('JoinMarket NG Regtest Live Wallet Smoke Suite', () => {
   const SEND_AMOUNT_SATS = 25_000
   const COINJOIN_AMOUNT_SATS = 30_000
 
-  test.beforeAll(async () => {
+  test.beforeAll(() => {
     fs.mkdirSync(EVIDENCE_DIR, { recursive: true })
     const uniqueSuffix = Date.now().toString(36)
     walletName = `smoke_${uniqueSuffix}`
