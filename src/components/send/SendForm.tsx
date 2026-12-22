@@ -167,17 +167,15 @@ export function SendForm({
     }
   }, [minNumberOfCollaborators, feeConfigValues, initialValues])
 
-  const { control, register, handleSubmit, formState, setValue, trigger, getValues, ...sendFormMethods } = useForm<
-    SendFormValues,
-    unknown,
-    SendFormValues
-  >({
+  const formMethods = useForm<SendFormValues, unknown, SendFormValues>({
     mode: 'onSubmit',
+    //reValidateMode: 'onSubmit',
     disabled,
     defaultValues,
     // force type (see https://github.com/react-hook-form/resolvers/issues/807)
     resolver: yupResolver(schema) as Resolver<SendFormValues, unknown, SendFormValues>,
   })
+  const { control, register, handleSubmit, formState, setValue, clearErrors, trigger, getValues } = formMethods
   const { errors, isValid, isSubmitting } = useMemo(
     () => ({
       errors: formState.errors,
@@ -221,6 +219,12 @@ export function SendForm({
     () => (destinationAddress !== undefined ? dustLimitForAddress(destinationAddress) : undefined) ?? MIN_SEND_AMOUNT,
     [destinationAddress],
   )
+
+  useEffect(() => {
+    if ((destinationAddress ?? '').trim() === '' && errors.destination?.address !== undefined) {
+      clearErrors('destination.address')
+    }
+  }, [destinationAddress, errors.destination?.address, clearErrors])
 
   useEffect(() => {
     // the minimum amount depends on the destination address type
@@ -363,16 +367,7 @@ export function SendForm({
       />
       <QrScannerDialog open={showQrScannerDialog} onOpenChange={setShowQrScannerDialog} onScan={applyBip21Result} />
 
-      <FormProvider
-        control={control}
-        register={register}
-        handleSubmit={handleSubmit}
-        formState={formState}
-        setValue={setValue}
-        trigger={trigger}
-        getValues={getValues}
-        {...sendFormMethods}
-      >
+      <FormProvider {...formMethods}>
         <form onSubmit={(event) => void doOnSubmit(event)} className={cn('flex flex-col gap-4', className)} noValidate>
           <div className="space-y-4">
             <Field className="space-y-4" data-invalid={errors.source?.fromJar !== undefined}>
