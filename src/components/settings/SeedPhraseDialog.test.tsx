@@ -14,13 +14,17 @@ type SeedQuery = {
 const refetch = vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined)
 const removeQueries = vi.fn()
 let seedQuery: SeedQuery
+let seedSelect: ((data: { seedphrase: string }) => string[]) | undefined
 
 vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
   getseedOptions: () => ({ queryKey: ['seed'] }),
 }))
 
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => seedQuery,
+  useQuery: (options: { select?: (data: { seedphrase: string }) => string[] }) => {
+    seedSelect = options.select
+    return seedQuery
+  },
   useQueryClient: () => ({ removeQueries }),
 }))
 
@@ -76,6 +80,12 @@ describe('SeedPhraseDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     seedQuery = { data: undefined, error: undefined, isFetching: false, refetch, dataUpdatedAt: 0 }
+    seedSelect = undefined
+  })
+
+  it('trims leading and trailing whitespace when selecting seedphrase words', () => {
+    render(<SeedPhraseDialog {...baseProps} onOpenChange={vi.fn()} />)
+    expect(seedSelect?.({ seedphrase: '  word1 word2  ' })).toEqual(['word1', 'word2'])
   })
 
   it('shows the password verification form before verification', () => {
