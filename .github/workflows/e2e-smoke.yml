@@ -1,4 +1,4 @@
-name: Regtest Smoke
+name: E2E Smoke
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   smoke:
-    name: NG Regtest Smoke
+    name: E2E Smoke (NG Regtest)
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -27,39 +27,44 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 'v26.7.0'
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: Install dependencies
         run: npm clean-install --no-audit --no-fund
 
+      - name: Get installed Playwright version
+        run: echo "PLAYWRIGHT_VERSION=$(node -e "console.log(require('./package-lock.json').packages['node_modules/@playwright/test'].version)")" >> "$GITHUB_ENV"
+
+      # keyed by the Playwright version (not the whole lockfile); shared with the build workflow
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-playwright-chromium-${{ env.PLAYWRIGHT_VERSION }}
 
       - name: Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium --with-deps
 
       - name: Start isolated JoinMarket NG regtest services
-        run: bash tests/e2e/smoke-setup.sh up
+        run: npm run e2e:smoke:up
 
       - name: Run Playwright smoke test journey
-        run: npm run test:smoke
+        run: npm run test:e2e:smoke
 
       - name: Capture service logs on failure
         if: failure()
         run: |
           mkdir -p test-results
-          bash tests/e2e/smoke-setup.sh logs > test-results/docker-compose-smoke.log 2>&1 || true
+          npm run --silent e2e:smoke:logs > test-results/docker-compose-smoke.log 2>&1 || true
 
       - name: Upload smoke evidence & test artifacts
         if: always()
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         with:
-          name: regtest-smoke-evidence
+          name: e2e-smoke-evidence
           path: |
             test-evidence/
             test-results/
@@ -68,4 +73,4 @@ jobs:
 
       - name: Teardown isolated containers
         if: always()
-        run: bash tests/e2e/smoke-setup.sh down
+        run: npm run e2e:smoke:down

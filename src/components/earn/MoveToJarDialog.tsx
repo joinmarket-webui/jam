@@ -92,7 +92,7 @@ export function MoveToJarDialog({ open, onOpenChange, walletFileName, utxo }: Mo
     ...getAddressQueryOptions,
     queryKey: [...getAddressQueryOptions.queryKey, operationId] as unknown as typeof getAddressQueryOptions.queryKey,
     enabled: open && selectedJarIndex !== undefined && step !== 'select_jar',
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime: Infinity,
     retry: false,
   })
 
@@ -236,7 +236,11 @@ export function MoveToJarDialog({ open, onOpenChange, walletFileName, utxo }: Mo
               value={destinationAddress}
               copiedMessage={t('global.text_address_copied')}
             >
-              <Address value={destinationAddress} className="animate-in blur-in-10 duration-800" copyable={false} />
+              <Address
+                value={destinationAddress}
+                className="motion-safe:animate-in blur-in-10 duration-800"
+                copyable={false}
+              />
             </CopyableField>
           )}
 

@@ -42,7 +42,7 @@
     "duration_days_hours": "{{ days }}d {{ hours }}h",
     "errors": {
       "error_loading_wallet_failed": "Loading wallet failed. {{ reason }}",
-      "error_reloading_wallet_failed": "Reloading wallet failed. {{ reason }}",
+      "error_locking_wallet_failed": "Locking wallet failed. {{ reason }}",
       "error_copy_to_clipboard_failed": "Failed to copy to clipboard. {{ reason }}",
       "reason_unknown": "Unknown reason.",
       "error_loading_address_failed": "Unable to get new address.",
@@ -401,7 +401,7 @@
     "rescan_chain": "Rescan chain",
     "fees": {
       "title": "Fee Limits",
-      "description": "Adjust mining fees and collaborator fees according to your needs. These settings will be reset to default values when the JoinMarket service restarts, e.g. on a system reboot. For more information, <1>see the documentation on fees</1>.",
+      "description": "Adjust mining fees and collaborator fees according to your needs. These settings will be reset to default values when the wallet is locked or the JoinMarket service restarts. For more information, <1>see the documentation on fees</1>.",
       "title_general_fee_settings": "Mining fees",
       "description_general_fee_settings": "Mining fees relate to transaction priority and depend on mempool conditions.",
       "radio_tx_fees_blocks": "Block target",
@@ -459,6 +459,7 @@
     "label_auto_follow": "Auto-follow",
     "label_search": "Search logs",
     "placeholder_search": "Search logs...",
+    "text_display_limit": "Showing the latest {{shown}} of {{count}} lines. Search and download include all loaded lines.",
     "text_search_matches_zero": "No matches for \"{{ searchValue }}\".",
     "text_search_matches_one": "{{ count }} matching line.",
     "text_search_matches_other": "{{ count }} matching lines."
@@ -481,8 +482,6 @@
     "error_sending_direct_payment": "Error while sending non-collaborative transaction: {{ reason }}",
     "alert_collaborative_starting": "Starting collaborative transaction...",
     "alert_collaborative_stopping": "Aborting collaborative transaction...",
-    "alert_collaborative_awaiting_completion": "Awaiting completion of collaborative transaction...",
-    "alert_collaborative_stopped_title": "Collaborative flow stopped",
     "alert_collaborative_stopped_description": "The collaborative flow has stopped. Please check your transaction history to confirm whether the transaction went through.",
     "error_starting_collaborative_transaction": "Error while starting collaborative transaction: {{ reason }}",
     "error_stopping_collaborative_transaction": "Error while stopping collaborative transaction: {{ reason }}",
@@ -532,6 +531,7 @@
     "confirm_send_modal": {
       "title": "Confirm payment",
       "label_amount": "Amount",
+      "badge_sweep": "Sweep",
       "text_sweep_balance": "Sweep (<1></1>)",
       "text_sweep_info_popover": "The exact transaction amount can only be calculated by JoinMarket at the point when the transaction is made.",
       "label_recipient": "Recipient",
@@ -564,6 +564,22 @@
       "nested_hint_wait_for_block_other": "Select another jar to send from or wait for {{ count }} more blocks.",
       "nested_hint_fund_jar": "Select another jar to send from or fund this jar and wait for one block.",
       "nested_hint_fund_jar_other": "Select another jar to send from or fund this jar and wait for {{ count }} blocks."
+    },
+    "taker_status": {
+      "title": "Taker status",
+      "status_idle": "Waiting...",
+      "status_fetching_orderbook": "Evaluating offers...",
+      "status_filling": "Building transaction...",
+      "status_authenticating": "Authenticating...",
+      "status_collecting_signatures": "Collecting signatures...",
+      "status_broadcasting": "Broadcasting...",
+      "status_complete": "Completed",
+      "status_complete_unverified": "Completed (unverified)",
+      "status_failed": "Failed",
+      "status_cancelled": "Cancelled",
+      "status_unknown": "Ended",
+      "status_unmapped": "{{ value }}",
+      "text_complete_unverified": "The transaction has been handed to the collaborators for broadcasting, but its presence in the mempool could not be verified. Check your transaction history to confirm it went through."
     }
   },
   "receive": {
@@ -645,6 +661,7 @@
       "text_bond_locktime": "locked until {{date}}"
     },
     "report": {
+      "error_loading": "Could not load the earnings report. Try refreshing.",
       "title": "Earnings Report",
       "text_report_summary_one": "{{ count }} entry",
       "text_report_summary_other": "{{ count }} entries",
@@ -704,7 +721,8 @@
       "select_jar": {
         "title": "Select Source Jar",
         "description": "Select a jar to fund the Fidelity Bond from.",
-        "alert_no_jars_available": "No jars with eligible UTXOs found."
+        "alert_no_jars_available": "No jars with eligible UTXOs found.",
+        "feedback_invalid_source_jar": "Please select a jar to fund the Fidelity Bond from."
       },
       "select_utxos": {
         "title": "Select UTXOs",
@@ -766,6 +784,7 @@
         "title_expired": "Fidelity Bond <1>expired</1>",
         "label_locked_until": "Locked until",
         "label_expired_on": "Expired on",
+        "text_recently_expired": "It can take an hour or more after expiry until the funds can be spent. If unlocking or renewing fails, please try again later.",
         "label_address": "Time-locked address",
         "button_spend": "Unlock Funds",
         "button_renew": "Renew Bond"
@@ -874,7 +893,11 @@
       "heading_miner_fee_contribution": "Miner Fee Contribution",
       "heading_minimum_size": "Min. Size",
       "heading_maximum_size": "Max. Size",
-      "heading_bond_value": "Bond Value"
+      "heading_bond_value": "Bond Value",
+      "duplicate_identity_badge_one": "{{count}} offer",
+      "duplicate_identity_badge_other": "{{count}} offers",
+      "duplicate_identity_tooltip_one": "This counterparty has {{count}} active offer in the orderbook.",
+      "duplicate_identity_tooltip_other": "This counterparty has {{count}} active offers in the orderbook."
     }
   },
   "scheduler": {
@@ -939,7 +962,8 @@
       "title": "Start Scheduled Sweep",
       "text_body": "Are you sure you want to start a Scheduled Sweep?",
       "actions_count_one": "{{ count }} action",
-      "actions_count_other": "{{ count }} actions"
+      "actions_count_other": "{{ count }} actions",
+      "estimated_duration": "Estimated duration"
     },
     "confirm_stop_modal": {
       "title": "Stop Scheduled Sweep",
@@ -963,6 +987,7 @@
     "status_skipped": "Skipped",
     "status_pending": "Pending",
     "status_running": "Running",
+    "status_awaiting_confirmation": "Waiting for confirmations",
     "action_earn": "Earn",
     "action_send": "Send",
     "action_sweep": "Sweep",
@@ -1012,6 +1037,8 @@
       "alert_reused_address_other": "{{ count }} UTXOs at reused addresses. Reusing addresses links your transactions and degrades privacy.",
       "placeholder_search": "Search UTXOs",
       "row_button_details": "Details",
+      "label_select_all": "Select all UTXOs",
+      "label_select_utxo": "Select UTXO with address {{ address }}",
       "toast_freeze_success_one": "Selected UTXO has been frozen.",
       "toast_freeze_success_other": "Selected UTXOs have been frozen.",
       "toast_freeze_error_one": "Selected UTXO could not be frozen. Please try again.",

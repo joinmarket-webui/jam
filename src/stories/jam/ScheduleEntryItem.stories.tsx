@@ -137,6 +137,20 @@ export const Completed: Story = {
   },
 }
 
+export const AwaitingConfirmation: Story = {
+  args: {
+    value: toScheduleEntry(
+      {
+        ...takerPhase,
+        status: 'awaiting_confirmation',
+        txid: 'a'.repeat(64),
+      },
+      jars,
+    ),
+    active: true,
+  },
+}
+
 export const Skipped: Story = {
   args: {
     value: toScheduleEntry(

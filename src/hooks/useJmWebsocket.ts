@@ -52,7 +52,11 @@ export const useJmWebsocket = ({
   const [authSentAt, setAuthSentAt] = useState<Milliseconds>()
   const [authenticated, setAuthenticated] = useState(false)
 
-  const { sendMessage, ...websocket } = useWebSocket(socketUrl, {
+  // only stay connected while there is a token, so logging out closes the socket
+  // (the backend keeps pushing wallet notifications to an authenticated socket)
+  const connect = !enableAuthentication || authToken !== undefined
+
+  const { sendMessage, ...websocket } = useWebSocket(connect ? socketUrl : null, {
     share: true,
     /**
      * tl;dr: heartbeat functionality is done manually.
@@ -65,7 +69,7 @@ export const useJmWebsocket = ({
     heartbeat: false,
     retryOnError: true,
     shouldReconnect: () => true,
-    reconnectAttempts: Number.POSITIVE_INFINITY,
+    reconnectAttempts: Infinity,
     reconnectInterval: (attemptNumber) => {
       const randomFactor = pseudoRandomFloat(0.8, 1.2)
       const value = Math.round(calcReconnectInterval(attemptNumber) * randomFactor)

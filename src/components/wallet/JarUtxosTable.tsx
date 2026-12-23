@@ -23,7 +23,7 @@ import { toast } from 'sonner'
 import { Balance } from '@/components/ui/jam/Balance'
 import { TablePagination } from '@/components/ui/jam/TablePagination'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { cn } from '@/lib/utils'
+import { cn, shortenStringMiddle } from '@/lib/utils'
 import { Button } from '../ui/button'
 import { Card, CardContent } from '../ui/card'
 import { Checkbox } from '../ui/checkbox'
@@ -94,6 +94,7 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
       id: 'select-col',
       header: ({ table }: HeaderContext<typeof jarUtxosTableFeatures, UtxoTableEntry, unknown>) => (
         <Checkbox
+          aria-label={t('jar_details.utxo_list.label_select_all')}
           disabled={enableSelectAllToggle === false}
           checked={
             table.getIsAllRowsSelected()
@@ -110,6 +111,9 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
       ),
       cell: ({ row, table }: CellContext<typeof jarUtxosTableFeatures, UtxoTableEntry, unknown>) => (
         <Checkbox
+          aria-label={t('jar_details.utxo_list.label_select_utxo', {
+            address: shortenStringMiddle(row.original.utxo.address, 16),
+          })}
           className="light:bg-background/80"
           checked={row.getIsSelected()}
           disabled={!row.getCanSelect()}
@@ -120,7 +124,7 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
               .rows.filter((it) => it.original.utxo.address === address)
               .filter((it) => it.getIsSelected() !== checked)
 
-            eligibleRows.forEach((it) => it.toggleSelected(checked === true))
+            for (const it of eligibleRows) it.toggleSelected(checked === true)
 
             if (eligibleRows.length > 1) {
               const affectedCount = eligibleRows.length - 1
@@ -211,8 +215,8 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
         const val = a.original.utxo.address.localeCompare(b.original.utxo.address)
         if (val !== 0) return val
         // tie-break using confirmations
-        const aid = Number(a.original.utxo.confirmations)
-        const bid = Number(b.original.utxo.confirmations)
+        const aid = a.original.utxo.confirmations
+        const bid = b.original.utxo.confirmations
         return aid - bid
       },
       cell: (info) => <Address value={info.getValue()} className="text-sm" copyable={true} />,
@@ -316,9 +320,9 @@ export const JarUtxosTable = ({
 
   useEffect(() => {
     resetRowPinning(true)
-    getRowModel().rows.forEach((row) => {
+    for (const row of getRowModel().rows) {
       row.pin(pinnedEntries.includes(row.original) ? 'top' : false)
-    })
+    }
   }, [resetRowPinning, getRowModel, pinnedEntries])
 
   useEffect(() => {

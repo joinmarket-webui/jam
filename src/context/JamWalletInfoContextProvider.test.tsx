@@ -1,7 +1,8 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
-import { render, screen, waitFor } from '@testing-library/react'
-import { Network } from 'bitcoin-address-validation'
+import { useQuery } from '@tanstack/react-query'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import { getAddressInfo, Network } from 'bitcoin-address-validation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WalletInfoApiObject } from '@/hooks/useQueryDisplayWallet'
 import type { Utxo } from '@/hooks/useQueryUtxos'
@@ -15,6 +16,11 @@ const mocks = vi.hoisted(() => ({
   displayWalletRefetch: vi.fn(),
   waitQueryError: null as Error | null,
 }))
+
+vi.mock('bitcoin-address-validation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('bitcoin-address-validation')>()
+  return { ...actual, getAddressInfo: vi.fn(actual.getAddressInfo) }
+})
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>()
@@ -133,6 +139,46 @@ describe('<JamWalletInfoContextProvider />', () => {
     mocks.displayWalletRefetch.mockResolvedValue({ data: { walletinfo: walletInfo() } })
   })
 
+  it('reuses unchanged summaries and refreshes changed wallet data', () => {
+    let context: ReturnType<typeof useJamWalletInfoContext> | undefined
+    const display = walletInfo()
+    const branch = display.accounts![0].branches![0]
+    branch.entries = Array.from({ length: 1000 }, () => ({ ...branch.entries![0] }))
+    mocks.walletInfo = display
+    const capture = (value: ReturnType<typeof useJamWalletInfoContext>) => {
+      context = value
+    }
+    const view = (name: `${string}.jmdat` = 'testing.jmdat') => (
+      <JamWalletInfoContextProvider walletFileName={name}>
+        <CaptureWalletInfo onContext={capture} />
+      </JamWalletInfoContextProvider>
+    )
+    const { rerender } = render(view())
+    const accounts = context!.accountSummary
+    const addresses = context!.addressSummary
+    expect(getAddressInfo).toHaveBeenCalledTimes(1000)
+    rerender(view())
+    expect(getAddressInfo).toHaveBeenCalledTimes(1000)
+    expect(context!.accountSummary).toBe(accounts)
+    expect(context!.addressSummary).toBe(addresses)
+    mocks.utxos = [...mocks.utxos]
+    rerender(view())
+    expect(getAddressInfo).toHaveBeenCalledTimes(1000)
+    mocks.walletInfo = walletInfo('cj-out')
+    rerender(view())
+    expect(getAddressInfo).toHaveBeenCalledTimes(1001)
+    expect(context!.addressSummary[address].status).toBe('cj-out')
+    expect(context!.addressSummary).not.toBe(addresses)
+    mocks.walletInfo = walletInfo('reserved')
+    rerender(view('other.jmdat'))
+    expect(getAddressInfo).toHaveBeenCalledTimes(1002)
+    expect(context!.addressSummary[address].status).toBe('reserved')
+    mocks.walletInfo = undefined
+    rerender(view('other.jmdat'))
+    expect(context!.accountSummary).toEqual({})
+    expect(context!.addressSummary).toEqual({})
+  })
+
   it('combines wallet display data with utxos into jar, address, and account summaries', () => {
     let context: ReturnType<typeof useJamWalletInfoContext> | undefined
 
@@ -240,6 +286,40 @@ describe('<JamWalletInfoContextProvider />', () => {
     // both locked bonds come before the expired one; higher value wins among locked
     expect(fbUtxos).toHaveLength(3)
     expect(fbUtxos?.slice(0, 2)).toEqual([`${txid('e')}:1`, `${txid('d')}:0`])
+    expect(context?.fidelityBondSummary.numberOfUnfrozenFbOutputs).toBe(3)
+  })
+
+  it('calculates the number of unfrozen fidelity bond outputs', () => {
+    let context: ReturnType<typeof useJamWalletInfoContext> | undefined
+    mocks.utxos = [
+      utxo({
+        utxo: `${txid('a')}:0`,
+        locktime: '2999-01-01 00:00:00',
+        path: `m/84'/0'/0'/0/0:123`,
+        frozen: false,
+      }),
+      utxo({
+        utxo: `${txid('b')}:1`,
+        locktime: '2999-01-01 00:00:00',
+        path: `m/84'/0'/0'/0/1:123`,
+        frozen: true,
+      }),
+      utxo({
+        utxo: `${txid('c')}:2`,
+        locktime: '2999-01-01 00:00:00',
+        path: `m/84'/0'/0'/0/2:123`,
+        frozen: false,
+      }),
+    ]
+
+    render(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    expect(context?.fidelityBondSummary.fbOutputs).toHaveLength(3)
+    expect(context?.fidelityBondSummary.numberOfUnfrozenFbOutputs).toBe(2)
   })
 
   it('detects the network from a utxo sample when no address info is available', () => {
@@ -284,6 +364,61 @@ describe('<JamWalletInfoContextProvider />', () => {
     expect(mocks.displayWalletRefetch).toHaveBeenCalledWith({ throwOnError: true })
     expect(balanceSummary?.calculatedTotalBalanceInSats).toBe(25_000)
   })
+
+  it('removes spent utxos from waitForUtxosToBeSpent in an effect', () => {
+    let context: ReturnType<typeof useJamWalletInfoContext> | undefined
+    const targetUtxo = `${txid('a')}:0` as const
+    mocks.utxos = [utxo({ utxo: targetUtxo })]
+
+    const { rerender } = render(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    act(() => {
+      context?.setWaitForUtxosToBeSpent([targetUtxo])
+    })
+    expect(context?.waitForUtxosToBeSpent).toEqual([targetUtxo])
+
+    mocks.utxos = []
+    rerender(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    expect(context?.waitForUtxosToBeSpent).toEqual([])
+  })
+
+  it('clears waitForUtxosToBeSpent on query error without triggering a render-phase state update', () => {
+    let context: ReturnType<typeof useJamWalletInfoContext> | undefined
+    const targetUtxo = `${txid('a')}:0` as const
+    mocks.utxos = [utxo({ utxo: targetUtxo })]
+
+    const { rerender } = render(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    act(() => {
+      context?.setWaitForUtxosToBeSpent([targetUtxo])
+    })
+    expect(context?.waitForUtxosToBeSpent).toEqual([targetUtxo])
+
+    vi.mocked(useQuery).mockClear()
+    mocks.waitQueryError = new Error('wait query failed')
+    rerender(
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={(value) => (context = value)} />
+      </JamWalletInfoContextProvider>,
+    )
+
+    // JamWalletInfoContextProvider calls useQuery once per render; a render-phase setState would double this to 2
+    expect(vi.mocked(useQuery)).toHaveBeenCalledTimes(1)
+    expect(context?.waitForUtxosToBeSpent).toEqual([])
+  })
 })
 
 /**
@@ -306,6 +441,7 @@ describe('combinedUtxosHash — optimized vs reference (regression)', () => {
   })
 
   /** Render the provider with the given UTXO list and capture the computed utxosHashHex. */
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- okay in tests
   const captureHash = (utxoList: Utxo[]): string => {
     mocks.utxos = utxoList
     let captured = ''

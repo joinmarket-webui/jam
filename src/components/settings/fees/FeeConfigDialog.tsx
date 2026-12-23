@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, useMemo } from 'react'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { configsettingMutation } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
-import { useMutation } from '@tanstack/react-query'
+import { CancelledError, useMutation } from '@tanstack/react-query'
 import { AlertTriangleIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useTranslation, Trans } from 'react-i18next'
@@ -173,6 +173,7 @@ export const FeeConfigDialog = ({
     try {
       await feeConfigValidation.refetchAll()
     } catch (error: unknown) {
+      if (error instanceof CancelledError) return
       const reason = getErrorReason(error, t('global.errors.reason_unknown'))
       const errorMessage = t('settings.fees.error_reloading_fee_config_failed', { reason })
       toast.error(errorMessage)
@@ -195,7 +196,7 @@ export const FeeConfigDialog = ({
           <DialogDescription>
             <Trans i18nKey="settings.fees.description">
               Adjust mining fees and collaborator fees according to your needs. These settings will be reset to default
-              values when the JoinMarket service restarts, e.g. on a system reboot. For more information, see the
+              values when the wallet is locked or the JoinMarket service restarts. For more information, see the
               documentation on fees.
               <a href={`${JAM_DOCS_URL}/market/fees/`} target="_blank" rel="noopener noreferrer" className="underline">
                 see the documentation on fees

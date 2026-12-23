@@ -29,6 +29,8 @@ export const DEFAULT_TIMELOCK_YEARS_RANGE = toYearsRange(0, DEFAULT_MAX_TIMELOCK
 // Exported for tests only!
 export const __INITIAL_LOCKDATE_MONTH_AHEAD = 3
 
+export const __MEDIAN_TIME_PAST_LAG_ESTIMATE: Milliseconds = 2 * 60 * 60 * 1_000
+
 const DATE_LABEL_FORMAT: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric' }
 
 export const lockdate = (() => {
@@ -36,7 +38,7 @@ export const lockdate = (() => {
     return `${date.getUTCFullYear()}-${date.getUTCMonth() >= 9 ? '' : '0'}${1 + date.getUTCMonth()}` as Lockdate
   }
   const fromTimestamp = (timestamp: Milliseconds): Lockdate => {
-    if (Number.isNaN(timestamp)) throw new Error('Unsupported input: NaN')
+    if (Number.isNaN(timestamp)) throw new TypeError('Unsupported input: NaN')
     return _fromDate(new Date(timestamp))
   }
   const toTimestamp = (lockdate: Lockdate): Milliseconds => {
@@ -132,6 +134,11 @@ export const utxo = (() => {
     return locktime !== null && locktime >= refTime
   }
 
+  const isRecentlyExpired = (utxo: Utxo, refTime: Milliseconds = Date.now()) => {
+    const locktime = getLocktime(utxo)
+    return locktime !== null && locktime < refTime && refTime < locktime + __MEDIAN_TIME_PAST_LAG_ESTIMATE
+  }
+
   return {
     isEqual,
     isInList,
@@ -140,6 +147,7 @@ export const utxo = (() => {
     isFidelityBond,
     isEligibleForCreation,
     isLocked,
+    isRecentlyExpired,
     getLocktime,
   }
 })()
@@ -213,14 +221,16 @@ export const findBestFidelityBondJar = <T extends { jarIndex: JarIndex; utxos: U
       .filter((u) => utxo.isEligibleForCreation(u, addressSummary?.[u.address]?.status))
       .reduce((sum, u) => sum + u.value, 0)
 
-    if (
+    if (!(
       candidateUtxo.value > bestUtxoValue ||
       (candidateUtxo.value === bestUtxoValue && totalEligible > bestTotalEligible)
-    ) {
-      bestJar = jar
-      bestUtxoValue = candidateUtxo.value
-      bestTotalEligible = totalEligible
+    )) {
+      continue
     }
+
+    bestJar = jar
+    bestUtxoValue = candidateUtxo.value
+    bestTotalEligible = totalEligible
   }
 
   return bestJar

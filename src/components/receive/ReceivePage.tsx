@@ -40,7 +40,7 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
 
   const selectedSourceJar = useMemo(() => {
     if (selectedSourceJarIndex === undefined) return
-    return jars[selectedSourceJarIndex]
+    return jars.find((it) => it.jarIndex === selectedSourceJarIndex)
   }, [jars, selectedSourceJarIndex])
 
   const [receiveFormDefaultValues] = useState({
@@ -81,15 +81,16 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
       },
     ),
     retry: false,
-    gcTime: Number.POSITIVE_INFINITY,
+    gcTime: Infinity,
     onError: (_error: unknown) => {
       toast.error(t('global.errors.error_loading_address_failed'))
     },
   })
 
   const sourceJar = useMemo(() => {
-    if (getAddressMutation.data?.sourceJarIndex === undefined) return
-    return jars[getAddressMutation.data.sourceJarIndex]
+    const sourceJarIndex = getAddressMutation.data?.sourceJarIndex
+    if (sourceJarIndex === undefined) return
+    return jars.find((it) => it.jarIndex === sourceJarIndex)
   }, [jars, getAddressMutation.data])
 
   const address = getAddressMutation.data?.address ?? ''
@@ -125,7 +126,7 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
               <Skeleton className="aspect-square w-full max-w-80" />
             ) : getAddressMutation.data?.address ? (
               <BitcoinAddressQrCode
-                className="animate-in blur-in-10 duration-800"
+                className="motion-safe:animate-in blur-in-10 duration-800"
                 address={getAddressMutation.data.address}
                 width={QRCODE_WIDTH}
               />
@@ -169,7 +170,7 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
                 ) : (
                   <Address
                     value={getAddressMutation.data.address}
-                    className="animate-in blur-in-10 min-h-[64px] text-xl duration-800"
+                    className="motion-safe:animate-in blur-in-10 min-h-[64px] text-xl duration-800"
                     copyable={true}
                   />
                 )}

@@ -38,8 +38,7 @@ export const CreateStepVerifyMnemonic = ({ mnemonicPhrase, onVerified, onBack }:
 
   const handleWordClick = useCallback(
     (word: string, shuffledIndex: number) => {
-      if (pickedIndicesSet.has(shuffledIndex)) return
-      if (wrongButtonIndex !== undefined) return
+      if (pickedIndicesSet.has(shuffledIndex) || wrongButtonIndex !== undefined) return
 
       const nextPosition = selectedWords.length
       const expectedWord = mnemonicPhrase[nextPosition]
@@ -159,7 +158,7 @@ export const CreateStepVerifyMnemonic = ({ mnemonicPhrase, onVerified, onBack }:
                 disabled={isPicked || wrongButtonIndex !== undefined}
                 className={cn('min-w-0 px-2 font-mono text-sm transition-all', {
                   'pointer-events-none opacity-25': isPicked,
-                  'animate-shake': isWrong,
+                  'motion-safe:animate-shake': isWrong,
                 })}
                 onClick={() => handleWordClick(word, index)}
               >

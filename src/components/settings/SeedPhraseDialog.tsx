@@ -70,8 +70,8 @@ export const SeedPhraseDialog = ({
     dataUpdatedAt: seedQueryDataUpdatedAt,
   } = useQuery({
     ...seedQueryOptions,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+    staleTime: Infinity,
+    gcTime: Infinity,
     enabled: false,
     retry: false,
     select: (data) => data.seedphrase.split(/\s+/),
@@ -84,17 +84,25 @@ export const SeedPhraseDialog = ({
   }, [open, isPasswordVerified, seedQueryData, seedQueryRefetch])
 
   useEffect(() => {
-    if (!isPasswordVerified || passwordVerifiedAt === undefined) return
+    if (passwordVerifiedAt === undefined) return
 
     const seedDisplayedAt = Math.max(seedQueryDataUpdatedAt, passwordVerifiedAt)
     const interval = setInterval(() => {
-      setTimeLeft(Math.max(0, seedDisplayedAt + autoCloseTimeout - Date.now()))
+      const nextTimeLeft = Math.max(0, seedDisplayedAt + autoCloseTimeout - Date.now())
+      setTimeLeft(nextTimeLeft)
+      if (!(nextTimeLeft <= 0)) {
+        return
+      }
+
+      clearInterval(interval)
+      setPasswordVerifiedAt(undefined)
+      setRevealSeed(false)
     }, 333)
 
     return () => {
       clearInterval(interval)
     }
-  }, [seedQueryDataUpdatedAt, isPasswordVerified, passwordVerifiedAt, autoCloseTimeout])
+  }, [seedQueryDataUpdatedAt, passwordVerifiedAt, autoCloseTimeout])
 
   const handleClose = () => {
     onOpenChange(false)

@@ -7,51 +7,55 @@ on:
     branches: [master, devel]
   workflow_dispatch:
 
+# cancel superseded runs of a pull request; every other run gets its own group
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: ['v26.7.0']
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup (Node.js ${{ matrix.node-version }})
+      - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: .nvmrc
+          cache: npm
       
       - name: Install
         run: npm clean-install --no-audit --no-fund
       
       - name: Get installed Playwright version
         id: playwright-version
-        run: echo "PLAYWRIGHT_VERSION=$(node -e "console.log(require('./package-lock.json').packages['node_modules/@playwright/test'].version)")" >> $GITHUB_ENV
+        run: echo "PLAYWRIGHT_VERSION=$(node -e "console.log(require('./package-lock.json').packages['node_modules/@playwright/test'].version)")" >> "$GITHUB_ENV"
 
+      # only Chromium is used (storybook tests); the key is shared with the e2e workflows
       - name: Cache Playwright
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
-          path: |
-            ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
-      
-      - run: npx playwright install --with-deps
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-      
-      - run: npx playwright install-deps
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ env.PLAYWRIGHT_VERSION }}
 
-      - name: Lint
-        run: npm run lint
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium --with-deps
 
       - name: Format check
         run: npm run format:check
 
+      - name: Lint
+        run: npm run lint
+
       - name: Test
         run: npm run test:coverage
+
+      - name: Test (slow)
+        run: npm run test:slow
 
       - name: Build
         run: npm run build
@@ -72,12 +76,10 @@ jobs:
       matrix:
         include:
           # decimal comma and daylight saving time
-          - node-version: 'v26.7.0'
-            lang: de_DE.UTF-8
+          - lang: de_DE.UTF-8
             tz: America/New_York
           # lakh/crore digit grouping and a half-hour UTC offset
-          - node-version: 'v26.7.0'
-            lang: en_IN.UTF-8
+          - lang: en_IN.UTF-8
             tz: Asia/Kolkata
 
     env:
@@ -89,10 +91,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup (Node.js ${{ matrix.node-version }})
+      - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: Install
         run: npm clean-install --no-audit --no-fund

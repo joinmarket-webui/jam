@@ -64,6 +64,18 @@ describe('ImportDetailsForm', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('warns and does not submit when the mnemonic has valid words but an invalid checksum', async () => {
+    const onSubmit = vi.fn()
+    render(<ImportDetailsForm onSubmit={onSubmit} sessionInfo={mockedSessionInfo} />)
+    typeMnemonic(Array.from({ length: 12 }, () => 'abandon').join(' '))
+    expect(screen.queryByText('import_wallet.import_details.text_mnemonic_valid')).not.toBeInTheDocument()
+    fireEvent.submit(document.querySelector('form')!)
+    await waitFor(() =>
+      expect(screen.getByText('import_wallet.import_details.alert_mnemonic_not_recognized_title')).toBeInTheDocument(),
+    )
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it('warns and does not submit when the blockheight is larger than current blockheight', async () => {
     await withRuntimeLocale('en-US', async () => {
       const onSubmit = vi.fn()
@@ -117,5 +129,29 @@ describe('ImportDetailsForm', () => {
     const submit = document.querySelector('button[type="submit"]')
     expect(submit).toBeDisabled()
     await flushActUpdates()
+  })
+
+  it('normalizes numbered seed phrases without spaces after the dot', async () => {
+    const numberedMnemonic = VALID_MNEMONIC.split(' ')
+      .map((word, index) => `${index + 1}.${word}`)
+      .join(' ')
+    const onSubmit = vi.fn()
+    render(
+      <ImportDetailsForm
+        onSubmit={onSubmit}
+        sessionInfo={mockedSessionInfo}
+        initialValues={{ mnemonicPhrase: numberedMnemonic, blockheight: 700_000, gaplimit: 6 }}
+      />,
+    )
+    const submit = document.querySelector('button[type="submit"]')!
+    fireEvent.click(submit)
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mnemonicPhrase: VALID_MNEMONIC,
+        }),
+        expect.anything(),
+      ),
+    )
   })
 })

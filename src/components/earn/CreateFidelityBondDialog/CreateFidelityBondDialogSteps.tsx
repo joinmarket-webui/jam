@@ -133,7 +133,7 @@ export function CreateFidelityBondDialogSteps({ wizard }: CreateFidelityBondDial
           <FidelityBondJarSelector
             selectedJarIndex={selectedJarIndex}
             onSelect={setSelectedJarIndex}
-            isJarDisabled={(jar) => !jarsWithUtxos.some((eligible) => eligible.jarIndex === jar.jarIndex)}
+            isJarDisabled={(jar) => jarsWithUtxos.every((eligible) => eligible.jarIndex !== jar.jarIndex)}
           />
           {jarsWithUtxos.length === 0 && (
             <Alert variant="warning">
@@ -366,7 +366,7 @@ export function CreateFidelityBondDialogSteps({ wizard }: CreateFidelityBondDial
                 value={address}
                 copiedMessage={t('global.text_address_copied')}
               >
-                <Address value={address} className="animate-in blur-in-10 duration-800" copyable={false} />
+                <Address value={address} className="motion-safe:animate-in blur-in-10 duration-800" copyable={false} />
               </CopyableField>
             )}
 

@@ -36,7 +36,7 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   walletInfo: {
     addressSummary: {},
-    fidelityBondSummary: { fbOutputs: [] as FidelityBondUtxo[] },
+    fidelityBondSummary: { fbOutputs: [] as FidelityBondUtxo[], numberOfUnfrozenFbOutputs: 0 },
     hasEligibleFidelityBondUtxo: true,
     isFetching: false,
     isLoading: false,
@@ -77,7 +77,10 @@ vi.mock('@tanstack/react-query', () => ({
           return undefined
         }
       },
-      reset: vi.fn(),
+      reset: () => {
+        state.isPending = false
+        state.isSuccess = false
+      },
     }
   }),
   useQuery: vi.fn(() => {
@@ -333,7 +336,7 @@ describe('EarnPage', () => {
     mocks.walletInfo.addressSummary = {
       [eligibleUtxo.address]: { status: 'cj-out' },
     }
-    mocks.walletInfo.fidelityBondSummary = { fbOutputs: [] }
+    mocks.walletInfo.fidelityBondSummary = { fbOutputs: [], numberOfUnfrozenFbOutputs: 0 }
     mocks.walletInfo.hasEligibleFidelityBondUtxo = true
     mocks.walletInfo.isFetching = false
     mocks.walletInfo.isLoading = false
@@ -468,7 +471,7 @@ describe('EarnPage', () => {
 
   it('display debug output in developer mode', () => {
     mocks.developerMode = true
-    mocks.walletInfo.fidelityBondSummary = { fbOutputs: [expiredBond] }
+    mocks.walletInfo.fidelityBondSummary = { fbOutputs: [expiredBond], numberOfUnfrozenFbOutputs: 1 }
 
     render(<EarnPage walletFileName="wallet.jmdat" />)
 
@@ -534,7 +537,7 @@ describe('EarnPage', () => {
 
   it('enables fidelity bond actions on existing fidelity bond', async () => {
     const user = userEvent.setup()
-    mocks.walletInfo.fidelityBondSummary = { fbOutputs: [expiredBond] }
+    mocks.walletInfo.fidelityBondSummary = { fbOutputs: [expiredBond], numberOfUnfrozenFbOutputs: 1 }
 
     render(<EarnPage walletFileName="wallet.jmdat" />)
 
@@ -560,7 +563,7 @@ describe('EarnPage', () => {
 
   it('disables fidelity bond actions on existing fidelity bond when rescanning is active', async () => {
     const user = userEvent.setup()
-    mocks.walletInfo.fidelityBondSummary = { fbOutputs: [expiredBond] }
+    mocks.walletInfo.fidelityBondSummary = { fbOutputs: [expiredBond], numberOfUnfrozenFbOutputs: 1 }
     setSession({
       rescanning: true,
     })
@@ -644,6 +647,7 @@ describe('EarnPage', () => {
 
   it('warns when there are unfrozen fidelity bonds', () => {
     mocks.walletInfo.fidelityBondSummary = {
+      numberOfUnfrozenFbOutputs: 1,
       fbOutputs: [
         {
           ...expiredBond,
@@ -694,5 +698,23 @@ describe('EarnPage', () => {
     mocks.startMutationState.isSuccess = true
     render(<EarnPage walletFileName="wallet.jmdat" />)
     expect(mocks.toastSuccess).toHaveBeenCalledWith('earn.alert_running', expect.anything())
+  })
+
+  it.each([
+    { name: 'start', makerRunning: true, state: mocks.startMutationState, message: 'earn.alert_running' },
+    { name: 'stop', makerRunning: false, state: mocks.stopMutationState, message: 'earn.alert_stopped' },
+  ])('announces a successful $name only once when the session changes', ({ makerRunning, state, message }) => {
+    const announcements = () => mocks.toastSuccess.mock.calls.filter(([it]) => it === message)
+    state.isSuccess = true
+    setSession({ maker_running: makerRunning, block_height: 100 })
+
+    const { rerender } = render(<EarnPage walletFileName="wallet.jmdat" />)
+    expect(announcements()).toHaveLength(1)
+
+    for (const blockHeight of [101, 102]) {
+      setSession({ maker_running: makerRunning, block_height: blockHeight })
+      rerender(<EarnPage walletFileName="wallet.jmdat" />)
+    }
+    expect(announcements()).toHaveLength(1)
   })
 })

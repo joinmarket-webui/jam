@@ -29,7 +29,7 @@ const toAccountSummary = (walletInfo: WalletInfoApiObject): AccountSummary => {
     const branches = (__raw.branches || [])
       .filter((it) => it.branch !== undefined)
       .map((it) => {
-        const [type, derivation] = it.branch.split('\t')
+        const [type, derivation] = it.branch.split('\t', 2)
         return {
           type,
           derivation,
@@ -38,7 +38,7 @@ const toAccountSummary = (walletInfo: WalletInfoApiObject): AccountSummary => {
       })
 
     const meta: AccountMeta = {
-      jarIndex: Number.parseInt(String(__raw.account), 10),
+      jarIndex: Number.parseInt(__raw.account, 10),
       branches,
       __raw,
     }
@@ -91,12 +91,14 @@ const toFidelityBondSummary = (utxos: Utxo[]): FidelityBondSummary => {
 
       if (aLocked && bLocked) {
         return b.value - a.value
-      } else {
-        return aLocked ? -1 : 1
       }
+      return aLocked ? -1 : 1
     })
+  const numberOfUnfrozenFbOutputs = fbOutputs.filter((it) => it.frozen !== true).length
+
   return {
     fbOutputs,
+    numberOfUnfrozenFbOutputs,
   }
 }
 
@@ -150,13 +152,13 @@ export const JamWalletInfoContextProvider = ({
 
   const utxosByJarIndex = utxos.reduce((acc, utxo) => {
     const key: JarIndex = utxo.mixdepth
-    acc[key] = acc[key] || []
+    acc[key] ||= []
     acc[key].push(utxo)
     return acc
   }, {} as UtxosByJarIndex)
 
   const jars: Jar[] = []
-  Object.entries(utxosByJarIndex).forEach(([jarIndexString, utxos]) => {
+  for (const [jarIndexString, utxos] of Object.entries(utxosByJarIndex)) {
     const jarIndex = Number.parseInt(jarIndexString, 10)
     const balanceSummary = toBalanceSummary(utxos)
 
@@ -176,9 +178,9 @@ export const JamWalletInfoContextProvider = ({
         utxos,
       })
     }
-  })
+  }
 
-  Object.values(jarTemplatesByJarIndex).forEach((jarTemplate) => {
+  for (const jarTemplate of Object.values(jarTemplatesByJarIndex)) {
     const jarPresent = jars.some((it) => it.jarIndex === jarTemplate.jarIndex)
     if (!jarPresent) {
       jars.push({
@@ -187,17 +189,22 @@ export const JamWalletInfoContextProvider = ({
         utxos: EMPTY_UTXOS,
       })
     }
-  })
+  }
 
   jars.sort((a, b) => a.jarIndex - b.jarIndex)
 
   const fidelityBondSummary = toFidelityBondSummary(utxos)
-  const accountSummary =
-    displayWalletQuery.walletInfo === undefined
-      ? EMPTY_ACCOUNT_SUMMARY
-      : toAccountSummary(displayWalletQuery.walletInfo)
-  const addressSummary =
-    displayWalletQuery.walletInfo === undefined ? EMPTY_ADDRESS_SUMMARY : toAddressSummary(accountSummary)
+  const accountSummary = useMemo(
+    () =>
+      displayWalletQuery.walletInfo === undefined
+        ? EMPTY_ACCOUNT_SUMMARY
+        : toAccountSummary(displayWalletQuery.walletInfo),
+    [displayWalletQuery.walletInfo],
+  )
+  const addressSummary = useMemo(
+    () => (accountSummary === EMPTY_ACCOUNT_SUMMARY ? EMPTY_ADDRESS_SUMMARY : toAddressSummary(accountSummary)),
+    [accountSummary],
+  )
   const hasEligibleFidelityBondUtxo = utxos.some((utxo) =>
     fb.utxo.isEligibleForCreation(utxo, addressSummary[utxo.address]?.status),
   )
@@ -275,6 +282,7 @@ export const JamWalletInfoContextProvider = ({
 // Delaying the poll requests gives the wallet some time to synchronize
 // the utxo set and reduces amount of http requests
 const WAIT_FOR_UTXOS_TO_BE_SPENT_DEFAULT_DELAY: Milliseconds = 1_000
+const EMPTY_WAIT_UTXO_IDS: UtxoId[] = []
 
 const useWaitForUtxosToBeSpent = ({
   refetch,
@@ -289,29 +297,37 @@ const useWaitForUtxosToBeSpent = ({
   delay?: number
   resetOnErrors?: boolean
 }): [UtxoId[], Dispatch<SetStateAction<UtxoId[]>>] => {
-  const [waitForUtxosToBeSpent, setWaitForUtxosToBeSpent] = useState<UtxoId[]>([])
+  const [rawWaitForUtxosToBeSpent, setRawWaitForUtxosToBeSpent] = useState<UtxoId[]>([])
+
+  const utxosStillPresent = useMemo(() => {
+    if (rawWaitForUtxosToBeSpent.length === 0) {
+      return rawWaitForUtxosToBeSpent
+    }
+
+    const outputs = new Set(utxos.map((it) => it.utxo))
+    const filtered = rawWaitForUtxosToBeSpent.filter((it) => outputs.has(it))
+    return filtered.length === rawWaitForUtxosToBeSpent.length ? rawWaitForUtxosToBeSpent : filtered
+  }, [rawWaitForUtxosToBeSpent, utxos])
+
   const { error: waitForUtxosToBeSpentQueryError } = useQuery({
-    queryKey: ['wait-for-utxos-to-be-spent', refetch, walletFileName, delay, ...waitForUtxosToBeSpent],
+    queryKey: ['wait-for-utxos-to-be-spent', refetch, walletFileName, delay, resetOnErrors, ...utxosStillPresent],
     queryFn: async ({ signal }) => {
-      return await refetch({ delayBefore: delay, signal })
+      try {
+        return await refetch({ delayBefore: delay, signal })
+      } catch (error) {
+        if (resetOnErrors === true) {
+          setRawWaitForUtxosToBeSpent(EMPTY_WAIT_UTXO_IDS)
+        }
+        throw error
+      }
     },
-    enabled: waitForUtxosToBeSpent.length > 0,
+    enabled: utxosStillPresent.length > 0,
     refetchInterval: 21, // refetch as soon as possible
     refetchIntervalInBackground: true,
   })
 
-  if (waitForUtxosToBeSpentQueryError !== null) {
-    if (waitForUtxosToBeSpent.length > 0 && resetOnErrors === true) {
-      // Stop waiting for wallet synchronization on errors
-      setWaitForUtxosToBeSpent([])
-    }
-  } else if (waitForUtxosToBeSpent.length > 0) {
-    const outputs = new Set(utxos.map((it) => it.utxo))
-    const utxosStillPresent = waitForUtxosToBeSpent.filter((it) => outputs.has(it))
-    if (utxosStillPresent.length !== waitForUtxosToBeSpent.length) {
-      setWaitForUtxosToBeSpent([...utxosStillPresent])
-    }
-  }
+  const waitForUtxosToBeSpent =
+    waitForUtxosToBeSpentQueryError !== null && resetOnErrors === true ? EMPTY_WAIT_UTXO_IDS : utxosStillPresent
 
-  return [waitForUtxosToBeSpent, setWaitForUtxosToBeSpent]
+  return [waitForUtxosToBeSpent, setRawWaitForUtxosToBeSpent]
 }

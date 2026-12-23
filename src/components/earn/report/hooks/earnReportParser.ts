@@ -15,7 +15,7 @@ export interface EarnReportEntry {
 }
 
 // Yieldgen CSV timestamp format: yyyy/MM/dd HH:mm:ss
-const parseYieldgenTimestamp = (val: string) => parseTimestamp(val) ?? new Date(Number.NaN)
+const parseYieldgenTimestamp = (val: string) => parseTimestamp(val) ?? new Date(NaN)
 
 const yieldgenReportLineToEntry = (line: string): EarnReportEntry | null => {
   const cleanLine = line.replace(/\r?\n$/, '')
@@ -53,7 +53,12 @@ const isValidDate = (date: Date) => !Number.isNaN(date.getTime())
 const formatCsvField = (value: string | number | null | undefined): string => {
   if (value === null || value === undefined) return ''
   const stringValue = String(value)
-  if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+  if (
+    stringValue.includes(',') ||
+    stringValue.includes('"') ||
+    stringValue.includes('\n') ||
+    stringValue.includes('\r')
+  ) {
     return `"${stringValue.replaceAll('"', '""')}"`
   }
   return stringValue

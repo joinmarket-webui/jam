@@ -88,7 +88,7 @@ describe('yieldgenReportToEarnReportEntries', () => {
 
     const secondEntry = entries[1]
     expect(secondEntry.timestamp.toUTCString()).toBe('Invalid Date')
-    expect(secondEntry.cjTotalAmount).toBe(Number.NaN)
+    expect(secondEntry.cjTotalAmount).toBe(NaN)
     expect(secondEntry.notes).toBe('unexpected')
   })
 })
@@ -165,5 +165,22 @@ describe('earnReportToCsv', () => {
     const lines = csv.trim().split('\n')
     expect(lines[0]).toBe('timestamp,cj_amount,input_count,input_amount,fee,earned,confirm_minutes,notes')
     expect(csv).toContain('"round 1, ""special"" note\nnewline"')
+  })
+
+  it('quotes notes containing carriage returns', () => {
+    const csv = earnReportToCsv([
+      {
+        timestamp: new Date('2026-06-13T12:00:00.000Z'),
+        cjTotalAmount: 100_000,
+        inputCount: 2,
+        inputAmount: 150_000,
+        fee: 250,
+        earnedAmount: 500,
+        confirmationDuration: 1.5,
+        notes: 'part1\rpart2',
+      },
+    ])
+
+    expect(csv).toContain('"part1\rpart2"')
   })
 })

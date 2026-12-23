@@ -16,14 +16,15 @@ cleanup() {
   # script cleanup here
 }
 
-if ! command -v git &> /dev/null; then
-    die "This script needs 'git' to run. Consider installing it."
-fi
+die() {
+  local code=${2-1} # default exit status 1
+  echo >&2 -e "${1-}"
+  exit "$code"
+}
+
 if ! command -v docker &> /dev/null; then
     die "This script needs 'docker' to run. Consider installing it."
 fi
-
-SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd -P)
 
 TARGETDIR="${1:-"${PWD}/generate-onion-address/out"}"
 # TODO: fork of "https://github.com/Kexkey/vanitytorgen" - should be forked by jam org?

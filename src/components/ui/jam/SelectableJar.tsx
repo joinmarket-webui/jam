@@ -48,6 +48,7 @@ export const SelectableJar = ({
         <input
           ref={radioRef}
           type="radio"
+          aria-label={name}
           checked={isSelected}
           onClick={onClick}
           onChange={(event) => !disabled && onSelect(event)}

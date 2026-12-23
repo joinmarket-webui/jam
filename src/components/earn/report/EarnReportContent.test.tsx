@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import user from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { withTimeZone } from '@/test/withTimeZone'
 import { EarnReportContent } from './EarnReportContent'
 import type { EarnReportEntry } from './hooks/useQueryYieldgenReport'
 
@@ -7,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   createObjectURL: vi.fn<(blob: Blob) => string>(() => 'blob:earn-report'),
   developerMode: false,
   entries: [] as EarnReportEntry[],
+  error: vi.fn<() => Error | null>(() => null),
   isLoading: false,
   isRefetching: false,
   refetch: vi.fn<() => Promise<void>>(),
@@ -26,6 +29,7 @@ vi.mock('@/components/dev/DevBadge', () => ({
 vi.mock('@/components/earn/report/hooks/useQueryYieldgenReport', () => ({
   useQueryYieldgenReport: ({ enabled }: { enabled: boolean }) => ({
     data: enabled ? mocks.entries : undefined,
+    error: mocks.error(),
     isLoading: mocks.isLoading,
     isRefetching: mocks.isRefetching,
     refetch: mocks.refetch,
@@ -89,8 +93,18 @@ const entry = (overrides: Partial<EarnReportEntry>): EarnReportEntry => ({
   ...overrides,
 })
 
+// the notes column is the last one and differs for every test entry, so it shows the order of the rows
+const notesInRowOrder = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell').at(-1)?.textContent)
+
+const header = (name: RegExp) => screen.getByRole('columnheader', { name })
+
 describe('EarnReportContent', () => {
   beforeEach(() => {
+    mocks.error.mockReturnValue(null)
     vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-06-14T12:00:00.000Z').getTime())
     mocks.developerMode = false
     mocks.entries = [
@@ -104,18 +118,38 @@ describe('EarnReportContent', () => {
     mocks.refetch.mockResolvedValue(undefined)
     mocks.createObjectURL.mockClear()
     mocks.revokeObjectURL.mockClear()
-    Object.defineProperty(URL, 'createObjectURL', {
-      configurable: true,
-      value: mocks.createObjectURL,
-    })
-    Object.defineProperty(URL, 'revokeObjectURL', {
-      configurable: true,
-      value: mocks.revokeObjectURL,
+    // jsdom does not implement navigation, which clicking the download anchor would trigger
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    Object.defineProperties(URL, {
+      createObjectURL: {
+        configurable: true,
+        value: mocks.createObjectURL,
+      },
+      revokeObjectURL: {
+        configurable: true,
+        value: mocks.revokeObjectURL,
+      },
     })
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('does not call a failed report empty', () => {
+    mocks.entries = []
+    mocks.error.mockReturnValue(new Error('Unavailable'))
+    render(<EarnReportContent enabled />)
+    expect(screen.getByRole('alert')).toHaveTextContent('earn.report.error_loading')
+    expect(screen.queryByText('earn.alert_empty_report')).not.toBeInTheDocument()
+  })
+
+  it('shows a refresh error without discarding loaded entries', () => {
+    mocks.entries = [entry({ earnedAmount: 123 })]
+    mocks.error.mockReturnValue(new Error('Unavailable'))
+    render(<EarnReportContent enabled />)
+    expect(screen.getByRole('alert')).toHaveTextContent('earn.report.error_loading')
+    expect(screen.getByText('chart:1')).toBeInTheDocument()
   })
 
   it('renders loading and report states', () => {
@@ -160,7 +194,6 @@ describe('EarnReportContent', () => {
     const anchorClick = vi.fn()
     const createElement = vi.spyOn(document, 'createElement')
     createElement.mockImplementation((tagName: string) => {
-      // eslint-disable-next-line unicorn/prefer-https -- XHTML namespace URI is an identifier that must be http
       const element = document.createElementNS('http://www.w3.org/1999/xhtml', tagName)
       if (tagName === 'a') {
         Object.defineProperty(element, 'click', {
@@ -267,6 +300,38 @@ describe('EarnReportContent', () => {
     expect(lines[2]).toMatch(/^,.*invalid maker note$/u)
   })
 
+  it('sorts by a column header with the keyboard and announces the sort direction', async () => {
+    render(<EarnReportContent enabled />)
+
+    expect(notesInRowOrder()).toEqual(['first maker note', 'second maker note', 'old maker note'])
+    expect(header(/heading_timestamp/u)).toHaveAttribute('aria-sort', 'descending')
+    expect(header(/heading_earned/u)).not.toHaveAttribute('aria-sort')
+
+    const earnedButton = within(header(/heading_earned/u)).getByRole('button', { name: /heading_earned/u })
+    earnedButton.focus()
+    expect(earnedButton).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+
+    expect(notesInRowOrder()).toEqual(['old maker note', 'second maker note', 'first maker note'])
+    expect(header(/heading_earned/u)).toHaveAttribute('aria-sort', 'descending')
+    expect(header(/heading_timestamp/u)).not.toHaveAttribute('aria-sort')
+
+    await user.keyboard(' ')
+
+    expect(notesInRowOrder()).toEqual(['first maker note', 'second maker note', 'old maker note'])
+    expect(header(/heading_earned/u)).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  it('does not offer sorting on a column that cannot be sorted', () => {
+    render(<EarnReportContent enabled />)
+
+    const notesHeader = screen.getByRole('columnheader', { name: /heading_notes/u })
+
+    expect(within(notesHeader).queryByRole('button')).not.toBeInTheDocument()
+    expect(notesHeader).not.toHaveAttribute('aria-sort')
+  })
+
   it('adds demo rows in developer mode', () => {
     mocks.developerMode = true
 
@@ -318,5 +383,67 @@ describe('EarnReportContent', () => {
     } finally {
       random.mockRestore()
     }
+  })
+
+  it('aligns 30-day and 90-day earnings cutoff to start of day', () => {
+    withTimeZone('UTC', () => {
+      // Current time at 18:00:00 on April 10, 2026
+      const mockNow = new Date('2026-04-10T18:00:00.000Z').getTime()
+      vi.spyOn(Date, 'now').mockReturnValue(mockNow)
+
+      // 29 days ago in calendar math from April 10 is March 12
+      // Entry on March 12 at 06:00:00 UTC (earlier than 18:00:00)
+      const entry30DaysAgoMorning = entry({
+        earnedAmount: 250,
+        timestamp: new Date('2026-03-12T06:00:00.000Z'),
+      })
+
+      // 89 days ago in calendar math from April 10 is January 11
+      // Entry on January 11 at 04:00:00 UTC
+      const entry90DaysAgoMorning = entry({
+        earnedAmount: 500,
+        timestamp: new Date('2026-01-11T04:00:00.000Z'),
+      })
+
+      // day before each cutoff, inside the old `now - 30 * 24h` window but outside the new one
+      const entryBefore30DayCutoff = entry({ earnedAmount: 120, timestamp: new Date('2026-03-11T20:00:00.000Z') })
+      const entryBefore90DayCutoff = entry({ earnedAmount: 1200, timestamp: new Date('2026-01-10T20:00:00.000Z') })
+
+      mocks.entries = [entry30DaysAgoMorning, entry90DaysAgoMorning, entryBefore30DayCutoff, entryBefore90DayCutoff]
+
+      render(<EarnReportContent enabled />)
+
+      expect(screen.getAllByText('balance:2070')).toHaveLength(1) // total
+      expect(screen.getAllByText('balance:870')).toHaveLength(1) // 90 days
+      expect(screen.getAllByText('balance:250')).toHaveLength(2) // 30 days + table row
+    })
+  })
+
+  it('handles DST transitions without skipping calendar days', () => {
+    withTimeZone('America/New_York', () => {
+      // March 9, 2026 at 00:30 (shortly after US DST spring forward on March 8)
+      const mockNow = new Date('2026-03-09T00:30:00-04:00').getTime()
+      vi.spyOn(Date, 'now').mockReturnValue(mockNow)
+
+      // 29 calendar days ago from March 9 is February 8
+      // Entry on February 8 at 10:00 AM local time (-05:00 EST)
+      const entryOnCutoffDay = entry({
+        earnedAmount: 350,
+        timestamp: new Date('2026-02-08T10:00:00-05:00'),
+      })
+
+      // February 7 is the day before the cutoff
+      const entryBeforeCutoffDay = entry({
+        earnedAmount: 120,
+        timestamp: new Date('2026-02-07T10:00:00-05:00'),
+      })
+
+      mocks.entries = [entryOnCutoffDay, entryBeforeCutoffDay]
+
+      render(<EarnReportContent enabled />)
+
+      expect(screen.getAllByText('balance:470')).toHaveLength(2) // total + 90 days
+      expect(screen.getAllByText('balance:350')).toHaveLength(2) // 30 days + table row
+    })
   })
 })

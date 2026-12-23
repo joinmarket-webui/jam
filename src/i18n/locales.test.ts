@@ -38,7 +38,7 @@ const enBaseKeys = new Set(Object.keys(en).map((key) => withoutPluralSuffix(key)
 const enVariables = Object.entries(en).reduce<Record<string, Set<string>>>((acc, [key, value]) => {
   const baseKey = withoutPluralSuffix(key)
   acc[baseKey] ??= new Set(['count'])
-  variablesOf(value).forEach((it) => acc[baseKey].add(it))
+  for (const it of variablesOf(value)) acc[baseKey].add(it)
   return acc
 }, {})
 
@@ -54,9 +54,7 @@ const enPluralBaseKeys = Object.keys(en)
   .map((key) => withoutPluralSuffix(key))
   .filter((baseKey, index, all) => all.indexOf(baseKey) !== index)
 
-const translated = languages
-  .filter((it) => it.key !== 'en')
-  .map((it) => [it.key, flatten(it.translation as TranslationTree)] as const)
+const translated = languages.filter((it) => it.key !== 'en').map((it) => [it.key, flatten(it.translation)] as const)
 
 describe('translations', () => {
   it.each([['en', en] as const, ...translated])('%s: nested $t() references resolve', (_, translation) => {
