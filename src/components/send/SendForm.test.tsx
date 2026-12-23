@@ -739,4 +739,147 @@ describe('SendForm', () => {
     const valuesJson = screen.getByText('values:').nextElementSibling?.textContent ?? '{}'
     expect((JSON.parse(valuesJson) as { numCollaborators?: number }).numCollaborators).toBe(12)
   })
+
+  const emptyJar0 = () => [
+    {
+      ...mockJars[0],
+      utxos: [],
+      balanceSummary: {
+        calculatedTotalBalanceInSats: 0,
+        calculatedAvailableBalanceInSats: 0,
+        calculatedConfirmedAvailableBalanceInSats: 0,
+        calculatedAvailableFrozenBalanceInSats: 0,
+        calculatedFrozenOrLockedBalanceInSats: 0,
+      },
+    },
+    ...mockJars.slice(1),
+  ]
+
+  it('does not validate source.fromJar on wallet balance changes when no jar is selected', async () => {
+    const { rerender } = renderForm({ debug: true })
+
+    rerender(
+      <SendForm
+        onSubmit={vi.fn()}
+        walletFileName="test.jmdat"
+        jars={emptyJar0()}
+        walletBalanceSummary={{
+          ...mockBalanceSummary,
+          calculatedAvailableBalanceInSats: 0,
+          calculatedTotalBalanceInSats: 0,
+        }}
+        addressSummary={mockAddressSummary}
+        feeConfigValues={mockFeeConfigValues}
+        disabled={false}
+        debug={true}
+      />,
+    )
+
+    await flushActUpdates()
+
+    expect(screen.queryByText(/send\.feedback_invalid_source_jar/i)).not.toBeInTheDocument()
+  })
+
+  it('re-validates source.fromJar on wallet balance changes while enabled', async () => {
+    const user = userEvent.setup()
+    const { rerender } = renderForm({ debug: true })
+
+    await user.click(screen.getByRole('button', { name: 'Jar 0' }))
+
+    rerender(
+      <SendForm
+        onSubmit={vi.fn()}
+        walletFileName="test.jmdat"
+        jars={emptyJar0()}
+        walletBalanceSummary={{
+          ...mockBalanceSummary,
+          calculatedAvailableBalanceInSats: 0,
+          calculatedTotalBalanceInSats: 0,
+        }}
+        addressSummary={mockAddressSummary}
+        feeConfigValues={mockFeeConfigValues}
+        disabled={false}
+        debug={true}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('send.feedback_invalid_source_jar_no_available_utxos')).toBeInTheDocument()
+    })
+  })
+
+  it('does not validate source.fromJar on wallet balance changes while disabled', async () => {
+    const user = userEvent.setup()
+    const { rerender } = renderForm({ debug: true })
+
+    await user.click(screen.getByRole('button', { name: 'Jar 0' }))
+
+    rerender(
+      <SendForm
+        onSubmit={vi.fn()}
+        walletFileName="test.jmdat"
+        jars={emptyJar0()}
+        walletBalanceSummary={{
+          ...mockBalanceSummary,
+          calculatedAvailableBalanceInSats: 0,
+          calculatedTotalBalanceInSats: 0,
+        }}
+        addressSummary={mockAddressSummary}
+        feeConfigValues={mockFeeConfigValues}
+        disabled={true}
+        debug={true}
+      />,
+    )
+
+    await flushActUpdates()
+
+    expect(screen.queryByText(/send\.feedback_invalid_source_jar/i)).not.toBeInTheDocument()
+  })
+
+  it('re-validates source.fromJar once the form is re-enabled after wallet balance changes', async () => {
+    const user = userEvent.setup()
+    const { rerender } = renderForm({ debug: true })
+
+    await user.click(screen.getByRole('button', { name: 'Jar 0' }))
+
+    const updatedJars = emptyJar0()
+    const updatedBalanceSummary = {
+      ...mockBalanceSummary,
+      calculatedAvailableBalanceInSats: 0,
+      calculatedTotalBalanceInSats: 0,
+    }
+
+    rerender(
+      <SendForm
+        onSubmit={vi.fn()}
+        walletFileName="test.jmdat"
+        jars={updatedJars}
+        walletBalanceSummary={updatedBalanceSummary}
+        addressSummary={mockAddressSummary}
+        feeConfigValues={mockFeeConfigValues}
+        disabled={true}
+        debug={true}
+      />,
+    )
+
+    await flushActUpdates()
+    expect(screen.queryByText(/send\.feedback_invalid_source_jar/i)).not.toBeInTheDocument()
+
+    rerender(
+      <SendForm
+        onSubmit={vi.fn()}
+        walletFileName="test.jmdat"
+        jars={updatedJars}
+        walletBalanceSummary={updatedBalanceSummary}
+        addressSummary={mockAddressSummary}
+        feeConfigValues={mockFeeConfigValues}
+        disabled={false}
+        debug={true}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('send.feedback_invalid_source_jar_no_available_utxos')).toBeInTheDocument()
+    })
+  })
 })
