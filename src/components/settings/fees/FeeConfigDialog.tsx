@@ -188,8 +188,17 @@ export const FeeConfigDialog = ({
     await miningFeesForm.trigger()
   }
 
+  // the forms outlive the dialog content: discard unsaved edits when the dialog is dismissed
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      collaboratorFeesForm.reset()
+      miningFeesForm.reset()
+    }
+    onOpenChange(nextOpen)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} {...dialogProps}>
+    <Dialog open={open} onOpenChange={handleOpenChange} {...dialogProps}>
       <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('settings.fees.title')}</DialogTitle>
@@ -286,7 +295,7 @@ export const FeeConfigDialog = ({
         >
           <Button
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => handleOpenChange(false)}
             disabled={isSubmitting || feeConfigValidation.isLoading}
           >
             {t('global.cancel')}
