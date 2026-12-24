@@ -3,16 +3,15 @@ import { isWalletFileName } from '@/lib/utils'
 import type { MakerInfo, WalletSessionInfo } from './JamSessionInfoContext'
 
 /**
- * Map the maker related fields of a session response to the maker info of the session context.
+ * Map the maker related fields of a session response, or none while it is not loaded yet, to the maker info of the
+ * session context.
  */
-export const toMakerInfo = ({
-  maker_running,
-  nickname,
-  offer_list,
-}: Pick<SessionResponse, 'maker_running' | 'nickname' | 'offer_list'>): MakerInfo => ({
-  running: maker_running === true,
-  nickname: nickname ?? undefined,
-  offers: offer_list ?? [],
+export const toMakerInfo = (
+  session: Pick<SessionResponse, 'maker_running' | 'nickname' | 'offer_list'> | undefined,
+): MakerInfo => ({
+  running: session?.maker_running === true,
+  nickname: session?.nickname ?? undefined,
+  offers: session?.offer_list ?? [],
 })
 
 /**

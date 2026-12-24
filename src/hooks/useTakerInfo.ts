@@ -115,8 +115,7 @@ export const useTakerInfo = ({
     }
   }, [paymentAttempt, liveTakerStatus, takerIsRunning])
 
-  const schedulerRunning = takerIsRunning && !!jmSession?.schedule
-  const schedulerInfo = useMemo<SchedulerInfo>(() => ({ running: schedulerRunning }), [schedulerRunning])
+  const schedulerInfo: SchedulerInfo = { running: takerIsRunning && !!jmSession?.schedule }
 
   return { takerInfo, schedulerInfo }
 }

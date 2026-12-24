@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react'
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { sessionOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import * as JAM from '@/constants/jam'
@@ -55,25 +55,8 @@ export const JamSessionInfoContextProvider = ({
   const setCurrentPaymentAttempt = usePaymentAttemptStore((store) => store.update)
   const clearCurrentPaymentAttempt = usePaymentAttemptStore((store) => store.clear)
 
-  // memoized on the single fields, so that a poll that changes other fields of the session creates no new objects
-  const makerRunning = jmSession?.maker_running
-  const makerNickname = jmSession?.nickname
-  const makerOfferList = jmSession?.offer_list
-  const makerInfo = useMemo(
-    () => toMakerInfo({ maker_running: makerRunning ?? false, nickname: makerNickname, offer_list: makerOfferList }),
-    [makerRunning, makerNickname, makerOfferList],
-  )
-
-  const sessionLoaded = jmSession !== undefined
-  const sessionActive = jmSession?.session
-  const sessionWalletName = jmSession?.wallet_name
-  const walletSessionInfo = useMemo(
-    () =>
-      toWalletSessionInfo(
-        sessionLoaded ? { session: sessionActive ?? false, wallet_name: sessionWalletName } : undefined,
-      ),
-    [sessionLoaded, sessionActive, sessionWalletName],
-  )
+  const makerInfo = toMakerInfo(jmSession)
+  const walletSessionInfo = toWalletSessionInfo(jmSession)
 
   const rescanInfo = useRescanInfo({
     walletFileName: activeWalletFileName,

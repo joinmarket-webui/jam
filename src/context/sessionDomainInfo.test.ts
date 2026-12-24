@@ -26,6 +26,10 @@ describe('toMakerInfo', () => {
       offers: [],
     })
   })
+
+  it('reports no maker before the first session response', () => {
+    expect(toMakerInfo(undefined)).toEqual({ running: false, nickname: undefined, offers: [] })
+  })
 })
 
 describe('toWalletSessionInfo', () => {
