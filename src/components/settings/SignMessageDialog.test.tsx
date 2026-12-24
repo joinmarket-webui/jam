@@ -155,6 +155,30 @@ describe('SignMessageDialog', () => {
     expect(screen.getAllByDisplayValue('mock-signature-base64').length).toBeGreaterThan(0)
   })
 
+  it('signs the message exactly as entered', async () => {
+    h.mutateAsync.mockResolvedValueOnce({ signature: 'mock-signature-base64' })
+
+    render(<SignMessageDialog open={true} onOpenChange={vi.fn()} walletFileName={walletFileName} />)
+
+    fireEvent.change(screen.getByPlaceholderText('settings.sign_message_modal.placeholder_address'), {
+      target: { value: " m/84'/0'/0'/0/0 " },
+    })
+    fireEvent.change(screen.getByPlaceholderText('settings.sign_message_modal.placeholder_message'), {
+      target: { value: '  Hello JoinMarket\n' },
+    })
+    fireEvent.click(screen.getByText('settings.sign_message_modal.button_sign'))
+
+    await waitFor(() => {
+      expect(h.mutateAsync).toHaveBeenCalledWith({
+        path: { walletname: walletFileName },
+        body: {
+          hd_path: "m/84'/0'/0'/0/0",
+          message: '  Hello JoinMarket\n',
+        },
+      })
+    })
+  })
+
   it('resolves address to hd_path if address is found in walletInfo', async () => {
     h.walletInfo = {
       accounts: [
