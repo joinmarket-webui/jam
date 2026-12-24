@@ -9,7 +9,7 @@ import { useSidebar } from '@/components/ui/use-sidebar'
 import { isDevMode } from '@/constants/debugFeatures'
 import { APP_DISPLAY_VERSION } from '@/constants/jam'
 import { routes } from '@/constants/routes'
-import { useJamSessionInfoContext, useRescanStatus } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import { useJamWalletInfoContext } from '@/context/JamWalletInfoContext'
 import { useJmWebsocketContext } from '@/context/JmWebsocketContext'
 import { useCheatsheet } from '@/hooks/useCheatsheet'
@@ -36,8 +36,7 @@ export function LayoutInner({ onLogout, onLockWallet, children }: LayoutInnerPro
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { schedulerInfo, makerInfo, takerInfo, blockHeight } = useJamSessionInfoContext()
-  const rescanStatus = useRescanStatus()
+  const { schedulerInfo, makerInfo, takerInfo, blockHeight, rescanInfo } = useJamSessionInfoContext()
 
   const { backendName, backendVersion } = useQueryJamInfo()
 
@@ -78,7 +77,7 @@ export function LayoutInner({ onLogout, onLockWallet, children }: LayoutInnerPro
         theme={theme}
         isLoading={isLoading}
         isReloading={isFetching}
-        rescanInfo={rescanStatus.rescanInfo}
+        rescanInfo={rescanInfo}
         walletName={walletName}
         totalBalance={walletBalanceSummary.calculatedTotalBalanceInSats}
         toggleTheme={toggleTheme}

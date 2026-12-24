@@ -15,8 +15,12 @@ import {
   toFidelityBondSummary,
   toJars,
 } from '@/lib/walletSummary'
-import type { Milliseconds } from '@/types/global'
-import { JamWalletInfoContext, type AccountSummary, type AddressSummary } from './JamWalletInfoContext'
+import {
+  JamWalletInfoContext,
+  type AccountSummary,
+  type AddressSummary,
+  type WalletRefetchOptions,
+} from './JamWalletInfoContext'
 
 const EMPTY_ADDRESS_SUMMARY = {} as AddressSummary
 const EMPTY_ACCOUNT_SUMMARY = {} as AccountSummary
@@ -64,7 +68,7 @@ export const JamWalletInfoContextProvider = ({
     scope: {
       id: ['wallet-refetch', walletFileName].join('-'),
     },
-    mutationFn: async (options?: { force?: boolean; delayBefore?: Milliseconds; signal?: AbortSignal }) => {
+    mutationFn: async (options?: WalletRefetchOptions) => {
       if (options?.delayBefore !== undefined && options.delayBefore > 0) {
         await delayedPromise(options.delayBefore)
         if (options.signal?.aborted === true) {
@@ -100,7 +104,7 @@ export const JamWalletInfoContextProvider = ({
     waitForUtxosToBeSpent,
     setWaitForUtxosToBeSpent,
 
-    detectedNetwork: detectedNetwork ?? null,
+    detectedNetwork,
 
     isLoading: utxosQueryResult.isLoading || displayWalletQueryResult.isLoading,
     isFetching: refetchIsPending || utxosQueryResult.isFetching || displayWalletQueryResult.isFetching,

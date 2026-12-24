@@ -145,8 +145,6 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
     walletSessionInfo: toWalletSessionInfo(mocks.jmSession),
     makerInfo: toMakerInfo(mocks.jmSession),
     takerInfo: { running: mocks.jmSession?.coinjoin_in_process === true || mocks.takerStatusRunning },
-  }),
-  useRescanStatus: () => ({
     rescanInfo: { rescanning: mocks.jmSession?.rescanning === true },
   }),
 }))

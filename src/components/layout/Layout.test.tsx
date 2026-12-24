@@ -127,8 +127,6 @@ vi.mock('@/context/JamSessionInfoContext', () => ({
     schedulerInfo: { running: false },
     makerInfo: { running: true, offers: [] },
     takerInfo: { running: false },
-  }),
-  useRescanStatus: () => ({
     rescanInfo: undefined,
   }),
 }))
