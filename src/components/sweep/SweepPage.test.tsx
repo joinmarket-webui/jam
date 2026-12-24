@@ -377,7 +377,7 @@ const makeWalletInfo = (overrides: Partial<WalletInfo> = {}): WalletInfo => {
     hasEligibleFidelityBondUtxo: false,
     isFetching: false,
     isLoading: false,
-    jars: [jar, emptyJar(1), emptyJar(2)],
+    jars: [jar, emptyJar(1), emptyJar(2), emptyJar(3), emptyJar(4)],
     maxJarAvailableBalance: 100_000,
     refetch: vi.fn(),
     setWaitForUtxosToBeSpent: vi.fn(),
