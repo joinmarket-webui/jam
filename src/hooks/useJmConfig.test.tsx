@@ -3,7 +3,7 @@ import { CancelledError, QueryClient, QueryClientProvider } from '@tanstack/reac
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ConfigKey } from '@/constants/jm'
-import { useJmConfig } from './useJmConfig'
+import { jmConfigQueryOptions, useJmConfig } from './useJmConfig'
 
 const mocks = vi.hoisted(() => ({
   configget: vi.fn(),
@@ -42,6 +42,12 @@ const strictWrapper = ({ children }: PropsWithChildren) => (
   </StrictMode>
 )
 
+const cachedConfigValue = (key: ConfigKey, walletFileName: `${string}.jmdat` = 'wallet.jmdat') =>
+  queryClient.getQueryData(
+    jmConfigQueryOptions({ client: {} as Parameters<typeof jmConfigQueryOptions>[0]['client'], walletFileName, key })
+      .queryKey,
+  ) ?? null
+
 const renderUseJmConfig = (walletFileName: `${string}.jmdat` = 'wallet.jmdat') =>
   renderHook(() => useJmConfig({ walletFileName }), { wrapper })
 
@@ -65,7 +71,7 @@ describe('useJmConfig', () => {
         body: { section: 'POLICY', field: 'tx_fees' },
       }),
     )
-    expect(result.current.get(txFeesKey)).toEqual({ key: txFeesKey, value: '3' })
+    expect(cachedConfigValue(txFeesKey)).toEqual({ key: txFeesKey, value: '3' })
   })
 
   it('reports an empty config value as null', async () => {
@@ -98,19 +104,18 @@ describe('useJmConfig', () => {
     })
 
     expect(mocks.configget).toHaveBeenCalledTimes(2)
-    expect(result.current.get(txFeesKey)?.value).toBe('5')
+    expect(cachedConfigValue(txFeesKey)?.value).toBe('5')
   })
 
   it('does not share config values between wallets', async () => {
     const { result: first } = renderUseJmConfig('first.jmdat')
-    const { result: second } = renderUseJmConfig('second.jmdat')
 
     await act(async () => {
       await first.current.refetch(txFeesKey)
     })
 
-    expect(first.current.get(txFeesKey)?.value).toBe('3')
-    expect(second.current.get(txFeesKey)).toBeNull()
+    expect(cachedConfigValue(txFeesKey, 'first.jmdat')?.value).toBe('3')
+    expect(cachedConfigValue(txFeesKey, 'second.jmdat')).toBeNull()
   })
 
   it('cancels a running request when the value is refetched, so the newer response wins', async () => {
@@ -138,7 +143,7 @@ describe('useJmConfig', () => {
     })
 
     expect(mocks.configget).toHaveBeenCalledTimes(2)
-    expect(result.current.get(txFeesKey)?.value).toBe('8')
+    expect(cachedConfigValue(txFeesKey)?.value).toBe('8')
   })
 
   it('discards a pending response once the query cache has been cleared (e.g. on logout)', async () => {
@@ -159,7 +164,7 @@ describe('useJmConfig', () => {
       await rejected
     })
 
-    expect(result.current.get(txFeesKey)).toBeNull()
+    expect(cachedConfigValue(txFeesKey)).toBeNull()
   })
 
   it('fetches different values concurrently', async () => {
@@ -177,8 +182,8 @@ describe('useJmConfig', () => {
       await a
     })
 
-    expect(result.current.get(txFeesKey)?.value).toBe('3')
-    expect(result.current.get(minimumMakersKey)?.value).toBe('8')
+    expect(cachedConfigValue(txFeesKey)?.value).toBe('3')
+    expect(cachedConfigValue(minimumMakersKey)?.value).toBe('8')
   })
 
   it('loads minimum makers during StrictMode effect replay', async () => {

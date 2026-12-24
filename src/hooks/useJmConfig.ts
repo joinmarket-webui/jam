@@ -41,12 +41,6 @@ export const useJmConfig = ({ walletFileName }: UseJmConfigProps) => {
   const client = useApiClient()
   const queryClient = useQueryClient()
 
-  const get = useCallback(
-    (key: ConfigKey): ConfigValue | null =>
-      queryClient.getQueryData(jmConfigQueryOptions({ client, walletFileName, key }).queryKey) ?? null,
-    [queryClient, client, walletFileName],
-  )
-
   const refetch = useCallback(
     async (key: ConfigKey): Promise<ConfigValue> => {
       const options = jmConfigQueryOptions({ client, walletFileName, key })
@@ -65,7 +59,6 @@ export const useJmConfig = ({ walletFileName }: UseJmConfigProps) => {
   )
 
   return {
-    get,
     refetch,
     fetchIfMissing,
   }
