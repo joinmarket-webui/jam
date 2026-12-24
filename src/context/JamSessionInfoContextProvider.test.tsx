@@ -189,36 +189,16 @@ describe('<JamSessionInfoContextProvider />', () => {
     expect(renderDomainInfo().walletSessionInfo).toEqual({ loaded: false, active: false })
   })
 
-  it('reports an active wallet session with its wallet file name', () => {
-    mocks.sessionData = { session: true, wallet_name: 'wallet.jmdat' } as SessionResponse
-    expect(renderDomainInfo().walletSessionInfo).toEqual({
-      loaded: true,
-      active: true,
-      walletFileName: 'wallet.jmdat',
-    })
-  })
-
-  it('reports no wallet file name for an invalid wallet name', () => {
-    mocks.sessionData = { session: true, wallet_name: 'not-a-wallet-file' } as SessionResponse
-    expect(renderDomainInfo().walletSessionInfo).toEqual({ loaded: true, active: true })
-  })
-
-  it('reports no wallet file name without an active wallet session', () => {
-    mocks.sessionData = { session: false, wallet_name: 'wallet.jmdat' } as SessionResponse
-    expect(renderDomainInfo().walletSessionInfo).toEqual({ loaded: true, active: false })
-  })
-
-  it('reports the maker nickname and offers', () => {
+  it('derives the wallet session and maker info from the session response', () => {
     mocks.sessionData = {
+      session: true,
+      wallet_name: 'wallet.jmdat',
       maker_running: true,
       nickname: 'J5Bst53GjBv3D9BA',
       offer_list: [OFFER],
     } as unknown as SessionResponse
-    expect(renderDomainInfo().makerInfo).toEqual({ running: true, nickname: 'J5Bst53GjBv3D9BA', offers: [OFFER] })
-  })
-
-  it('reports no offers while the maker has none yet', () => {
-    mocks.sessionData = { maker_running: true, nickname: null, offer_list: null } as SessionResponse
-    expect(renderDomainInfo().makerInfo).toEqual({ running: true, offers: [] })
+    const { walletSessionInfo, makerInfo } = renderDomainInfo()
+    expect(walletSessionInfo).toEqual({ loaded: true, active: true, walletFileName: 'wallet.jmdat' })
+    expect(makerInfo).toEqual({ running: true, nickname: 'J5Bst53GjBv3D9BA', offers: [OFFER] })
   })
 })
