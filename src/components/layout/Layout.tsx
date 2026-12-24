@@ -1,6 +1,5 @@
 import { useState, useEffect, type ComponentProps } from 'react'
 import type { TFunction } from 'i18next'
-import { useTheme } from 'next-themes'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
 import { AppFooter } from '@/components/layout/AppFooter'
@@ -8,13 +7,14 @@ import { AppNavbar } from '@/components/layout/AppNavbar'
 import { Sidebar, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { useSidebar } from '@/components/ui/use-sidebar'
 import { isDevMode } from '@/constants/debugFeatures'
-import { APP_DISPLAY_VERSION, JAM_DEFAULT_THEME } from '@/constants/jam'
+import { APP_DISPLAY_VERSION } from '@/constants/jam'
 import { routes } from '@/constants/routes'
 import { useRawJmSession, useRescanStatus } from '@/context/JamSessionInfoContext'
 import { useJamWalletInfoContext } from '@/context/JamWalletInfoContext'
 import { useJmWebsocketContext } from '@/context/JmWebsocketContext'
 import { useCheatsheet } from '@/hooks/useCheatsheet'
 import { useQueryJamInfo } from '@/hooks/useQueryJamInfo'
+import { useTheme } from '@/hooks/useTheme'
 import { type WalletFileName } from '@/lib/utils'
 import { LogsOverlay } from '../LogsOverlay'
 import { OrderbookOverlay } from '../orderbook/OrderbookOverlay'
@@ -41,8 +41,8 @@ export function LayoutInner({ onLogout, onLockWallet, children }: LayoutInnerPro
 
   const { backendName, backendVersion } = useQueryJamInfo()
 
-  const { resolvedTheme = JAM_DEFAULT_THEME, setTheme } = useTheme()
-  const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
+  const { theme, setTheme } = useTheme()
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
 
   const { walletBalanceSummary, walletName, isLoading, isFetching } = useJamWalletInfoContext()
 
@@ -75,7 +75,7 @@ export function LayoutInner({ onLogout, onLockWallet, children }: LayoutInnerPro
   return (
     <div className="bg-brand-shell text-brand-shell-foreground flex min-w-0 flex-1 flex-col transition-colors duration-300">
       <AppNavbar
-        theme={resolvedTheme}
+        theme={theme}
         isLoading={isLoading}
         isReloading={isFetching}
         rescanInfo={rescanStatus.rescanInfo}

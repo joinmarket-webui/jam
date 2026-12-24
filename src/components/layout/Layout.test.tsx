@@ -33,9 +33,9 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => mocks.navigate,
 }))
 
-vi.mock('next-themes', () => ({
+vi.mock('@/hooks/useTheme', () => ({
   useTheme: () => ({
-    resolvedTheme: mocks.theme,
+    theme: mocks.theme,
     setTheme: mocks.setTheme,
   }),
 }))

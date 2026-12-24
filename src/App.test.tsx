@@ -139,10 +139,6 @@ vi.mock('@joinmarket-webui/joinmarket-api-ts/jm', () => ({
   token: vi.fn().mockResolvedValue({ data: { token: 't', refresh_token: 'r' } }),
 }))
 
-vi.mock('next-themes', () => ({
-  ThemeProvider: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-}))
-
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))

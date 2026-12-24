@@ -50,9 +50,9 @@ vi.mock('@tanstack/react-query', () => ({
   },
 }))
 
-vi.mock('next-themes', () => ({
+vi.mock('@/hooks/useTheme', () => ({
   useTheme: () => ({
-    resolvedTheme: mocks.theme,
+    theme: mocks.theme,
     setTheme: mocks.setTheme,
   }),
 }))
