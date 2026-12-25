@@ -26,6 +26,9 @@ export type { OrderTableEntry } from './OrderbookTable.schema'
 
 const ITEMS_PER_PAGE = 25
 
+// `aria-sort` belongs only on the column the table is sorted by
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
+
 const fuzzyFilter: FilterFn<typeof orderbookTableFeatures, OrderTableEntry> = (row, columnId, value, addMeta) => {
   const itemRank = rankItem(row.getValue(columnId), value as string)
   addMeta?.({ itemRank })
@@ -67,7 +70,7 @@ export const OrderbookTable = ({
     () =>
       columnHelper.columns([
         columnHelper.accessor('counterparty', {
-          header: () => <div className="flex items-center">{t('orderbook.table.heading_counterparty')}</div>,
+          header: () => t('orderbook.table.heading_counterparty'),
           sortFn: (a, b) => {
             const val = a.original.counterparty.localeCompare(b.original.counterparty)
             if (val !== 0) return val
@@ -114,7 +117,7 @@ export const OrderbookTable = ({
           },
         }),
         columnHelper.accessor('type', {
-          header: () => <div className="flex items-center">{t('orderbook.table.heading_type')}</div>,
+          header: () => t('orderbook.table.heading_type'),
           sortFn: (a, b) => a.original.type.displayValue.localeCompare(b.original.type.displayValue),
           cell: (info) => {
             const value = info.getValue()
@@ -135,7 +138,7 @@ export const OrderbookTable = ({
           },
         }),
         columnHelper.accessor('fee', {
-          header: () => <div className="flex items-center justify-end">{t('orderbook.table.heading_fee')}</div>,
+          header: () => t('orderbook.table.heading_fee'),
           // Custom sorting: absolute before relative, then by fee value
           sortFn: (a, b) => {
             if (a.original.type.isAbsolute !== b.original.type.isAbsolute) {
@@ -163,7 +166,7 @@ export const OrderbookTable = ({
           },
         }),
         columnHelper.accessor('minimumSize', {
-          header: () => <div className="flex items-center">{t('orderbook.table.heading_minimum_size')}</div>,
+          header: () => t('orderbook.table.heading_minimum_size'),
           sortFn: (a, b) => Number(a.original.minimumSize) - Number(b.original.minimumSize),
           cell: (info) => <Balance valueString={info.getValue()} showBalance={true} />,
           meta: {
@@ -172,7 +175,7 @@ export const OrderbookTable = ({
           },
         }),
         columnHelper.accessor('maximumSize', {
-          header: () => <div className="flex items-center">{t('orderbook.table.heading_maximum_size')}</div>,
+          header: () => t('orderbook.table.heading_maximum_size'),
           sortFn: (a, b) => Number(a.original.maximumSize) - Number(b.original.maximumSize),
           cell: (info) => <Balance valueString={info.getValue()} showBalance={true} />,
           meta: {
@@ -181,7 +184,7 @@ export const OrderbookTable = ({
           },
         }),
         columnHelper.accessor('minerFeeContribution', {
-          header: () => <div className="flex items-center">{t('orderbook.table.heading_miner_fee_contribution')}</div>,
+          header: () => t('orderbook.table.heading_miner_fee_contribution'),
           sortFn: (a, b) => Number(a.original.minerFeeContribution) - Number(b.original.minerFeeContribution),
           cell: (info) => <Balance valueString={info.getValue()} showBalance={true} />,
           enableHiding: true,
@@ -191,7 +194,7 @@ export const OrderbookTable = ({
           },
         }),
         columnHelper.accessor('bondValue', {
-          header: () => <div className="flex items-center">{t('orderbook.table.heading_bond_value')}</div>,
+          header: () => t('orderbook.table.heading_bond_value'),
           sortFn: (a, b) => a.original.bondValue.value - b.original.bondValue.value,
           cell: ({
             row: {
@@ -314,31 +317,42 @@ export const OrderbookTable = ({
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   const canSort = header.column.getCanSort()
+                  const sortDirection = header.column.getIsSorted()
                   const meta = header.column.columnDef.meta as { align?: string } | undefined
                   const alignCenter = meta?.align === 'center'
                   const alignRight = meta?.align === 'right'
+                  const headerClassName = cn('flex items-center gap-2', {
+                    'justify-center': alignCenter,
+                    'justify-end': alignRight,
+                    'font-bold': sortDirection,
+                    'text-muted-foreground': sorting.length > 0 && !sortDirection,
+                  })
+                  const headerContent = flexRender(header.column.columnDef.header, header.getContext())
                   return (
                     <TableHead
                       key={header.id}
+                      aria-sort={sortDirection ? ARIA_SORT[sortDirection] : undefined}
                       className={cn({
-                        'cursor-pointer select-none': canSort,
                         'text-center': alignCenter,
                         'text-right': alignRight,
                       })}
-                      onClick={canSort ? () => header.column.toggleSorting() : undefined}
                     >
-                      <div
-                        className={cn('flex items-center gap-2', {
-                          'cursor-pointer select-none': canSort,
-                          'justify-center': alignCenter,
-                          'justify-end': alignRight,
-                          'font-bold': header.column.getIsSorted(),
-                          'text-muted-foreground': sorting.length > 0 && !header.column.getIsSorted(),
-                        })}
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {canSort ? <SortIcon className="size-4" column={header.column} /> : undefined}
-                      </div>
+                      {canSort ? (
+                        // a native button can be focused and pressed with Enter or Space
+                        <button
+                          type="button"
+                          className={cn(
+                            headerClassName,
+                            'focus-visible:ring-ring/50 w-full cursor-pointer rounded-sm outline-none select-none focus-visible:ring-[3px]',
+                          )}
+                          onClick={() => header.column.toggleSorting()}
+                        >
+                          {headerContent}
+                          <SortIcon className="size-4" column={header.column} />
+                        </button>
+                      ) : (
+                        <div className={headerClassName}>{headerContent}</div>
+                      )}
                     </TableHead>
                   )
                 })}
