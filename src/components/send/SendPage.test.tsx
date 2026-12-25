@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -60,23 +61,27 @@ type MutationOptions = {
 }
 
 vi.mock('@tanstack/react-query', () => ({
-  useMutation: vi.fn((options: MutationOptions) => ({
-    error: undefined,
-    isPending: false,
-    isSuccess: options.mutationFn === mocks.startCoinjoin ? mocks.startCoinjoinIsSuccess : false,
-    mutateAsync: async (input?: unknown) => {
-      options.onMutate?.()
-      try {
-        const result = await options.mutationFn(input)
-        options.onSuccess?.(result, input)
-        return result
-      } catch (error) {
-        options.onError?.(error)
-        throw error
-      }
-    },
-    reset: vi.fn(),
-  })),
+  useMutation: vi.fn((options: MutationOptions) => {
+    const [error, setError] = useState<unknown>()
+    return {
+      error,
+      isPending: false,
+      isSuccess: options.mutationFn === mocks.startCoinjoin ? mocks.startCoinjoinIsSuccess : false,
+      mutateAsync: async (input?: unknown) => {
+        options.onMutate?.()
+        try {
+          const result = await options.mutationFn(input)
+          options.onSuccess?.(result, input)
+          return result
+        } catch (error) {
+          setError(error)
+          options.onError?.(error)
+          throw error
+        }
+      },
+      reset: () => setError(undefined),
+    }
+  }),
   useQuery: vi.fn(() => ({
     refetch: mocks.stopCoinjoinRefetch,
   })),
@@ -551,6 +556,42 @@ describe('SendPage', () => {
     await user.click(screen.getByText('confirm-payment'))
 
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(expect.stringContaining('direct boom')))
+    consoleError.mockRestore()
+  })
+
+  it('clears the error of a failed direct send when a collaborative send is started', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = userEvent.setup()
+    mocks.directSend.mockRejectedValue({ message: 'direct boom' })
+    mocks.startCoinjoin.mockResolvedValue({})
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+    await user.click(screen.getByText('submit-direct'))
+    await user.click(screen.getByText('confirm-payment'))
+    expect(await screen.findByText('send.alert_direct_payment_error_title')).toBeInTheDocument()
+
+    await user.click(screen.getByText('submit-coinjoin'))
+    await user.click(screen.getByText('confirm-payment'))
+    await waitFor(() => expect(mocks.setCurrentPaymentAttempt).toHaveBeenCalled())
+    expect(screen.queryByText('send.alert_direct_payment_error_title')).not.toBeInTheDocument()
+    consoleError.mockRestore()
+  })
+
+  it('clears the error of a failed collaborative send when a direct send is started', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = userEvent.setup()
+    mocks.startCoinjoin.mockRejectedValue({ message: 'coinjoin boom' })
+    mocks.directSend.mockResolvedValue({ txinfo: { txid: 'txid', inputs: [], outputs: [] } })
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+    await user.click(screen.getByText('submit-coinjoin'))
+    await user.click(screen.getByText('confirm-payment'))
+    expect(await screen.findByText(/coinjoin boom/)).toBeInTheDocument()
+
+    await user.click(screen.getByText('submit-direct'))
+    await user.click(screen.getByText('confirm-payment'))
+    expect(await screen.findByText('send.alert_direct_payment_success_title')).toBeInTheDocument()
+    expect(screen.queryByText(/coinjoin boom/)).not.toBeInTheDocument()
     consoleError.mockRestore()
   })
 
