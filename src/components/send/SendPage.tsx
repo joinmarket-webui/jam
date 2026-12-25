@@ -281,6 +281,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     ),
     onMutate: () => {
       setNonCollaborativePaymentSuccessInfoAlert(undefined)
+      setCollaborativeFlowError(undefined)
       scrollToPageTop()
     },
     onSuccess: (result: DirectSendResult, data: SendFormValues) => {
@@ -329,6 +330,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     ),
     onMutate: () => {
       setNonCollaborativePaymentSuccessInfoAlert(undefined)
+      triggerNonCollaborativeTransaction.reset()
       scrollToPageTop()
     },
     onSuccess: (_result, data) => {
