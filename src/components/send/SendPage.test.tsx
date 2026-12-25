@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   fetchIfMissing: vi.fn(),
   feeConfigMissing: false,
   getFeeConfigValues: vi.fn<() => JamFeeConfigValues>(),
+  isPrivate: false,
   jmSessionPresent: true,
   onOpenUtxoSelector: vi.fn(),
   scrollIntoView: vi.fn(),
@@ -169,7 +170,11 @@ vi.mock('@/store/jamSettingsStore', () => ({
 }))
 
 vi.mock('@/context/JamDisplayContext', () => ({
-  useJamDisplayContext: () => ({ addressChunkingEnabled: false }),
+  useJamDisplayContext: () => ({
+    addressChunkingEnabled: false,
+    hiddenAmountPlaceholder: '*****',
+    isPrivate: mocks.isPrivate,
+  }),
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
@@ -398,6 +403,7 @@ describe('SendPage', () => {
     mocks.hasOrders = true
     mocks.orderbookIsLoading = false
     mocks.orderbookError = null
+    mocks.isPrivate = false
     mocks.jmSessionPresent = true
     jmTxStore.getState().clear()
   })
@@ -432,6 +438,22 @@ describe('SendPage', () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith('send.alert_direct_payment_success_title')
     expect(screen.getByText(/send.alert_payment_successful/u)).toBeInTheDocument()
     expect(mocks.scrollIntoView).toHaveBeenCalled()
+  })
+
+  it('hides the sent amount when private mode is turned on while the success message is shown', async () => {
+    const user = userEvent.setup()
+    mocks.directSend.mockResolvedValue({
+      txinfo: { outputs: [{ address: directValues.destination.address, value_sats: 1_234 }], txid: 'txid-success' },
+    })
+
+    const { rerender } = render(<SendPage walletFileName="wallet.jmdat" />)
+    await user.click(screen.getByText('submit-direct'))
+    await user.click(screen.getByText('confirm-payment'))
+    expect(await screen.findByText(/^send\.alert_payment_successful/)).toHaveTextContent('"amount":1234')
+
+    mocks.isPrivate = true
+    rerender(<SendPage walletFileName="wallet.jmdat" />)
+    expect(screen.getByText(/^send\.alert_payment_successful/)).toHaveTextContent('"amount":"*****"')
   })
 
   it('opens fee config instead of starting CoinJoin when max fees are missing', async () => {
