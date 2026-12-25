@@ -16,6 +16,7 @@ import { FeeConfigErrorAlert } from '@/components/ui/jam/FeeConfigErrorAlert'
 import { PageLoading } from '@/components/ui/jam/PageLoading'
 import PageTitle from '@/components/ui/jam/PageTitle'
 import * as JAM from '@/constants/jam'
+import { useJamDisplayContext } from '@/context/JamDisplayContext'
 import { useRawJmSession, useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import {
   useAddressSummary,
@@ -48,10 +49,10 @@ import { UtxoSelectionDialog } from './UtxoSelectionDialog'
 import { buildCollaborativeSendRequest, buildNonCollaborativeSendRequest } from './collaborativeSend'
 import type { SendFormValues } from './types'
 
-interface SimpleAlert {
-  variant: React.ComponentProps<typeof Alert>['variant']
-  title: string
-  description: string
+interface PaymentSuccessInfo {
+  amount?: number
+  address?: string
+  txid: string
 }
 
 type DirectSendResult = {
@@ -94,6 +95,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
   const schedulerRunning = takerInfo.scheduler.running
 
   const { enabled: isDeveloperMode } = useDeveloperMode()
+  const { isPrivate, hiddenAmountPlaceholder } = useJamDisplayContext()
 
   const pageTopElementRef = useRef<HTMLDivElement>(null)
   const scrollToPageTop = () => scrollIntoView(pageTopElementRef, {})
@@ -109,7 +111,8 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
   const [showPaymentConfirmDialog, setShowPaymentConfirmDialog] = useState(false)
   const [showAbortCoinjoinDialog, setShowAbortCoinjoinDialog] = useState(false)
   const [sendFromValuesAwaitingConfirmation, setSendFromValuesAwaitingConfirmation] = useState<SendFormValues>()
-  const [nonCollaborativePaymentSuccessInfoAlert, setNonCollaborativePaymentSuccessInfoAlert] = useState<SimpleAlert>()
+  const [nonCollaborativePaymentSuccessInfoAlert, setNonCollaborativePaymentSuccessInfoAlert] =
+    useState<PaymentSuccessInfo>()
   const [minimumCollaborators, setMinimumCollaborators] = useState<number>()
   const [collaborativeFlowError, setCollaborativeFlowError] = useState<string>()
   const [sourceJarIndex, setSourceJarIndex] = useState<JarIndex>()
@@ -295,13 +298,9 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
       setWaitForUtxosToBeSpent(inputUtxoIds)
       resetForm()
       setNonCollaborativePaymentSuccessInfoAlert({
-        variant: 'success',
-        title: t('send.alert_direct_payment_success_title'),
-        description: t('send.alert_payment_successful', {
-          amount: output?.value_sats,
-          address: output?.address,
-          txid: tx.txid,
-        }),
+        amount: output?.value_sats,
+        address: output?.address,
+        txid: tx.txid,
       })
       toast.success(t('send.alert_direct_payment_success_title'))
     },
@@ -530,11 +529,14 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
               </Alert>
             )}
             {nonCollaborativePaymentSuccessInfoAlert && (
-              <Alert variant={nonCollaborativePaymentSuccessInfoAlert.variant}>
+              <Alert variant="success">
                 <CheckCircle2Icon />
-                <AlertTitle>{nonCollaborativePaymentSuccessInfoAlert.title}</AlertTitle>
+                <AlertTitle>{t('send.alert_direct_payment_success_title')}</AlertTitle>
                 <AlertDescription className="text-wrap slashed-zero">
-                  {nonCollaborativePaymentSuccessInfoAlert.description}
+                  {t('send.alert_payment_successful', {
+                    ...nonCollaborativePaymentSuccessInfoAlert,
+                    amount: isPrivate ? hiddenAmountPlaceholder : nonCollaborativePaymentSuccessInfoAlert.amount,
+                  })}
                 </AlertDescription>
               </Alert>
             )}
