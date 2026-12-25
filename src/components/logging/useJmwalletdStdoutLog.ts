@@ -84,7 +84,8 @@ export function useJmwalletdStdoutLog({
     await logQueryRefetch()
   }, [logQueryRefetch, token, enabled])
 
-  const canRetry = enabled && token !== undefined && !!logQueryError && logQueryData === undefined
+  // A refetch without data clears the error, so the finished first request is what keeps retry available.
+  const canRetry = enabled && token !== undefined && logQueryIsFetched && logQueryData === undefined
 
   return {
     alert,

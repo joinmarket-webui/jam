@@ -104,6 +104,7 @@ describe('useJmwalletdStdoutLog', () => {
       },
     })
     mocks.queryResult.error = new Error('disk unavailable')
+    mocks.queryResult.isFetched = true
 
     const { result } = renderHook(() => useJmwalletdStdoutLog())
 
