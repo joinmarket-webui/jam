@@ -108,6 +108,7 @@ export default function MainWalletPage({ walletFileName }: MainWalletPageProps) 
                 className="border-border bg-background size-8 shrink-0 rounded-full"
                 onClick={() => setIsHistoryExpanded((previous) => !previous)}
                 title={isHistoryExpanded ? t('tx_history.collapse_history') : t('tx_history.expand_history')}
+                aria-label={isHistoryExpanded ? t('tx_history.collapse_history') : t('tx_history.expand_history')}
               >
                 <ChevronDownIcon
                   className={cn('size-4 transition-transform duration-200', isHistoryExpanded && 'rotate-180')}
