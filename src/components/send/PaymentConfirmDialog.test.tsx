@@ -132,6 +132,21 @@ describe('PaymentConfirmDialog', () => {
     await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(baseValues))
   })
 
+  it('does not show the number of collaborators of a direct send', () => {
+    render(
+      <PaymentConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        onConfirm={vi.fn()}
+        // the schema of the send form sets the value to `null` if it is not a collaborative transaction
+        values={{ ...baseValues, numCollaborators: null as unknown as undefined }}
+        meta={{ feeConfigValues, sourceJar }}
+      />,
+    )
+
+    expect(screen.queryByText('send.confirm_send_modal.label_num_collaborators')).not.toBeInTheDocument()
+  })
+
   it('shows CoinJoin sweep fee details and debug payloads', () => {
     const values: SendFormValues = {
       ...baseValues,

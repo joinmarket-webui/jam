@@ -185,7 +185,7 @@ export default function PaymentConfirmDialog({
             </>
           )}
 
-          {values.numCollaborators !== undefined && (
+          {values.isCoinJoin && values.numCollaborators !== undefined && (
             <>
               <div className="col-span-1 font-semibold md:text-right">
                 {t('send.confirm_send_modal.label_num_collaborators')}
