@@ -104,8 +104,28 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
                 : false
           }
           onCheckedChange={(checked) => {
+            const filteredRows = table.getFilteredRowModel().rows
+            const filteredRowIds = new Set(filteredRows.map((it) => it.id))
+            const addresses = new Set(filteredRows.map((it) => it.original.utxo.address))
+            const hiddenRows = table
+              .getCoreRowModel()
+              .rows.filter((it) => addresses.has(it.original.utxo.address) && !filteredRowIds.has(it.id))
+              .filter((it) => it.getIsSelected() !== checked)
+
             table.toggleAllRowsSelected(checked === true)
-            toast.dismiss(AUTO_CHANGE_SELECTION_TOAST_ID)
+            for (const it of hiddenRows) it.toggleSelected(checked === true)
+
+            if (hiddenRows.length > 0) {
+              toast.warning(t('jar_details.utxo_list.toast_auto_selection_title'), {
+                description: checked
+                  ? t('jar_details.utxo_list.toast_auto_selected_matching', { count: hiddenRows.length })
+                  : t('jar_details.utxo_list.toast_auto_deselected_matching', { count: hiddenRows.length }),
+                id: AUTO_CHANGE_SELECTION_TOAST_ID,
+                duration: 10_000,
+              })
+            } else {
+              toast.dismiss(AUTO_CHANGE_SELECTION_TOAST_ID)
+            }
           }}
         />
       ),
@@ -119,8 +139,9 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
           disabled={!row.getCanSelect()}
           onCheckedChange={(checked) => {
             const address = row.original.utxo.address
+            // not the filtered rows: a UTXO hidden by the search must follow the others on its address
             const eligibleRows = table
-              .getFilteredRowModel()
+              .getCoreRowModel()
               .rows.filter((it) => it.original.utxo.address === address)
               .filter((it) => it.getIsSelected() !== checked)
 
