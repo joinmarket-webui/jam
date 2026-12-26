@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import {
   getrescaninfoOptions,
   sessionOptions,
@@ -7,6 +7,8 @@ import {
 } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
 import type { TakerStatusResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useQuery, type QueryFunction, type QueryKey } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { createStore, useStore } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { JAM_RESCAN_PROGRESS_INTERVAL } from '@/constants/jam'
@@ -59,6 +61,7 @@ export const JamSessionInfoContextProvider = ({
   walletFileName,
   children,
 }: PropsWithChildren<JamSessionInfoContextProviderProps>) => {
+  const { t } = useTranslation()
   const authWalletFileName = useStore(authStore, (state) => state.state?.walletFileName)
   const activeWalletFileName = walletFileName ?? authWalletFileName
 
@@ -238,6 +241,10 @@ export const JamSessionInfoContextProvider = ({
     enabled: !!activeWalletFileName && (manualRescanInfo.rescanning || state?.rescanning === true),
   })
 
+  // a rescan runs in the background: a failure after it has been started is only reported by this query
+  const reportedRescanError =
+    getrescaninfoQuery.data?.rescanning === false ? getrescaninfoQuery.data.error || undefined : undefined
+
   // only update rescan info if data is available and the current rescan info is younger than the latest data from the query
   // e.g. this prevents updating with stale data if components manually update it and want the query interval updater to refetch data later
   const rescanInfo = useMemo<RescanInfo>(() => {
@@ -246,8 +253,9 @@ export const JamSessionInfoContextProvider = ({
       queryData &&
       (manualRescanInfo.updatedAt === undefined || manualRescanInfo.updatedAt < getrescaninfoQuery.dataUpdatedAt)
     ) {
-      const isRescanning = queryData.rescanning || state?.rescanning === true
-      const rescanningFinished = queryData.rescanning === false && state?.rescanning === true
+      const sessionIsRescanning = state?.rescanning === true && reportedRescanError === undefined
+      const isRescanning = queryData.rescanning || sessionIsRescanning
+      const rescanningFinished = queryData.rescanning === false && sessionIsRescanning
       const progress = rescanningFinished ? 1 : (queryData.progress ?? undefined)
 
       return {
@@ -259,14 +267,31 @@ export const JamSessionInfoContextProvider = ({
     }
 
     return manualRescanInfo
-  }, [getrescaninfoQuery.data, getrescaninfoQuery.dataUpdatedAt, manualRescanInfo, state?.rescanning])
+  }, [
+    getrescaninfoQuery.data,
+    getrescaninfoQuery.dataUpdatedAt,
+    manualRescanInfo,
+    state?.rescanning,
+    reportedRescanError,
+  ])
+
+  // ignore an error reported before the rescan info has been updated manually, e.g. because of starting a new rescan
+  const rescanError = rescanInfo.updatedAt <= getrescaninfoQuery.dataUpdatedAt ? reportedRescanError : undefined
+
+  const notifyRescanFailed = useEffectEvent((reason: string) => {
+    toast.error(t('rescan_chain.error_rescan_failed', { reason }), { duration: 10_000 })
+  })
+
+  useEffect(() => {
+    if (rescanError !== undefined) notifyRescanFailed(rescanError)
+  }, [rescanError])
 
   const value = {
     blockHeight: state?.block_height ?? undefined,
     takerInfo,
     makerInfo,
     jmSession: state,
-    rescanInfo,
+    rescanInfo: { ...rescanInfo, error: rescanError },
     setRescanInfo: setManualRescanInfo,
     setCurrentPaymentAttempt,
     clearCurrentPaymentAttempt,

@@ -3,7 +3,7 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import { rescanblockchain } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { ArrowLeftIcon, PackageSearchIcon, RefreshCwIcon } from 'lucide-react'
+import { AlertTriangleIcon, ArrowLeftIcon, PackageSearchIcon, RefreshCwIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import type { SubmitHandler } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -22,6 +22,7 @@ import { AVERAGE_BLOCKS_PER_DAY, AVERAGE_BLOCKS_PER_YEAR, SEGWIT_ACTIVATION_BLOC
 import type { WalletFileName } from '@/lib/utils'
 import { useDeveloperMode } from '@/store/jamSettingsStore'
 import type { BlockHeight } from '@/types/global'
+import { Alert, AlertDescription } from '../ui/alert'
 import { Badge } from '../ui/badge'
 import { Field, FieldDescription, FieldError, FieldLabel } from '../ui/field'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../ui/input-group'
@@ -284,6 +285,12 @@ export const RescanChainPage = ({ walletFileName, backLinkTarget }: RescanChainP
                 </span>
               </div>
             </div>
+          )}
+          {rescanInfo.error !== undefined && (
+            <Alert variant="destructive" className="mt-4">
+              <AlertTriangleIcon />
+              <AlertDescription>{t('rescan_chain.error_rescan_failed', { reason: rescanInfo.error })}</AlertDescription>
+            </Alert>
           )}
         </CardContent>
       </Card>

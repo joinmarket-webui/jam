@@ -153,6 +153,18 @@ describe('RescanChainPage', () => {
     expect(screen.getByText(/app.alert_rescan_in_progress_with_progress/)).toBeInTheDocument()
   })
 
+  it('shows why the last rescan failed', async () => {
+    rescanInfo = { updatedAt: 1, rescanning: false, error: 'pruned data' }
+    await renderPage()
+    expect(screen.getByRole('alert')).toHaveTextContent('rescan_chain.error_rescan_failed {"reason":"pruned data"}')
+    expect(screen.getByRole('button', { name: 'rescan_chain.text_button_submit' })).toBeEnabled()
+  })
+
+  it('does not show an error if the last rescan did not fail', async () => {
+    await renderPage()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('submits a valid block height through the mutation', async () => {
     await renderPage()
     const input = screen.getByPlaceholderText('rescan_chain.placeholder_blockheight')
