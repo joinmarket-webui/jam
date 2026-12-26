@@ -194,17 +194,11 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
   }, [])
 
   const setStartDate = (startDate: string) => {
-    setCustomDateRange((current) => ({
-      startDate,
-      endDate: current.endDate && startDate > current.endDate ? startDate : current.endDate,
-    }))
+    setCustomDateRange((current) => ({ ...current, startDate }))
   }
 
   const setEndDate = (endDate: string) => {
-    setCustomDateRange((current) => ({
-      startDate: endDate && current.startDate && endDate < current.startDate ? endDate : current.startDate,
-      endDate,
-    }))
+    setCustomDateRange((current) => ({ ...current, endDate }))
   }
 
   return (

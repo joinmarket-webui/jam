@@ -242,6 +242,24 @@ describe('EarnReportContent', () => {
     createElement.mockRestore()
   })
 
+  it('keeps the other custom date unchanged while an end date is being edited', async () => {
+    render(<EarnReportContent enabled />)
+
+    await user.click(screen.getByRole('combobox', { name: 'earn.report.date_filter.label' }))
+    await user.click(screen.getByRole('option', { name: 'earn.report.date_filter.custom' }))
+
+    const startDate = screen.getByLabelText('earn.report.date_filter.start_date')
+    const endDate = screen.getByLabelText('earn.report.date_filter.end_date')
+    const initialStartDate = (startDate as HTMLInputElement).value
+
+    fireEvent.change(endDate, { target: { value: '0002-12-20' } })
+    expect(startDate).toHaveValue(initialStartDate)
+
+    fireEvent.change(endDate, { target: { value: '2026-12-20' } })
+    expect(startDate).toHaveValue(initialStartDate)
+    expect(endDate).toHaveValue('2026-12-20')
+  })
+
   it('exports all filtered rows regardless of pagination', async () => {
     mocks.entries = Array.from({ length: 30 }, (_, index) =>
       entry({
