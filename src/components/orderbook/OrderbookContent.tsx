@@ -431,7 +431,7 @@ export const OrderbookContent = ({ enabled, className }: OrderbookContentProps) 
           {showDemoButton && (
             <Button
               type="button"
-              className="overflow-hidde min-w-0 shrink"
+              className="min-w-0 shrink overflow-hidden"
               variant="outline"
               onClick={__dev_generateDemoReportEntryButton}
               disabled={isFetchingOrderbookData}
