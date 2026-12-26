@@ -126,6 +126,7 @@ export const SeedPhraseDialog = ({
             </DialogHeader>
 
             <PasswordVerificationForm
+              open={open}
               walletFileName={walletFileName}
               hashedPassword={hashedPassword}
               i18nKeyPrefix="settings.seed_modal.verification"
