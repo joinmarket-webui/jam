@@ -128,6 +128,37 @@ describe('TxHistoryTable', () => {
     expect(txids).toEqual(['tx4', 'tx2', 'tx1'])
   })
 
+  it('marks entries that are not successful', () => {
+    const mockPending: HistoryEntry = {
+      ...mockTaker,
+      txid: 'tx5',
+      confirmations: 0,
+      success: false,
+      failure_reason: 'Pending confirmation',
+    }
+    const mockTimedOut: HistoryEntry = {
+      timestamp: '2026-07-28T16:00:00Z',
+      role: 'maker',
+      txid: '',
+      cj_amount: 2000000,
+      net_fee: 0,
+      confirmations: 0,
+      success: false,
+      failure_reason: 'Monitoring timed out: transaction discovery deadline of 60 minutes elapsed',
+    }
+    render(<TxHistoryTable history={[mockTaker, mockPending, mockTimedOut, mockFailed]} />)
+
+    expect(screen.getAllByText('tx_history.label_status_pending')).toHaveLength(1)
+    expect(screen.getAllByText('tx_history.label_status_timed_out')).toHaveLength(1)
+    expect(screen.getAllByText('tx_history.label_status_failed')).toHaveLength(1)
+  })
+
+  it('does not mark successful entries', () => {
+    render(<TxHistoryTable history={[mockDeposit, mockSend, mockTaker]} />)
+
+    expect(screen.queryByText(/^tx_history\.label_status_/)).not.toBeInTheDocument()
+  })
+
   it('renders empty history alert', () => {
     render(<TxHistoryTable history={[]} />)
     expect(screen.getByText('tx_history.empty_history')).toBeInTheDocument()

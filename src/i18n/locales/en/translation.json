@@ -1090,6 +1090,9 @@
     "label_role_maker": "Maker",
     "label_role_taker": "Taker",
     "label_role_send": "Send",
-    "label_role_deposit": "Deposit"
+    "label_role_deposit": "Deposit",
+    "label_status_pending": "Pending",
+    "label_status_timed_out": "Timed out",
+    "label_status_failed": "Failed"
   }
 }
