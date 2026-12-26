@@ -339,6 +339,11 @@ export function SendForm({
     [applyBip21Result, t],
   )
 
+  const destinationAddressRegistration = register('destination.address', {
+    required: destinationJar === undefined,
+    disabled,
+  })
+
   return (
     <>
       <AddressFromJarSelectorDialog
@@ -453,14 +458,19 @@ export function SendForm({
               >
                 <Input
                   id="send-destination"
-                  {...register('destination.address', {
-                    required: destinationJar === undefined,
-                    disabled,
-                  })}
+                  {...destinationAddressRegistration}
                   type="text"
                   className="font-mono"
                   placeholder={t('send.placeholder_recipient')}
                   onPaste={handleAddressPaste}
+                  onChange={(event) => {
+                    if (event.currentTarget.value === '') {
+                      setValue('destination.address', '', { shouldDirty: true })
+                      sendFormMethods.clearErrors('destination.address')
+                    } else {
+                      void destinationAddressRegistration.onChange(event)
+                    }
+                  }}
                   autoComplete="off"
                   spellCheck={false}
                 />
