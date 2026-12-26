@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { historyEntryAmount, txHistoryToCsv } from './txHistoryUtils'
+import { historyEntryAmount, historyEntryStatus, txHistoryToCsv } from './txHistoryUtils'
 
 describe('txHistoryUtils', () => {
   describe('historyEntryAmount', () => {
@@ -18,10 +18,54 @@ describe('txHistoryUtils', () => {
     })
   })
 
+  describe('historyEntryStatus', () => {
+    it('returns success for successful entries', () => {
+      expect(historyEntryStatus({ timestamp: '', role: 'maker', success: true, confirmations: 3 })).toBe('success')
+      expect(historyEntryStatus({ timestamp: '', role: 'deposit' })).toBe('success')
+    })
+
+    it('returns pending for entries that are still in progress', () => {
+      expect(
+        historyEntryStatus({ timestamp: '', role: 'maker', success: false, failure_reason: 'Awaiting transaction' }),
+      ).toBe('pending')
+      expect(
+        historyEntryStatus({ timestamp: '', role: 'send', success: false, failure_reason: 'awaiting broadcast' }),
+      ).toBe('pending')
+      expect(
+        historyEntryStatus({
+          timestamp: '',
+          role: 'taker',
+          success: false,
+          failure_reason: 'Pending confirmation',
+          confirmations: 0,
+        }),
+      ).toBe('pending')
+    })
+
+    it('returns timed_out for entries whose monitoring timed out', () => {
+      expect(
+        historyEntryStatus({
+          timestamp: '',
+          role: 'maker',
+          success: false,
+          failure_reason: 'Monitoring timed out: transaction discovery deadline of 60 minutes elapsed',
+        }),
+      ).toBe('timed_out')
+    })
+
+    it('returns failed for other unsuccessful entries', () => {
+      expect(
+        historyEntryStatus({ timestamp: '', role: 'taker', success: false, failure_reason: 'Maker declined signing' }),
+      ).toBe('failed')
+      expect(historyEntryStatus({ timestamp: '', role: 'send', success: false, failure_reason: '' })).toBe('failed')
+      expect(historyEntryStatus({ timestamp: '', role: 'send', success: false })).toBe('failed')
+    })
+  })
+
   describe('txHistoryToCsv', () => {
     it('returns only the header when entries are empty', () => {
       const csv = txHistoryToCsv([])
-      expect(csv).toBe('timestamp,txid,role,amount,net_fee,confirmations')
+      expect(csv).toBe('timestamp,txid,role,amount,net_fee,confirmations,status')
     })
 
     it('correctly serializes entries to CSV', () => {
@@ -42,13 +86,24 @@ describe('txHistoryUtils', () => {
           net_fee: 500,
           confirmations: 12,
         },
+        {
+          timestamp: '2026-11-01T12:00:00.000Z',
+          txid: '',
+          role: 'taker',
+          cj_amount: 500000,
+          net_fee: -1000,
+          confirmations: 0,
+          success: false,
+          failure_reason: 'Maker declined signing',
+        },
       ])
 
       const lines = csv.trim().split('\n')
-      expect(lines).toHaveLength(3)
-      expect(lines[0]).toBe('timestamp,txid,role,amount,net_fee,confirmations')
-      expect(lines[1]).toBe('2026-11-01T10:00:00.000Z,tx_123,send,50000,-250,3')
-      expect(lines[2]).toBe('2026-11-01T11:00:00.000Z,tx_456,maker,100000,500,12')
+      expect(lines).toHaveLength(4)
+      expect(lines[0]).toBe('timestamp,txid,role,amount,net_fee,confirmations,status')
+      expect(lines[1]).toBe('2026-11-01T10:00:00.000Z,tx_123,send,50000,-250,3,success')
+      expect(lines[2]).toBe('2026-11-01T11:00:00.000Z,tx_456,maker,100000,500,12,success')
+      expect(lines[3]).toBe('2026-11-01T12:00:00.000Z,,taker,500000,-1000,0,failed')
     })
 
     it('exports timestamps without an offset as UTC', () => {
@@ -83,7 +138,7 @@ describe('txHistoryUtils', () => {
       ])
 
       const lines = csv.trim().split('\n')
-      expect(lines[1]).toBe('2026-11-01T10:00:00.000Z,"tx,""quoted"",val",send,1000,0,1')
+      expect(lines[1]).toBe('2026-11-01T10:00:00.000Z,"tx,""quoted"",val",send,1000,0,1,success')
     })
 
     it('quotes CSV fields containing carriage returns', () => {
@@ -99,7 +154,7 @@ describe('txHistoryUtils', () => {
       ])
 
       const lines = csv.trim().split('\n')
-      expect(lines[1]).toBe('2026-11-01T10:00:00.000Z,"tx\rwith_cr",send,1000,0,1')
+      expect(lines[1]).toBe('2026-11-01T10:00:00.000Z,"tx\rwith_cr",send,1000,0,1,success')
     })
   })
 })

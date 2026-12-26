@@ -25,7 +25,7 @@ import { CopyButton } from '../ui/jam/CopyButton'
 import { SortIcon } from '../ui/jam/SortIcon'
 import { StatusBadge } from '../ui/jam/StatusBadge'
 import { txHistoryTableFeatures } from './TxHistoryTable.schema'
-import { historyEntryAmount } from './txHistoryUtils'
+import { historyEntryAmount, historyEntryStatus, type HistoryEntryStatus } from './txHistoryUtils'
 
 const ITEMS_PER_PAGE = 25
 
@@ -37,6 +37,12 @@ const ROLE_VARIANT: Record<KnownHistoryRole, StatusBadgeVariant> = {
   taker: 'cj-change',
   send: 'used-empty',
   deposit: 'deposit',
+}
+
+const STATUS_VARIANT: Record<Exclude<HistoryEntryStatus, 'success'>, StatusBadgeVariant> = {
+  pending: 'pending',
+  timed_out: 'flagged',
+  failed: 'flagged',
 }
 
 const columnHelper = createColumnHelper<typeof txHistoryTableFeatures, HistoryEntry>()
@@ -111,8 +117,14 @@ const txHistoryTableColumns = (t: TFunction) =>
       sortFn: (a, b) => roleLabel(a.original, t).localeCompare(roleLabel(b.original, t)),
       cell: (info) => {
         const role = historyRole(info.row.original)
+        const status = historyEntryStatus(info.row.original)
         return (
-          <StatusBadge variant={role ? ROLE_VARIANT[role] : 'default'}>{roleLabel(info.row.original, t)}</StatusBadge>
+          <div className="flex items-center gap-1">
+            <StatusBadge variant={role ? ROLE_VARIANT[role] : 'default'}>{roleLabel(info.row.original, t)}</StatusBadge>
+            {status !== 'success' && (
+              <StatusBadge variant={STATUS_VARIANT[status]}>{t(`tx_history.label_status_${status}`)}</StatusBadge>
+            )}
+          </div>
         )
       },
     }),

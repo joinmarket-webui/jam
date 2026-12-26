@@ -218,7 +218,7 @@ describe('TxHistoryContent', () => {
       const downloadBlob = createObjectURL.mock.calls[0]?.[0] as Blob | undefined
       expect(downloadBlob).toBeInstanceOf(Blob)
       const text = await (downloadBlob as Blob).text()
-      expect(text).toContain('timestamp,txid,role,amount,net_fee,confirmations')
+      expect(text).toContain('timestamp,txid,role,amount,net_fee,confirmations,status')
       expect(text).toContain('2026-11-01T10:00:00.000Z,test_txid,send,75000,-300,6')
 
       expect(clickSpy).toHaveBeenCalledTimes(1)
