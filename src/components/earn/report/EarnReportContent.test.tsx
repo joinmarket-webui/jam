@@ -242,6 +242,44 @@ describe('EarnReportContent', () => {
     createElement.mockRestore()
   })
 
+  it('keeps the other custom date unchanged while an end date is being edited', async () => {
+    render(<EarnReportContent enabled />)
+
+    await user.click(screen.getByRole('combobox', { name: 'earn.report.date_filter.label' }))
+    await user.click(screen.getByRole('option', { name: 'earn.report.date_filter.custom' }))
+
+    const startDate = screen.getByLabelText('earn.report.date_filter.start_date')
+    const endDate = screen.getByLabelText('earn.report.date_filter.end_date')
+    const initialStartDate = (startDate as HTMLInputElement).value
+
+    fireEvent.change(endDate, { target: { value: '0002-12-20' } })
+    expect(startDate).toHaveValue(initialStartDate)
+
+    fireEvent.change(endDate, { target: { value: '2026-12-20' } })
+    expect(startDate).toHaveValue(initialStartDate)
+    expect(endDate).toHaveValue('2026-12-20')
+  })
+
+  it('keeps recent earnings cards based on all entries when a date filter is active', async () => {
+    mocks.entries = [
+      entry({ earnedAmount: 100, timestamp: new Date('2026-06-13T12:00:00.000Z') }),
+      entry({ earnedAmount: 200, timestamp: new Date('2026-05-30T12:00:00.000Z') }),
+      entry({ earnedAmount: 400, timestamp: new Date('2026-05-01T12:00:00.000Z') }),
+      entry({ earnedAmount: 300, timestamp: new Date('2026-01-01T12:00:00.000Z') }),
+    ]
+
+    render(<EarnReportContent enabled />)
+
+    await user.click(screen.getByRole('combobox', { name: 'earn.report.date_filter.label' }))
+    await user.click(screen.getByRole('option', { name: 'earn.report.date_filter.last_30_days' }))
+
+    // The total follows the selected 30-day range. The other cards retain their rolling-period meaning.
+    expect(screen.getAllByText('balance:300')).toHaveLength(2) // filtered total and all-entry 30-day total
+    expect(screen.getByText('balance:700')).toBeInTheDocument() // all-entry 90-day total
+    expect(screen.getAllByText('balance:100')).toHaveLength(2) // all-entry 24-hour total and visible row
+    expect(screen.queryByText('balance:400')).not.toBeInTheDocument()
+  })
+
   it('exports all filtered rows regardless of pagination', async () => {
     mocks.entries = Array.from({ length: 30 }, (_, index) =>
       entry({

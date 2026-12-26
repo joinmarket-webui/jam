@@ -668,6 +668,17 @@
       "text_report_summary_filtered_one": "found {{ count }} entry",
       "text_report_summary_filtered_other": "found {{ count }} entries",
       "placeholder_search": "Search",
+      "date_filter": {
+        "label": "Date range",
+        "all_time": "All time",
+        "last_30_days": "Last 30 days",
+        "last_90_days": "Last 90 days",
+        "custom": "Custom range",
+        "start_date": "From",
+        "end_date": "To",
+        "no_results": "No report entries match these filters.",
+        "clear_filters": "Clear filters"
+      },
       "heading_timestamp": "Timestamp",
       "heading_cj_amount": "Transaction Amount",
       "heading_input_count": "My Inputs",

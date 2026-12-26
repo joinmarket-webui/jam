@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import {
   createColumnHelper,
   flexRender,
@@ -14,10 +14,13 @@ import { useQueryYieldgenReport, type EarnReportEntry } from '@/components/earn/
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Balance } from '@/components/ui/jam/Balance'
 import { SortIcon } from '@/components/ui/jam/SortIcon'
 import { TablePagination } from '@/components/ui/jam/TablePagination'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { isValidDate, startOfDayDaysAgo } from '@/lib/dateUtils'
@@ -26,6 +29,7 @@ import { useDeveloperMode } from '@/store/jamSettingsStore'
 import type { AmountSats, Milliseconds } from '@/types/global'
 import { EarnReportChart } from './EarnReportChart'
 import { earnReportTableFeatures } from './EarnReportContent.schema'
+import { filterEarnReportEntries, getDefaultCustomDateRange, type EarnReportDateFilter } from './dateRange'
 
 const sumEarned = (entries: EarnReportEntry[], since?: Date): AmountSats => {
   return entries
@@ -67,10 +71,15 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
   const { data: entries, error, isLoading, refetch, isRefetching } = useQueryYieldgenReport({ enabled })
   const { enabled: isDeveloperMode } = useDeveloperMode()
   const [now] = useState(() => Date.now())
+  const dateFilterId = useId()
+  const startDateId = useId()
+  const endDateId = useId()
 
   const [demoEntries, setDemoEntries] = useState<EarnReportEntry[]>([])
   const [sorting, setSorting] = useState<SortingState>([{ id: 'timestamp', desc: true }])
   const [globalFilter, setGlobalFilter] = useState('')
+  const [dateFilter, setDateFilter] = useState<EarnReportDateFilter>('all')
+  const [customDateRange, setCustomDateRange] = useState(() => getDefaultCustomDateRange(new Date(now)))
   const [isShowAll, setIsShowAll] = useState(false)
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: ITEMS_PER_PAGE })
 
@@ -79,6 +88,10 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
   }, [])
 
   const allEntries = useMemo(() => [...(entries ?? []), ...demoEntries], [entries, demoEntries])
+  const dateFilteredEntries = useMemo(
+    () => filterEarnReportEntries(allEntries, dateFilter, customDateRange, new Date(now)),
+    [allEntries, dateFilter, customDateRange, now],
+  )
 
   const columns = useMemo(
     () =>
@@ -129,7 +142,7 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
 
   const { setPageSize, getSortedRowModel, ...table } = useTable({
     features: earnReportTableFeatures,
-    data: allEntries,
+    data: dateFilteredEntries,
     columns,
     state: {
       globalFilter,
@@ -144,9 +157,9 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
 
   useEffect(() => {
     if (isShowAll) {
-      setPageSize(allEntries.length || 1)
+      setPageSize(dateFilteredEntries.length || 1)
     }
-  }, [setPageSize, isShowAll, allEntries.length])
+  }, [setPageSize, isShowAll, dateFilteredEntries.length])
 
   const downloadCsv = useCallback(() => {
     const value = earnReportToCsv(getSortedRowModel().rows.map((row) => row.original))
@@ -161,11 +174,32 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
     }, 0)
   }, [getSortedRowModel])
 
-  const earnedTotal = useMemo(() => sumEarned(allEntries), [allEntries])
+  const earnedTotal = useMemo(() => sumEarned(dateFilteredEntries), [dateFilteredEntries])
+  const earned90Days = useMemo(
+    () => sumEarned(allEntries, startOfDayDaysAgo(89, now)),
+    [allEntries, now],
+  )
+  const earned30Days = useMemo(
+    () => sumEarned(allEntries, startOfDayDaysAgo(29, now)),
+    [allEntries, now],
+  )
+  const earned24Hours = useMemo(
+    () => sumEarned(allEntries, new Date(now - MILLISECONDS_IN_A_DAY)),
+    [allEntries, now],
+  )
 
-  const earned90Days = useMemo(() => sumEarned(allEntries, startOfDayDaysAgo(89, now)), [allEntries, now])
-  const earned30Days = useMemo(() => sumEarned(allEntries, startOfDayDaysAgo(29, now)), [allEntries, now])
-  const earned24Hours = useMemo(() => sumEarned(allEntries, new Date(now - MILLISECONDS_IN_A_DAY)), [allEntries, now])
+  const clearFilters = useCallback(() => {
+    setDateFilter('all')
+    setGlobalFilter('')
+  }, [])
+
+  const setStartDate = (startDate: string) => {
+    setCustomDateRange((current) => ({ ...current, startDate }))
+  }
+
+  const setEndDate = (endDate: string) => {
+    setCustomDateRange((current) => ({ ...current, endDate }))
+  }
 
   return (
     <div className={cn('mx-auto min-w-0 flex-1 space-y-3', className)}>
@@ -202,16 +236,62 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
           </div>
 
           {/* Daily earnings chart */}
-          <EarnReportChart entries={allEntries} />
+          <EarnReportChart entries={dateFilteredEntries} />
 
           {/* Toolbar: search + refresh */}
           <div className="flex w-full flex-col items-start justify-center gap-2 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0">
               <p className="text-muted-foreground text-sm">
-                {globalFilter.length === 0
+                {globalFilter.length === 0 && dateFilter === 'all'
                   ? t('earn.report.text_report_summary', { count: allEntries.length })
                   : t('earn.report.text_report_summary_filtered', { count: table.getFilteredRowModel().rows.length })}
               </p>
+            </div>
+            <div className="flex w-full flex-wrap items-end gap-2 md:w-auto">
+              <div className="flex min-w-40 flex-1 flex-col gap-1 text-xs sm:flex-none">
+                <Label htmlFor={dateFilterId} className="text-muted-foreground text-xs font-normal">
+                  {t('earn.report.date_filter.label')}
+                </Label>
+                <Select value={dateFilter} onValueChange={(value) => setDateFilter(value as EarnReportDateFilter)}>
+                  <SelectTrigger id={dateFilterId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('earn.report.date_filter.all_time')}</SelectItem>
+                    <SelectItem value="last30days">{t('earn.report.date_filter.last_30_days')}</SelectItem>
+                    <SelectItem value="last90days">{t('earn.report.date_filter.last_90_days')}</SelectItem>
+                    <SelectItem value="custom">{t('earn.report.date_filter.custom')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {dateFilter === 'custom' ? (
+                <>
+                  <div className="flex flex-1 flex-col gap-1 text-xs sm:flex-none">
+                    <Label htmlFor={startDateId} className="text-muted-foreground text-xs font-normal">
+                      {t('earn.report.date_filter.start_date')}
+                    </Label>
+                    <Input
+                      id={startDateId}
+                      type="date"
+                      value={customDateRange.startDate}
+                      max={customDateRange.endDate}
+                      onChange={(event) => setStartDate(event.target.value)}
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1 text-xs sm:flex-none">
+                    <Label htmlFor={endDateId} className="text-muted-foreground text-xs font-normal">
+                      {t('earn.report.date_filter.end_date')}
+                    </Label>
+                    <Input
+                      id={endDateId}
+                      type="date"
+                      value={customDateRange.endDate}
+                      min={customDateRange.startDate}
+                      onChange={(event) => setEndDate(event.target.value)}
+                    />
+                  </div>
+                </>
+              ) : null}
             </div>
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <InputGroup className="min-w-[120px] flex-1 sm:max-w-[360px] sm:min-w-[220px]">
@@ -252,7 +332,7 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
                 className="hover:[&>svg]:motion-safe:animate-bounce"
                 variant="outline"
                 onClick={downloadCsv}
-                disabled={!enabled || allEntries.length === 0}
+                disabled={!enabled || dateFilteredEntries.length === 0}
               >
                 <DownloadIcon className="group/download" />
                 <span className="hidden sm:inline">{t('global.download')}</span>
@@ -277,6 +357,13 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
                 </Alert>
               </div>
             )
+          ) : dateFilteredEntries.length === 0 || table.getFilteredRowModel().rows.length === 0 ? (
+            <Alert variant="default" className="flex flex-wrap items-center justify-between gap-2">
+              <AlertTitle>{t('earn.report.date_filter.no_results')}</AlertTitle>
+              <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                {t('earn.report.date_filter.clear_filters')}
+              </Button>
+            </Alert>
           ) : (
             <div className="flex flex-1 flex-col gap-2 overflow-hidden rounded-lg border shadow-lg">
               <div className="flex-1 overflow-auto">
@@ -339,7 +426,7 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
                 onItemsPerPageChange={(newItemsPerPage) => {
                   if (newItemsPerPage === -1) {
                     setIsShowAll(true)
-                    setPageSize(allEntries.length || 1)
+                    setPageSize(dateFilteredEntries.length || 1)
                   } else {
                     setIsShowAll(false)
                     setPageSize(newItemsPerPage)
