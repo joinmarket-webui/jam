@@ -176,16 +176,16 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
 
   const earnedTotal = useMemo(() => sumEarned(dateFilteredEntries), [dateFilteredEntries])
   const earned90Days = useMemo(
-    () => sumEarned(dateFilteredEntries, startOfDayDaysAgo(89, now)),
-    [dateFilteredEntries, now],
+    () => sumEarned(allEntries, startOfDayDaysAgo(89, now)),
+    [allEntries, now],
   )
   const earned30Days = useMemo(
-    () => sumEarned(dateFilteredEntries, startOfDayDaysAgo(29, now)),
-    [dateFilteredEntries, now],
+    () => sumEarned(allEntries, startOfDayDaysAgo(29, now)),
+    [allEntries, now],
   )
   const earned24Hours = useMemo(
-    () => sumEarned(dateFilteredEntries, new Date(now - MILLISECONDS_IN_A_DAY)),
-    [dateFilteredEntries, now],
+    () => sumEarned(allEntries, new Date(now - MILLISECONDS_IN_A_DAY)),
+    [allEntries, now],
   )
 
   const clearFilters = useCallback(() => {
