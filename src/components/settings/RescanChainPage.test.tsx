@@ -8,32 +8,28 @@ import { withRuntimeLocale } from '@/test/withRuntimeLocale'
 import type { BlockHeight } from '@/types/global'
 import { RescanChainPage } from './RescanChainPage'
 
-type MutationConfig = {
-  mutationFn: (blockHeight: number) => Promise<unknown>
+type StartRescanCallbacks = {
   onSuccess: () => void
   onError: (error: unknown) => void
 }
 
-const mutateAsync = vi.fn<(blockHeight: BlockHeight) => Promise<unknown>>().mockResolvedValue(undefined)
-const rescanblockchainMock = vi.fn<() => Promise<{ data: unknown }>>().mockResolvedValue({ data: 'ok' })
+const mutateAsync = vi
+  .fn<
+    (
+      variables: { walletFileName: WalletFileName; blockHeight: BlockHeight },
+      callbacks: StartRescanCallbacks,
+    ) => Promise<unknown>
+  >()
+  .mockResolvedValue(undefined)
 const navigateMock = vi.fn()
-const setRescanInfo = vi.fn()
 const toastSuccess = vi.fn()
 const toastError = vi.fn()
-let mutationConfig: MutationConfig
 let rescanInfo: RescanInfo
 const currentBlockHeight: BlockHeight = SEGWIT_ACTIVATION_BLOCK
 const blockHeightMock = vi.hoisted(() => ({ current: undefined as BlockHeight | undefined }))
 
-vi.mock('@tanstack/react-query', () => ({
-  useMutation: (config: MutationConfig) => {
-    mutationConfig = config
-    return { mutateAsync, isPending: false }
-  },
-}))
-
-vi.mock('@joinmarket-webui/joinmarket-api-ts/jm', () => ({
-  rescanblockchain: () => rescanblockchainMock(),
+vi.mock('@/hooks/useRescan', () => ({
+  useStartRescan: () => ({ mutateAsync, isPending: false }),
 }))
 
 vi.mock('react-i18next', () => ({
@@ -58,12 +54,8 @@ vi.mock('sonner', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRescanStatus: () => ({ rescanInfo, setRescanInfo }),
+  useRescanStatus: () => ({ rescanInfo }),
   useCurrentBlockHeight: () => ({ currentBlockHeight: blockHeightMock.current }),
-}))
-
-vi.mock('@/hooks/useApiClient', () => ({
-  useApiClient: () => ({}),
 }))
 
 vi.mock('@/lib/errorReason', () => ({
@@ -102,10 +94,19 @@ const renderWithoutBlockHeight = async () => {
   }
 }
 
+const submitValidBlockHeight = async () => {
+  await renderPage()
+  const input = screen.getByPlaceholderText('rescan_chain.placeholder_blockheight')
+  fireEvent.change(input, { target: { value: String(currentBlockHeight - 1) } })
+  fireEvent.submit(input.closest('form')!)
+  await waitFor(() => expect(mutateAsync).toHaveBeenCalled())
+  return mutateAsync.mock.calls[0][1]
+}
+
 describe('RescanChainPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    rescanInfo = { updatedAt: 0, rescanning: false, progress: undefined, progressInPercentage: undefined }
+    rescanInfo = { rescanning: false, progress: undefined, progressInPercentage: undefined }
     blockHeightMock.current = currentBlockHeight
   })
 
@@ -142,13 +143,13 @@ describe('RescanChainPage', () => {
   })
 
   it('shows the in-progress alert without progress', async () => {
-    rescanInfo = { updatedAt: 0, rescanning: true, progress: undefined }
+    rescanInfo = { rescanning: true, progress: undefined }
     await renderPage()
     expect(screen.getByText('app.alert_rescan_in_progress')).toBeInTheDocument()
   })
 
   it('shows the in-progress alert with progress', async () => {
-    rescanInfo = { updatedAt: 0, rescanning: true, progress: 0.4221, progressInPercentage: '42.2' }
+    rescanInfo = { rescanning: true, progress: 0.4221, progressInPercentage: '42.2' }
     await renderPage()
     expect(screen.getByText(/app.alert_rescan_in_progress_with_progress/)).toBeInTheDocument()
   })
@@ -159,7 +160,15 @@ describe('RescanChainPage', () => {
     fireEvent.change(input, { target: { value: String(currentBlockHeight - 1) } })
     fireEvent.submit(input.closest('form')!)
 
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(currentBlockHeight - 1))
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith(
+        { walletFileName, blockHeight: currentBlockHeight - 1 },
+        expect.objectContaining<StartRescanCallbacks>({
+          onSuccess: expect.any(Function) as StartRescanCallbacks['onSuccess'],
+          onError: expect.any(Function) as StartRescanCallbacks['onError'],
+        }),
+      ),
+    )
   })
 
   it('submits an invalid block height and verifies form error', async () => {
@@ -172,25 +181,17 @@ describe('RescanChainPage', () => {
     expect(mutateAsync).not.toHaveBeenCalled()
   })
 
-  it('mutationFn calls the rescan API and returns data', async () => {
-    await renderPage()
-    await expect(mutationConfig.mutationFn(currentBlockHeight - 1)).resolves.toBe('ok')
-    expect(rescanblockchainMock).toHaveBeenCalled()
-  })
-
-  it('onSuccess shows a toast and updates rescan info', async () => {
-    await renderPage()
-    mutationConfig.onSuccess()
+  it('shows a toast when the rescan has been started', async () => {
+    const callbacks = await submitValidBlockHeight()
+    callbacks.onSuccess()
     expect(toastSuccess).toHaveBeenCalled()
-    expect(setRescanInfo).toHaveBeenCalledWith(expect.objectContaining({ rescanning: true }))
   })
 
-  it('onError shows an error toast and resets rescan info', async () => {
+  it('shows an error toast when the rescan could not be started', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    await renderPage()
-    mutationConfig.onError(new Error('boom'))
+    const callbacks = await submitValidBlockHeight()
+    callbacks.onError(new Error('boom'))
     expect(toastError).toHaveBeenCalled()
-    expect(setRescanInfo).toHaveBeenCalledWith(expect.objectContaining({ rescanning: false }))
     consoleSpy.mockRestore()
   })
 

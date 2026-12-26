@@ -1,5 +1,4 @@
 import type { PropsWithChildren } from 'react'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,15 +6,12 @@ import { routes } from '@/constants/routes'
 import { authStore } from '@/store/authStore'
 import ImportWalletPage from './ImportWalletPage'
 
-type SessionInfoUpdater = (previousState?: SessionResponse) => SessionResponse | undefined
-
 const mocks = vi.hoisted(() => ({
   configGet: vi.fn(),
   configSet: vi.fn(),
   lockWallet: vi.fn(),
   recoverWallet: vi.fn(),
   rescanBlockchain: vi.fn(),
-  session: vi.fn(),
   unlockWallet: vi.fn(),
   hashPassword: vi.fn(),
   navigate: vi.fn(),
@@ -24,14 +20,6 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastWarning: vi.fn(),
   toastError: vi.fn(),
-  sessionState: undefined as SessionResponse | undefined,
-  updateSessionInfo: vi.fn((updater: unknown) => {
-    if (typeof updater === 'function') {
-      mocks.sessionState = (updater as SessionInfoUpdater)(mocks.sessionState)
-    } else {
-      mocks.sessionState = updater as SessionResponse | undefined
-    }
-  }),
 }))
 
 type MutationOptions = { mutationFn: (input: unknown) => Promise<unknown> }
@@ -46,8 +34,10 @@ vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
 
 vi.mock('@joinmarket-webui/joinmarket-api-ts/jm', () => ({
   lockwallet: mocks.lockWallet,
-  rescanblockchain: mocks.rescanBlockchain,
-  session: mocks.session,
+}))
+
+vi.mock('@/hooks/useRescan', () => ({
+  useStartRescan: () => ({ mutateAsync: mocks.rescanBlockchain }),
 }))
 
 vi.mock('@tanstack/react-query', () => ({
@@ -81,9 +71,10 @@ vi.mock('sonner', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: mocks.sessionState,
-    updateSessionInfo: mocks.updateSessionInfo,
+  useJamSessionInfoContext: () => ({
+    walletSessionInfo: { loaded: true, active: false },
+    rescanInfo: { rescanning: false },
+    blockHeight: undefined,
   }),
 }))
 
@@ -180,7 +171,6 @@ describe('ImportWalletPage', () => {
     mocks.lockWallet.mockReset()
     mocks.recoverWallet.mockReset()
     mocks.rescanBlockchain.mockReset()
-    mocks.session.mockReset()
     mocks.unlockWallet.mockReset()
     mocks.hashPassword.mockReset()
     mocks.navigate.mockReset()
@@ -190,7 +180,6 @@ describe('ImportWalletPage', () => {
     mocks.toastWarning.mockReset()
     mocks.toastError.mockReset()
     authStore.getState().clear()
-    mocks.sessionState = undefined
 
     mocks.recoverWallet.mockResolvedValue({
       walletname: 'restored.jmdat',
@@ -206,7 +195,6 @@ describe('ImportWalletPage', () => {
       refresh_token: 'unlock-refresh',
     })
     mocks.rescanBlockchain.mockResolvedValue({ data: {} })
-    mocks.session.mockResolvedValue({ data: { wallet_name: 'restored.jmdat', session: true } })
     mocks.hashPassword.mockResolvedValue('hashed-secret')
   })
 
@@ -227,8 +215,10 @@ describe('ImportWalletPage', () => {
       }),
     )
     expect(mocks.configSet).toHaveBeenCalledTimes(2)
-    expect(mocks.rescanBlockchain).toHaveBeenCalled()
-    expect(mocks.sessionState?.rescanning).toBe(true)
+    // the rescan is started with the token of the new session
+    expect(mocks.rescanBlockchain).toHaveBeenCalledWith(
+      expect.objectContaining({ walletFileName: 'restored.jmdat', token: 'unlock-token' }),
+    )
     expect(mocks.navigate).toHaveBeenCalledWith(routes.home)
     expect(mocks.toastDismiss).toHaveBeenCalledWith('toast-id')
   })

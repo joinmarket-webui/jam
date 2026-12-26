@@ -14,7 +14,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { OFFER_FEE_BANDS } from '@/constants/jam'
 import { JM_DUST_THRESHOLD } from '@/constants/jm'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import * as OrderbookApi from '@/lib/api/orderbook'
 import type { OrderbookOffer, OrderbookFidelityBond } from '@/lib/api/orderbook'
 import * as fb from '@/lib/fidelityBondUtils'
@@ -105,8 +105,8 @@ interface OrderbookContentProps {
 export const OrderbookContent = ({ enabled, className }: OrderbookContentProps) => {
   const { t, i18n } = useTranslation()
 
-  const { jmSession } = useRawJmSession()
-  const nickname = jmSession?.nickname
+  const { makerInfo } = useJamSessionInfoContext()
+  const nickname = makerInfo.nickname
 
   const [globalFilter, setGlobalFilter] = useState('')
   const [isHighlightMyOffers, setHighlightMyOffers] = useState(false)

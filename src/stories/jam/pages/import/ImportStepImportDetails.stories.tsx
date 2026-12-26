@@ -9,6 +9,8 @@ const meta: Meta<typeof ImportStepImportDetails> = {
   tags: ['autodocs'],
   args: {
     mode: 'onChange',
+    walletSessionInfo: { loaded: true, active: false },
+    rescanning: false,
     onSubmit: async () => alert('Submit clicked!'),
     onBack: async () => alert('Back clicked!'),
   },
@@ -18,14 +20,11 @@ export default meta
 type Story = StoryObj<typeof ImportStepImportDetails>
 
 export const Default: Story = {
-  args: {
-    sessionInfo: undefined,
-  },
+  args: {},
 }
 
 export const WithInvalidMnemonicPhrase: Story = {
   args: {
-    sessionInfo: undefined,
     mode: 'all',
     initialValues: {
       mnemonicPhrase: 'invalid mnemonic',
@@ -37,7 +36,6 @@ export const WithInvalidMnemonicPhrase: Story = {
 
 export const WithValidMnemonicPhrase: Story = {
   args: {
-    sessionInfo: undefined,
     mode: 'all',
     initialValues: {
       mnemonicPhrase: DUMMY_SEED_PHRASE.join(' '),
@@ -49,24 +47,13 @@ export const WithValidMnemonicPhrase: Story = {
 
 export const WithActiveSession: Story = {
   args: {
-    sessionInfo: {
-      session: true,
-      wallet_name: 'Satoshi.jmdat',
-      maker_running: false,
-      coinjoin_in_process: false,
-      rescanning: false,
-    },
+    walletSessionInfo: { loaded: true, active: true, walletFileName: 'Satoshi.jmdat' },
   },
 }
 
 export const WithActiveRescan: Story = {
   args: {
-    sessionInfo: {
-      session: false,
-      wallet_name: 'Satoshi.jmdat',
-      maker_running: false,
-      coinjoin_in_process: false,
-      rescanning: true,
-    },
+    walletSessionInfo: { loaded: true, active: false },
+    rescanning: true,
   },
 }

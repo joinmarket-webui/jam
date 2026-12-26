@@ -1,10 +1,11 @@
 import type { TakerStatusResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { TakerStatusCard } from '@/components/send/TakerStatusCard'
-import type { PaymentAttempt, TakerInfo } from '@/context/JamSessionInfoContext'
+import type { TakerInfo } from '@/context/JamSessionInfoContext'
 import type { Jar } from '@/context/JamWalletInfoContext'
 import { TX_FEE_UNITS } from '@/lib/feeConfig'
 import { toTakerStatusInfo } from '@/lib/takerStatus'
+import type { PaymentAttempt } from '@/store/paymentAttemptStore'
 
 const meta: Meta<typeof TakerStatusCard> = {
   title: 'Jam/TakerStatusCard',
@@ -45,9 +46,6 @@ const rawCompletedUnverified: TakerStatusResponse = {
 const takerInfo: TakerInfo = {
   running: true,
   status: statusFetchingOrderbook,
-  scheduler: {
-    running: false,
-  },
 }
 
 const jars: Jar[] = [

@@ -28,7 +28,8 @@ describe('DevSetupPage', () => {
 
     expect(screen.getByText('Jam Instances')).toBeInTheDocument()
     expect(screen.getByText(/jm_regtest_joinmarket2/i)).toBeInTheDocument()
-    expect(screen.getByText(/jm_regtest_joinmarket3/i)).toBeInTheDocument()
+    expect(screen.queryByText(/clientserver/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/jm_regtest_joinmarket4/i)).not.toBeInTheDocument()
 
     expect(screen.getByText('Block Explorer')).toBeInTheDocument()
     expect(screen.getByText(/jm_regtest_explorer/i)).toBeInTheDocument()

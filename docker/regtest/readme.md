@@ -25,9 +25,6 @@ npm run regtest:mine
 # start jam in development mode against joinmarket-ng primary backend (default)
 npm run dev
 
-# or start jam in development mode against joinmarket-clientserver native backend
-npm run dev:clientserver:native
-
 # or start jam in development mode against jam-standalone with joinmarket-ng backend
 npm run dev:ng:jam-standalone
 
@@ -57,14 +54,10 @@ Once the regtest environment is up and running you can start Jam with:
 
 ```sh
 npm run dev
-
-# optionally switch to the legacy joinmarket-clientserver native backend
-npm run dev:clientserver:native
 ```
 
 Backend selection can also be controlled manually via environment variables:
 
-- `JAM_BACKEND=joinmarket-clientserver` with `JMWALLETD_API_PORT`, `JMWALLETD_WEBSOCKET_PORT`, and `JMOBWATCH_PORT`
 - `JAM_BACKEND=joinmarket-ng` with `JMWALLETD_API_PORT`, `JMWALLETD_WEBSOCKET_PORT`, and `JMOBWATCH_PORT`
 - `JAM_BACKEND=jam-standalone` with `JAM_API_PORT`
 
@@ -104,27 +97,27 @@ npm run regtest:mine
 
 This setup runs a mixed environment:
 
-| Container            | Role                                 | Image                                                        |
-| -------------------- | ------------------------------------ | ------------------------------------------------------------ |
-| `joinmarket`         | primary · ng native                  | `ghcr.io/joinmarket-ng/joinmarket-ng/jmwalletd:main`         |
-| `joinmarket2`        | secondary · ng standalone            | `ghcr.io/joinmarket-webui/jam-dev-standalone-ng:master`      |
-| `joinmarket3`        | tertiary · clientserver native       | local build (`joinmarket-clientserver`)                      |
-| `joinmarket4`        | quaternary · clientserver standalone | local build (`joinmarket-clientserver`)                      |
-| `joinmarket5`        | quinary · ng peer                    | `ghcr.io/joinmarket-ng/joinmarket-ng/jmwalletd:main`         |
-| NG directory         | —                                    | `ghcr.io/joinmarket-ng/joinmarket-ng/directory-server:main`  |
-| NG orderbook watcher | —                                    | `ghcr.io/joinmarket-ng/joinmarket-ng/orderbook-watcher:main` |
+| Container            | Role                        | Image                                                        |
+| -------------------- | --------------------------- | ------------------------------------------------------------ |
+| `joinmarket`         | primary · ng native         | `ghcr.io/joinmarket-ng/joinmarket-ng/jmwalletd:main`         |
+| `joinmarket2`        | secondary · ng standalone   | `ghcr.io/joinmarket-webui/jam-dev-standalone-ng:master`      |
+| `joinmarket3`        | legacy maker (clientserver) | local build (`joinmarket-clientserver`)                      |
+| `joinmarket4`        | legacy maker (clientserver) | local build (`joinmarket-clientserver`)                      |
+| `joinmarket5`        | quinary · ng peer           | `ghcr.io/joinmarket-ng/joinmarket-ng/jmwalletd:main`         |
+| NG directory         | —                           | `ghcr.io/joinmarket-ng/joinmarket-ng/directory-server:main`  |
+| NG orderbook watcher | —                           | `ghcr.io/joinmarket-ng/joinmarket-ng/orderbook-watcher:main` |
 
 Use `:main` for latest unstable/unreleased changes and `:latest` for the latest tagged release.
 
 Port mapping overview:
 
-| Container                               | Ports                                          |
-| --------------------------------------- | ---------------------------------------------- |
-| `joinmarket` (ng native)                | `28183` (API)                                  |
-| `joinmarket2` (ng standalone)           | `29080` (UI), `29183` (API)                    |
-| `joinmarket3` (clientserver native)     | `30183` (API), `30283` (WS), `30601` (obwatch) |
-| `joinmarket4` (clientserver standalone) | `31080` (UI, basic auth), `31183` (API)        |
-| `joinmarket5` (ng peer)                 | `32183` (API)                                  |
+| Container                                | Ports                                          |
+| ---------------------------------------- | ---------------------------------------------- |
+| `joinmarket` (ng native)                 | `28183` (API)                                  |
+| `joinmarket2` (ng standalone)            | `29080` (UI), `29183` (API)                    |
+| `joinmarket3` (legacy maker, native)     | `30183` (API), `30283` (WS), `30601` (obwatch) |
+| `joinmarket4` (legacy maker, standalone) | `31080` (UI, basic auth), `31183` (API)        |
+| `joinmarket5` (ng peer)                  | `32183` (API)                                  |
 
 This is useful if you want to perform regression tests across mixed implementations.
 

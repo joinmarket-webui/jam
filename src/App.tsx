@@ -15,7 +15,6 @@ import {
   useOutletContext,
 } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useStore } from 'zustand'
 import { LogsPage } from '@/components/LogsPage'
 import MainWalletPage from '@/components/MainWalletPage'
 import CreateWalletPage from '@/components/create/CreateWalletPage'
@@ -39,25 +38,23 @@ import { routes } from '@/constants/routes'
 import { JamDisplayContextProvider } from '@/context/JamDisplayContextProvider'
 import { JamWalletInfoContextProvider } from '@/context/JamWalletInfoContextProvider'
 import { useApiClient } from '@/hooks/useApiClient'
-import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
 import { useLockWallet } from '@/hooks/useLockWallet'
 import { queryClient } from '@/lib/queryClient'
 import { setIntervalDebounced, walletDisplayName, type WalletFileName } from '@/lib/utils'
-import { authStore, computeAuthExpiresAt } from '@/store/authStore'
+import { authStore, computeAuthExpiresAt, useAuthStore } from '@/store/authStore'
 import { jamSettingsStore, useDeveloperMode } from '@/store/jamSettingsStore'
-import { jmConfigStore } from '@/store/jmConfigStore'
 import { EarnReportPage } from './components/earn/report/EarnReportPage'
 import { RootLayout } from './components/layout/RootLayout'
 import { LockWalletConfirmDialog } from './components/ui/jam/LockWalletConfirmDialog'
 import { Spinner } from './components/ui/spinner'
 import { TxHistoryPage } from './components/wallet/TxHistoryPage'
 import { WalletJarsDetailsPage } from './components/wallet/WalletJarsDetailsPage'
-import { useRawJmSession, useJamSessionInfoContext } from './context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from './context/JamSessionInfoContext'
 import { JamSessionInfoContextProvider } from './context/JamSessionInfoContextProvider'
 import { useJamWalletInfoContext } from './context/JamWalletInfoContext'
 import { JmWebsocketContextProvider } from './context/JmWebsocketContextProvider'
 import { getErrorReason } from './lib/errorReason'
-import { jmTxStore, type JmTxInfos } from './store/jmTxStore'
+import { useJmTxStore, type JmTxInfos } from './store/jmTxStore'
 import type { Milliseconds } from './types/global'
 
 const SendPage = lazy(() => import('@/components/send/SendPage').then((module) => ({ default: module.SendPage })))
@@ -69,7 +66,6 @@ const DevErrorThrowingComponent = lazy(() => import('@/components/dev/DevErrorTh
 const clearAuthAndQueryCache = () => {
   authStore.getState().clear()
   queryClient.clear()
-  jmConfigStore.getState().clear()
 }
 
 const doOnLogout = async (navigate: NavigateFunction) => {
@@ -91,9 +87,7 @@ type ProtectedNavbarRouteContext = {
 }
 
 const useAuthenticatedWalletFileName = () =>
-  useStore(authStore, (state) =>
-    state.state?.walletFileName && state.state.auth?.token ? state.state.walletFileName : undefined,
-  )
+  useAuthStore(({ state }) => (state?.walletFileName && state.auth?.token ? state.walletFileName : undefined))
 
 const AnonymousRoute = () => {
   return useAuthenticatedWalletFileName() ? <Navigate to={routes.home} replace /> : <Outlet />
@@ -114,10 +108,10 @@ const ProtectedRoute = () => {
 
 const ProtectedNavbarRoute = () => {
   const walletFileName = useOutletContext<WalletFileName>()
-  const { jmSession } = useRawJmSession()
-  const makerRunning = jmSession?.maker_running === true
-  const schedulerRunning = (jmSession?.schedule?.length || 0) > 0
-  const coinjoinInProgress = jmSession?.coinjoin_in_process === true && !schedulerRunning
+  const { schedulerInfo, makerInfo, takerInfo } = useJamSessionInfoContext()
+  const makerRunning = makerInfo.running
+  const schedulerRunning = schedulerInfo.running
+  const coinjoinInProgress = takerInfo.running && !schedulerRunning
   const lockWalletMutation = useLockWallet({ walletFileName })
 
   const [lockWalletDialogContext, setLockWalletDialogContext] = useState<LockWalletDialogContext>()
@@ -270,15 +264,12 @@ const router = createBrowserRouter(
 )
 
 function App() {
-  const walletFileName = useStore(authStore, (state) => state.state?.walletFileName)
-
   return (
     <JamDisplayContextProvider>
       <QueryClientProvider client={queryClient}>
         <JamSessionInfoContextProvider>
           <JmWebsocketContextProvider>
             <RefreshApiToken />
-            {walletFileName && <LoadFeeConfigData walletFileName={walletFileName} />}
             <RouterProvider router={router} />
             <Toaster closeButton />
           </JmWebsocketContextProvider>
@@ -310,7 +301,7 @@ const nextTokenRenewDelay = (): Milliseconds => {
 
 function RefreshApiToken() {
   const client = useApiClient()
-  const hasRefreshToken = useStore(authStore, (state) => state.state?.auth?.refresh_token !== undefined)
+  const hasRefreshToken = useAuthStore((store) => store.state?.auth?.refresh_token !== undefined)
 
   useEffect(() => {
     if (!hasRefreshToken) return
@@ -367,41 +358,6 @@ function RefreshApiToken() {
       clearInterval(intervalId)
     }
   }, [client, hasRefreshToken])
-
-  return <></>
-}
-
-function LoadFeeConfigData({ walletFileName }: { walletFileName: WalletFileName }) {
-  const { t } = useTranslation()
-  const { refetchAll } = useFeeConfigValidation({ walletFileName })
-
-  useEffect(() => {
-    const isDevMode = jamSettingsStore.getState().state.developerMode
-    if (isDevMode) {
-      console.debug('[DEV] Reloading fee values...')
-    }
-
-    refetchAll()
-      .then((values) => {
-        const consoleInfo = 'Fee values loaded successfully.'
-        console.info(consoleInfo)
-        if (!isDevMode) {
-          return
-        }
-
-        console.table(values)
-        toast.success(`[DEV] ${consoleInfo}`, {
-          id: 'fee-values-success',
-        })
-      })
-      .catch((error) => {
-        if (error instanceof CancelledError) return
-        const reason = getErrorReason(error, t('global.errors.reason_unknown'))
-        const errorMessage = t('settings.fees.error_loading_fee_config_failed', { reason })
-        toast.error(errorMessage)
-        console.error(errorMessage)
-      })
-  }, [refetchAll, t])
 
   return <></>
 }
@@ -466,7 +422,7 @@ export const WalletInfoAutoReload = () => {
   const previousBlockHeightRef = useRef<number | undefined>(currentBlockHeight)
   const previousTakerRunningRef = useRef<boolean>(currentTakerRunning)
 
-  const jmTxs = useStore(jmTxStore, (state) => state.state)
+  const jmTxs = useJmTxStore((store) => store.state)
   const previousJmTxsRef = useRef<JmTxInfos>(jmTxs)
 
   const { refetch: refetchWalletBalance, utxosHashHex } = useJamWalletInfoContext()

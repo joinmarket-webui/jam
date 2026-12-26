@@ -2,7 +2,7 @@ import { displaywalletOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanst
 import type { DisplaywalletResponse, WalletDisplayResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { isDevMode } from '@/constants/debugFeatures'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useWalletSessionInfo } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { withQueryDelay } from '@/lib/queryClient'
 import type { WalletFileName } from '@/lib/utils'
@@ -24,7 +24,7 @@ export function useQueryDisplayWallet({
   utxosHashHex = '',
 }: UseQueryDisplayWalletProps): UseQueryDisplayWalletResult {
   const client = useApiClient()
-  const { jmSession } = useRawJmSession()
+  const walletSessionInfo = useWalletSessionInfo()
 
   const displaywalletQueryOptions = displaywalletOptions({
     client,
@@ -40,7 +40,7 @@ export function useQueryDisplayWallet({
       // simulate slow mainnet responses in dev mode
       throttle: isDevMode() ? 2_100 : 0,
     }),
-    enabled: !!walletFileName && jmSession?.session === true,
+    enabled: !!walletFileName && walletSessionInfo.active,
   })
 
   return {

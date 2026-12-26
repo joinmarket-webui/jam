@@ -2,8 +2,9 @@ import type React from 'react'
 import { StrictMode } from 'react'
 import '@testing-library/jest-dom/vitest'
 import { render, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { JamDisplayContextProvider } from '@/context/JamDisplayContextProvider'
+import { jamSettingsStore } from '@/store/jamSettingsStore'
 import { withRuntimeLocale } from '@/test/withRuntimeLocale'
 import { OrderbookTable, type OrderTableEntry } from './OrderbookTable'
 
@@ -21,32 +22,6 @@ vi.mock('@/components/ui/tooltip', () => ({
 
 vi.mock('@/components/ui/jam/TablePagination', () => ({
   TablePagination: () => null,
-}))
-
-// Private mode ON. Orderbook values are public market data and must stay
-// readable (see issue #1453). vi.mock factories are hoisted above all imports,
-// so the store stub has to be built inside vi.hoisted.
-const mockStore = vi.hoisted(() => {
-  const noop = () => {}
-  const storeState = {
-    state: {
-      currencyUnit: 'sats',
-      privateMode: true,
-      addressChunking: true,
-    },
-    update: noop,
-    clear: noop,
-  }
-  return {
-    // getState must return a stable reference or useSyncExternalStore loops.
-    getState: () => storeState,
-    subscribe: () => noop,
-  }
-})
-
-vi.mock('@/store/jamSettingsStore', () => ({
-  jamSettingsStore: mockStore,
-  useDeveloperMode: () => ({ enabled: false }),
 }))
 
 const entry: OrderTableEntry = {
@@ -67,7 +42,16 @@ const entry: OrderTableEntry = {
   },
 }
 
+// orderbook values are public market data and must stay readable in private mode (see issue #1453)
 describe('OrderbookTable in private mode', () => {
+  beforeEach(() => {
+    jamSettingsStore.getState().update({ currencyUnit: 'sats', privateMode: true, addressChunking: true })
+  })
+
+  afterEach(() => {
+    jamSettingsStore.getState().clear()
+  })
+
   it('shows orderbook balances even though private mode is enabled', async () => {
     await withRuntimeLocale('en-US', async () => {
       render(

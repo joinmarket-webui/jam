@@ -1,5 +1,4 @@
 import type { TumblerPlanResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { UseFormReturn } from 'react-hook-form'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -318,6 +317,7 @@ vi.mock('@/hooks/useFeeConfigValidation', () => ({
   useFeeConfigValidation: () => ({
     isLoading: mocks.feeConfigLoading,
     maxFeesConfigMissing: mocks.feeConfigMissing,
+    loadError: null,
   }),
 }))
 
@@ -396,17 +396,14 @@ const makeWalletInfo = (overrides: Partial<WalletInfo> = {}): WalletInfo => {
 }
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: mocks.sessionActive ? ({ session: true, wallet_name: 'wallet.jmdat' } as SessionResponse) : undefined,
-    updateSessionInfo: vi.fn(),
-  }),
   useJamSessionInfoContext: () => ({
+    walletSessionInfo: { loaded: mocks.sessionActive, active: mocks.sessionActive },
     rescanInfo: { rescanning: mocks.rescanning },
     takerInfo: {
       running: mocks.coinjoinInProcess,
-      scheduler: {
-        running: mocks.coinjoinInProcess && mocks.hasSchedule,
-      },
+    },
+    schedulerInfo: {
+      running: mocks.coinjoinInProcess && mocks.hasSchedule,
     },
     makerInfo: {
       running: mocks.makerRunning,

@@ -1,20 +1,20 @@
 import { useState } from 'react'
+import { sessionOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { useStore } from 'zustand'
 import { FeeConfigTestComponent } from '@/components/dev/FeeConfigTestComponent'
 import { FeeConfigDialog } from '@/components/settings/fees/FeeConfigDialog'
 import { Button } from '@/components/ui/button'
 import PageTitle from '@/components/ui/jam/PageTitle'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { routes } from '@/constants/routes'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
 import { useJars, useWalletBalanceSummary } from '@/context/JamWalletInfoContext'
+import { useApiClient } from '@/hooks/useApiClient'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
 import type { WalletFileName } from '@/lib/utils'
-import { authStore } from '@/store/authStore'
-import { jamSettingsStore } from '@/store/jamSettingsStore'
-import { jmConfigStore } from '@/store/jmConfigStore'
-import { jmTxStore } from '@/store/jmTxStore'
+import { useAuthStore } from '@/store/authStore'
+import { useJamSettingsStore } from '@/store/jamSettingsStore'
+import { useJmTxStore } from '@/store/jmTxStore'
 import { DevBadge } from './DevBadge'
 
 interface DevConfigTabContentProps {
@@ -22,11 +22,13 @@ interface DevConfigTabContentProps {
 }
 
 function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
-  const authState = useStore(authStore, (state) => state.state)
-  const { jmSession } = useRawJmSession()
-  const jamSettingsState = useStore(jamSettingsStore, (state) => state.state)
-  const jmConfigStoreState = useStore(jmConfigStore, (state) => state.state)
-  const jmTxStoreState = useStore(jmTxStore, (state) => state.state)
+  const authState = useAuthStore((store) => store.state)
+  const client = useApiClient()
+  // observes the session query of `JamSessionInfoContextProvider` (same query key) without fetching it itself; the
+  // query keeps the largest gcTime of its observers, hence the same one as the provider
+  const { data: session } = useQuery({ ...sessionOptions({ client }), enabled: false, gcTime: 1 })
+  const jamSettingsState = useJamSettingsStore((store) => store.state)
+  const jmTxStoreState = useJmTxStore((store) => store.state)
   const [showFeeConfigDialog, setShowFeeConfigDialog] = useState(false)
 
   const feeConfigValidation = useFeeConfigValidation({ walletFileName: walletFileName ?? 'None.jmdat' })
@@ -39,23 +41,23 @@ function DevConfigTabContent({ walletFileName }: DevConfigTabContentProps) {
         <pre className="text-xs">{JSON.stringify(import.meta.env, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useStore(authStore):</code>
+        <code className="light:text-red-700 text-red-800">useAuthStore():</code>
         <pre className="text-xs">{JSON.stringify(authState, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useRawJmSession():</code>
-        <pre className="text-xs">{JSON.stringify(jmSession, null, 2)}</pre>
+        <code className="light:text-red-700 text-red-800">useQuery(session):</code>
+        <pre className="text-xs">{JSON.stringify(session, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useStore(jmConfigStore):</code>
-        <pre className="text-xs">{JSON.stringify(jmConfigStoreState, null, 2)}</pre>
+        <code className="light:text-red-700 text-red-800">feeConfig.jmRawFeeConfigValues:</code>
+        <pre className="text-xs">{JSON.stringify(feeConfigValidation.jmRawFeeConfigValues, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useStore(jamSettingsStore):</code>
+        <code className="light:text-red-700 text-red-800">useJamSettingsStore():</code>
         <pre className="text-xs">{JSON.stringify(jamSettingsState, null, 2)}</pre>
       </div>
       <div className="overflow-scroll">
-        <code className="light:text-red-700 text-red-800">useStore(jmTxStore):</code>
+        <code className="light:text-red-700 text-red-800">useJmTxStore():</code>
         <pre className="text-xs">{JSON.stringify(jmTxStoreState, null, 2)}</pre>
       </div>
 

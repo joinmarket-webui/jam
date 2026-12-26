@@ -89,6 +89,8 @@ export const JAM_RESCAN_PROGRESS_INTERVAL: Milliseconds = Math.max(
   parseAsIntOrDefault(import.meta.env.VITE_JAM_RESCAN_PROGRESS_INTERVAL, JAM_RESCAN_PROGRESS_DEFAULT_INTERVAL),
   JAM_RESCAN_PROGRESS_MIN_INTERVAL,
 )
+// a rescan is shown at least this long, so that a quick one (e.g. on regtest) does not just flicker
+export const JAM_RESCAN_MIN_DISPLAY_DURATION: Milliseconds = 2_000
 
 export const WAIT_FOR_UPDATE_SESSION_POLLING_INTERVAL: Milliseconds = Math.max(
   parseAsIntOrDefault(import.meta.env.VITE_JAM_WAIT_FOR_UPDATE_SESSION_POLLING_INTERVAL, 3_000),

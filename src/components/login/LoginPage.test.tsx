@@ -1,9 +1,9 @@
 import type { PropsWithChildren } from 'react'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/constants/routes'
+import type { MakerInfo, TakerInfo, WalletSessionInfo } from '@/context/JamSessionInfoContext'
 import { authStore } from '@/store/authStore'
 import LoginPage from './LoginPage'
 
@@ -12,8 +12,14 @@ const mocks = vi.hoisted(() => ({
   listWalletsRefetch: vi.fn(),
   unlockWallet: vi.fn(),
   hashPassword: vi.fn(),
-  sessionState: undefined as SessionResponse | undefined,
+  sessionInfo: {} as SessionInfoMock,
 }))
+
+type SessionInfoMock = {
+  walletSessionInfo: WalletSessionInfo
+  makerInfo: Pick<MakerInfo, 'running' | 'offers'>
+  takerInfo: Pick<TakerInfo, 'running'>
+}
 
 type MutationOptions = {
   mutationFn: (input: unknown) => Promise<unknown>
@@ -63,10 +69,7 @@ vi.mock('sonner', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: mocks.sessionState,
-    updateSessionInfo: vi.fn(),
-  }),
+  useJamSessionInfoContext: () => mocks.sessionInfo,
 }))
 
 vi.mock('@/hooks/useApiClient', () => ({
@@ -123,13 +126,10 @@ describe('LoginPage', () => {
     })
     mocks.hashPassword.mockResolvedValue('hashed-secret')
     authStore.getState().clear()
-    mocks.sessionState = {
-      session: true,
-      rescanning: false,
-      wallet_name: 'active.jmdat',
-      maker_running: true,
-      coinjoin_in_process: false,
-      schedule: [['pending coinjoin']],
+    mocks.sessionInfo = {
+      walletSessionInfo: { loaded: true, active: true, walletFileName: 'active.jmdat' },
+      makerInfo: { running: true, offers: [] },
+      takerInfo: { running: true },
     }
   })
 
@@ -155,5 +155,24 @@ describe('LoginPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'reload' }))
     expect(mocks.listWalletsRefetch).toHaveBeenCalled()
+  })
+
+  it('reports a running coinjoin while only the taker is running', () => {
+    mocks.sessionInfo.makerInfo = { running: false, offers: [] }
+
+    render(<LoginPage />)
+
+    expect(screen.getByText('maker:false')).toBeInTheDocument()
+    expect(screen.getByText('coinjoin:true')).toBeInTheDocument()
+  })
+
+  it('reports no active wallet without a wallet file name of the session', () => {
+    mocks.sessionInfo.walletSessionInfo = { loaded: true, active: false }
+    mocks.sessionInfo.takerInfo = { running: false }
+
+    render(<LoginPage />)
+
+    expect(screen.getByText(/^active:$/)).toBeInTheDocument()
+    expect(screen.getByText('coinjoin:false')).toBeInTheDocument()
   })
 })

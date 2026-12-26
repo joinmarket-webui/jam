@@ -7,6 +7,7 @@ const meta: Meta<typeof CreateStepWalletDetails> = {
   tags: ['autodocs'],
   args: {
     mode: 'onChange',
+    walletSessionInfo: { loaded: true, active: false },
     onSubmit: async () => alert('Submit clicked!'),
     submitButtonText: () => 'Submit',
   },
@@ -18,19 +19,12 @@ type Story = StoryObj<typeof CreateStepWalletDetails>
 export const Default: Story = {
   args: {
     wallets: ['test.jmdat', 'Satoshi.jmdat'],
-    sessionInfo: undefined,
   },
 }
 
 export const WithActiveSession: Story = {
   args: {
     wallets: [],
-    sessionInfo: {
-      session: true,
-      wallet_name: 'Satoshi.jmdat',
-      maker_running: false,
-      coinjoin_in_process: false,
-      rescanning: false,
-    },
+    walletSessionInfo: { loaded: true, active: true, walletFileName: 'Satoshi.jmdat' },
   },
 }

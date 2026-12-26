@@ -24,7 +24,6 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
-import { useStore } from 'zustand'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CurrencySymbol } from '@/components/ui/jam/CurrencySymbol'
 import { LanguageSelector } from '@/components/ui/jam/LanguageSelector'
@@ -38,8 +37,8 @@ import { useJamDisplayContext } from '@/context/JamDisplayContext'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
 import { useTheme } from '@/hooks/useTheme'
 import { cn, type WalletFileName } from '@/lib/utils'
-import { authStore } from '@/store/authStore'
-import { jamSettingsStore } from '@/store/jamSettingsStore'
+import { useAuthStore } from '@/store/authStore'
+import { useJamSettingsStore } from '@/store/jamSettingsStore'
 import { Badge } from '../ui/badge'
 import { Address } from '../ui/jam/Address'
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs'
@@ -98,7 +97,7 @@ export const SettingsBasicContent = ({ walletFileName, onLockWallet }: SettingBa
   const [showSeedDialog, setShowSeedDialog] = useState(false)
   const [showXpubsDialog, setShowXpubsDialog] = useState(false)
   const [showFeeConfigDialog, setShowFeeConfigDialog] = useState(false)
-  const hashedPassword = useStore(authStore, (state) => state.state?.hashed_password)
+  const hashedPassword = useAuthStore((store) => store.state?.hashed_password)
 
   const lockWalletMutation = useMutation({
     mutationFn: async ({ navigate, t }: { navigate: NavigateFunction; t: TFunction<'translation', undefined> }) => {
@@ -280,7 +279,8 @@ export const SettingsAdvancedContent = ({ walletFileName }: SettingsAdvancedCont
   const { t } = useTranslation()
   const { addressChunkingEnabled, toggleAddressChunking } = useJamDisplayContext()
   const [showSignMessageDialog, setShowSignMessageDialog] = useState(false)
-  const jamSettings = useStore(jamSettingsStore)
+  const jamSettings = useJamSettingsStore((store) => store.state)
+  const updateJamSettings = useJamSettingsStore((store) => store.update)
 
   return (
     <>
@@ -347,13 +347,13 @@ export const SettingsAdvancedContent = ({ walletFileName }: SettingsAdvancedCont
           <SettingsSwitch
             icon={SparklesIcon}
             title={t(
-              jamSettings.state.expertFeatures
+              jamSettings.expertFeatures
                 ? 'settings.use_expert_features_enabled'
                 : 'settings.use_expert_features_disabled',
             )}
-            checked={!!jamSettings.state.expertFeatures}
+            checked={!!jamSettings.expertFeatures}
             onCheckedChange={(checked) => {
-              jamSettings.update({ expertFeatures: checked ? {} : undefined })
+              updateJamSettings({ expertFeatures: checked ? {} : undefined })
             }}
           />
           <Separator className="opacity-50" />
@@ -361,12 +361,12 @@ export const SettingsAdvancedContent = ({ walletFileName }: SettingsAdvancedCont
             icon={HandCoinsIcon}
             title={t('settings.use_expert_custom_earn_fee_values_title')}
             subtitle={t('settings.use_expert_custom_earn_fee_values_description')}
-            disabled={!jamSettings.state.expertFeatures}
-            checked={jamSettings.state.expertFeatures?.['custom-earn-fee-values'] === true}
+            disabled={!jamSettings.expertFeatures}
+            checked={jamSettings.expertFeatures?.['custom-earn-fee-values'] === true}
             onCheckedChange={(checked) => {
-              jamSettings.update({
+              updateJamSettings({
                 expertFeatures: {
-                  ...jamSettings.state.expertFeatures,
+                  ...jamSettings.expertFeatures,
                   'custom-earn-fee-values': checked,
                 },
               })
@@ -385,14 +385,14 @@ export const SettingsAdvancedContent = ({ walletFileName }: SettingsAdvancedCont
             icon={FlaskConicalIcon}
 
             title={t(
-              jamSettings.state.previewFeatures
+              jamSettings.previewFeatures
                 ? 'settings.use_feature_preview_enabled'
                 : 'settings.use_feature_preview_disabled',
             )}
             disabled={!isDevMode()}
-            checked={!!jamSettings.state.previewFeatures}
+            checked={!!jamSettings.previewFeatures}
             onCheckedChange={(checked) => {
-              jamSettings.update({ previewFeatures: checked ? {} : undefined })
+              updateJamSettings({ previewFeatures: checked ? {} : undefined })
             }}
           />
           <Separator className="opacity-50" />
@@ -403,12 +403,12 @@ export const SettingsAdvancedContent = ({ walletFileName }: SettingsAdvancedCont
                 Transaction History <Badge variant="muted">{t('global.preview')}</Badge>
               </>
             }
-            disabled={!jamSettings.state.previewFeatures}
-            checked={jamSettings.state.previewFeatures?.['tx-history'] === true}
+            disabled={!jamSettings.previewFeatures}
+            checked={jamSettings.previewFeatures?.['tx-history'] === true}
             onCheckedChange={(checked) => {
-              jamSettings.update({
+              updateJamSettings({
                 previewFeatures: {
-                  ...jamSettings.state.previewFeatures,
+                  ...jamSettings.previewFeatures,
                   'tx-history': checked,
                 },
               })
@@ -429,12 +429,12 @@ export const SettingsAdvancedContent = ({ walletFileName }: SettingsAdvancedCont
                 icon={TerminalIcon}
                 title="Enable Developer Mode"
                 disabled={!isDevMode()}
-                checked={jamSettings.state.developerMode}
+                checked={jamSettings.developerMode}
                 onCheckedChange={(checked) => {
-                  jamSettings.update({ developerMode: checked })
+                  updateJamSettings({ developerMode: checked })
                 }}
               />
-              {jamSettings.state.developerMode && (
+              {jamSettings.developerMode && (
                 <>
                   <Separator className="opacity-50" />
                   <SettingsLink

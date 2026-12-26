@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AppNavbar } from './AppNavbar'
 
@@ -9,8 +9,10 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
+const navigate = vi.hoisted(() => vi.fn())
+
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   Link: ({ children, to }: { children?: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 
@@ -46,22 +48,26 @@ describe('AppNavbar lock/logout toggle', () => {
   })
 
   it('shows "logout" and hides "lock wallet" while the maker is running', () => {
-    render(
-      <AppNavbar
-        {...defaults}
-        sessionInfo={{ maker_running: true, coinjoin_in_process: false, schedule: undefined }}
-      />,
-    )
+    render(<AppNavbar {...defaults} makerInfo={{ running: true }} takerInfo={{ running: false }} />)
 
     expect(queryLogoutButton()).toBeInTheDocument()
     expect(queryLockWalletButton()).not.toBeInTheDocument()
   })
 
   it('shows "logout" and hides "lock wallet" while a taker coinjoin is running', () => {
+    render(<AppNavbar {...defaults} makerInfo={{ running: false }} takerInfo={{ running: true }} />)
+
+    expect(queryLogoutButton()).toBeInTheDocument()
+    expect(queryLockWalletButton()).not.toBeInTheDocument()
+  })
+
+  it('shows "logout" and hides "lock wallet" while the scheduler is running', () => {
     render(
       <AppNavbar
         {...defaults}
-        sessionInfo={{ maker_running: false, coinjoin_in_process: true, schedule: undefined }}
+        makerInfo={{ running: false }}
+        takerInfo={{ running: true }}
+        schedulerInfo={{ running: true }}
       />,
     )
 
@@ -69,17 +75,59 @@ describe('AppNavbar lock/logout toggle', () => {
     expect(queryLockWalletButton()).not.toBeInTheDocument()
   })
 
-  it('shows "logout" and hides "lock wallet" while the scheduler is running', () => {
-    render(<AppNavbar {...defaults} sessionInfo={{ maker_running: false, coinjoin_in_process: true, schedule: [] }} />)
+  it('shows "logout" and hides "lock wallet" while only the taker status reports a running taker', () => {
+    render(<AppNavbar {...defaults} takerInfo={{ running: true }} />)
 
     expect(queryLogoutButton()).toBeInTheDocument()
     expect(queryLockWalletButton()).not.toBeInTheDocument()
   })
 
   it('shows "logout" and hides "lock wallet" while a rescan is in progress', () => {
-    render(<AppNavbar {...defaults} rescanInfo={{ rescanning: true, progress: undefined, updatedAt: Date.now() }} />)
+    render(<AppNavbar {...defaults} rescanInfo={{ rescanning: true, progress: undefined }} />)
 
     expect(queryLogoutButton()).toBeInTheDocument()
     expect(queryLockWalletButton()).not.toBeInTheDocument()
+  })
+})
+
+const clickJoiningIndicator = () => fireEvent.click(screen.getByRole('button', { name: 'navbar.joining_in_progress' }))
+
+describe('AppNavbar joining indicator', () => {
+  it('leads to the sweep page while the scheduler is running', () => {
+    navigate.mockClear()
+    render(
+      <AppNavbar
+        {...defaults}
+        makerInfo={{ running: false }}
+        takerInfo={{ running: true }}
+        schedulerInfo={{ running: true }}
+      />,
+    )
+
+    clickJoiningIndicator()
+    expect(navigate).toHaveBeenCalledWith('/sweep')
+  })
+
+  it('leads to the send page while a single collaborative transaction is running', () => {
+    navigate.mockClear()
+    render(
+      <AppNavbar
+        {...defaults}
+        makerInfo={{ running: false }}
+        takerInfo={{ running: true }}
+        schedulerInfo={{ running: false }}
+      />,
+    )
+
+    clickJoiningIndicator()
+    expect(navigate).toHaveBeenCalledWith('/send')
+  })
+
+  it('leads to the earn page while only the maker is running', () => {
+    navigate.mockClear()
+    render(<AppNavbar {...defaults} makerInfo={{ running: true }} takerInfo={{ running: false }} />)
+
+    clickJoiningIndicator()
+    expect(navigate).toHaveBeenCalledWith('/earn')
   })
 })

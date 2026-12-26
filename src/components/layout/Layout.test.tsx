@@ -5,10 +5,6 @@ import type { useQueryJamInfo } from '@/hooks/useQueryJamInfo'
 import { parseSemanticVersion, UNKNOWN_VERSION, type WalletFileName } from '@/lib/utils'
 import { Layout } from './Layout'
 
-type SessionState = {
-  block_height?: number
-}
-
 const mocks = vi.hoisted(() => ({
   cheatsheetOpen: false,
   navigate: vi.fn(),
@@ -44,7 +40,8 @@ vi.mock('@/components/layout/AppNavbar', () => ({
   AppNavbar: ({
     onLockWallet,
     onLogout,
-    sessionInfo,
+    makerInfo,
+    takerInfo,
     sidebarTrigger,
     theme,
     toggleTheme,
@@ -53,7 +50,8 @@ vi.mock('@/components/layout/AppNavbar', () => ({
   }: {
     onLockWallet: () => Promise<void>
     onLogout: () => Promise<void>
-    sessionInfo?: SessionState
+    makerInfo?: { running: boolean }
+    takerInfo?: { running: boolean }
     sidebarTrigger: ReactNode
     theme: string
     toggleTheme: () => void
@@ -61,7 +59,7 @@ vi.mock('@/components/layout/AppNavbar', () => ({
     walletName: string
   }) => (
     <nav>
-      navbar:{theme}:{walletName}:{totalBalance}:{sessionInfo?.block_height}
+      navbar:{theme}:{walletName}:{totalBalance}:maker={String(makerInfo?.running)}:taker={String(takerInfo?.running)}
       {sidebarTrigger}
       <button type="button" onClick={toggleTheme}>
         toggle-theme
@@ -124,11 +122,11 @@ vi.mock('@/components/ui/use-sidebar', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: { block_height: 123 } as SessionState,
-    updateSessionInfo: vi.fn(),
-  }),
-  useRescanStatus: () => ({
+  useJamSessionInfoContext: () => ({
+    blockHeight: 123,
+    schedulerInfo: { running: false },
+    makerInfo: { running: true, offers: [] },
+    takerInfo: { running: false },
     rescanInfo: undefined,
   }),
 }))
@@ -212,6 +210,7 @@ describe('Layout', () => {
     )
 
     expect(screen.getByText('page-content')).toBeInTheDocument()
+    expect(screen.getByText(/:maker=true:taker=false$/)).toBeInTheDocument()
     expect(screen.getByText('footer;blockHeight:=123;backenVersion:=unknown;backendName:=mocked')).toBeInTheDocument()
     expect(screen.getByText('sidebar:right')).toBeInTheDocument()
     expect(screen.getByText('tour-enabled:true')).toBeInTheDocument()

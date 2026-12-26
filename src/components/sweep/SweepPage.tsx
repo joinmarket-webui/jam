@@ -28,7 +28,7 @@ import { PageLoading } from '@/components/ui/jam/PageLoading'
 import PageTitle from '@/components/ui/jam/PageTitle'
 import * as JAM from '@/constants/jam'
 import type { TumblerParameters } from '@/constants/jm'
-import { useRawJmSession, useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import { useDetectNetwork, useJamWalletInfoContext } from '@/context/JamWalletInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { useFeeConfigValidation } from '@/hooks/useFeeConfigValidation'
@@ -59,14 +59,12 @@ export const SweepPage = ({ walletFileName }: SweepPageProps) => {
   const { t } = useTranslation()
   const client = useApiClient()
   const {
+    walletSessionInfo: { loaded: sessionLoaded },
     rescanInfo,
     makerInfo: { running: makerRunning },
-    takerInfo: {
-      running: takerRunning,
-      scheduler: { running: schedulerRunning },
-    },
+    takerInfo: { running: takerRunning },
+    schedulerInfo: { running: schedulerRunning },
   } = useJamSessionInfoContext()
-  const { jmSession } = useRawJmSession()
   const walletInfo = useJamWalletInfoContext()
   const { network } = useDetectNetwork()
   const { enabled: isDeveloperMode } = useDeveloperMode()
@@ -275,7 +273,7 @@ export const SweepPage = ({ walletFileName }: SweepPageProps) => {
     })
   }
 
-  if (!jmSession || feeConfigValidation.isLoading || walletInfo.isLoading) {
+  if (!sessionLoaded || feeConfigValidation.isLoading || walletInfo.isLoading) {
     return <PageLoading />
   }
 
@@ -314,8 +312,17 @@ export const SweepPage = ({ walletFileName }: SweepPageProps) => {
           subtitle={t('scheduler.subtitle')}
         />
 
-        {feeConfigValidation.maxFeesConfigMissing && (
-          <FeeConfigErrorAlert onOpenFeeConfig={() => setShowFeeConfigDialog(true)} className="mb-4" />
+        {(feeConfigValidation.maxFeesConfigMissing || feeConfigValidation.loadError !== null) && (
+          <FeeConfigErrorAlert
+            onOpenFeeConfig={() => setShowFeeConfigDialog(true)}
+            loadError={feeConfigValidation.loadError}
+            onRetry={() => {
+              feeConfigValidation.refetchAll().catch(() => {
+                // a failed retry is reported as load error
+              })
+            }}
+            className="mb-4"
+          />
         )}
 
         {!makerRunning &&

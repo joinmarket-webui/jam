@@ -16,10 +16,11 @@ type Holders = {
   expiresAt?: number
   authRevision?: number
   developerMode: boolean
-  jmSession: Record<string, unknown>
+  makerRunning: boolean
   rescanning: boolean
   blockHeight?: number
   takerRunning: boolean
+  schedulerRunning: boolean
   utxosHashHex: string
 }
 
@@ -31,8 +32,6 @@ const {
   navigateStub,
   refetchWalletBalance,
   mutateAsync,
-  refetchAllFeeConfig,
-  clearJmConfig,
   lockT,
   getErrorReasonMock,
 } = vi.hoisted(() => {
@@ -42,10 +41,11 @@ const {
     refreshToken: 'refresh',
     expiresAt: Date.now() + 1_800_000,
     developerMode: false,
-    jmSession: { maker_running: true, coinjoin_in_process: false, schedule: [] },
+    makerRunning: true,
     rescanning: false,
     blockHeight: 100,
     takerRunning: false,
+    schedulerRunning: false,
     utxosHashHex: 'initial-hash',
   }
   return {
@@ -56,8 +56,6 @@ const {
     navigateStub: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     refetchWalletBalance: vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined),
     mutateAsync: vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined),
-    refetchAllFeeConfig: vi.fn<() => Promise<unknown>>().mockResolvedValue([]),
-    clearJmConfig: vi.fn(),
     lockT: vi.fn((key: string) => key),
     getErrorReasonMock: vi.fn((_error: unknown, _fallback: string) => 'reason'),
   }
@@ -102,18 +100,17 @@ vi.mock('@/store/authStore', () => {
         update: updateAuth,
       }),
     },
+    useAuthStore: (selector: (store: unknown) => unknown) =>
+      selector({ state: getSnapshot(), clear: clearAuth, update: updateAuth }),
     computeAuthExpiresAt: (expiresInSeconds: number | undefined) =>
       Date.now() + (expiresInSeconds !== undefined ? expiresInSeconds * 1_000 : 1_800_000),
   }
 })
 
-vi.mock('@/store/jmConfigStore', () => ({
-  jmConfigStore: { getState: () => ({ clear: clearJmConfig }) },
-}))
-
 const mockJmTxStoreState = { state: {} }
 vi.mock('./store/jmTxStore', () => ({
   jmTxStore: { getState: () => mockJmTxStoreState },
+  useJmTxStore: <T,>(selector: (store: typeof mockJmTxStoreState) => T): T => selector(mockJmTxStoreState),
 }))
 
 vi.mock('@/store/jamSettingsStore', () => ({
@@ -163,19 +160,14 @@ vi.mock('./lib/errorReason', () => ({
 }))
 
 vi.mock('@/hooks/useApiClient', () => ({ useApiClient: () => ({}) }))
-vi.mock('@/hooks/useFeeConfigValidation', () => ({
-  useFeeConfigValidation: () => ({ refetchAll: refetchAllFeeConfig }),
-}))
 vi.mock('@/hooks/useRefreshSession', () => ({ useRefreshSession: () => undefined }))
 
 vi.mock('./context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: holders.jmSession,
-    updateSessionInfo: vi.fn(),
-  }),
   useJamSessionInfoContext: () => ({
     blockHeight: holders.blockHeight,
+    makerInfo: { running: holders.makerRunning, offers: [] },
     takerInfo: { running: holders.takerRunning },
+    schedulerInfo: { running: holders.schedulerRunning },
     rescanInfo: { rescanning: holders.rescanning },
   }),
 }))
@@ -272,10 +264,11 @@ describe('App', () => {
     holders.refreshToken = 'refresh'
     holders.expiresAt = Date.now() + 1_800_000
     holders.developerMode = false
-    holders.jmSession = { maker_running: true, coinjoin_in_process: false, schedule: [] }
+    holders.makerRunning = true
     holders.rescanning = false
     holders.blockHeight = 100
     holders.takerRunning = false
+    holders.schedulerRunning = false
     holders.utxosHashHex = 'initial-hash'
   })
 
@@ -324,15 +317,13 @@ describe('App', () => {
     fireEvent.click(screen.getByTestId('confirm-lock'))
     await waitFor(() => expect(mutateAsync).toHaveBeenCalled())
     expect(clearAuth).toHaveBeenCalled()
-    expect(clearJmConfig).toHaveBeenCalled()
+    expect(queryClientClear).toHaveBeenCalled()
   })
 
   it('opens the lock wallet dialog when schedule is running and confirms locking', async () => {
-    holders.jmSession = {
-      maker_running: false,
-      coinjoin_in_process: false,
-      schedule: [{ id: '1' }],
-    }
+    holders.makerRunning = false
+    holders.takerRunning = true
+    holders.schedulerRunning = true
     render(<App />)
     await waitFor(() => expect(screen.getByText('lock')).toBeInTheDocument())
 
@@ -346,8 +337,20 @@ describe('App', () => {
     expect(clearAuth).toHaveBeenCalled()
   })
 
+  it('opens the lock wallet dialog with the coinjoin warning while only the taker is running', async () => {
+    holders.makerRunning = false
+    holders.takerRunning = true
+    render(<App />)
+    await waitFor(() => expect(screen.getByText('lock')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByText('lock'))
+    await waitFor(() => expect(screen.getByTestId('confirm-lock')).toBeInTheDocument())
+    expect(screen.getByTestId('lock-dialog')).toHaveAttribute('data-coinjoin-in-progress', 'true')
+    expect(screen.getByTestId('lock-dialog')).toHaveAttribute('data-scheduler-running', 'false')
+  })
+
   it('shows the reason when locking the wallet fails', async () => {
-    holders.jmSession = { maker_running: false, coinjoin_in_process: false, schedule: [] }
+    holders.makerRunning = false
     vi.spyOn(console, 'error').mockImplementation(() => {})
     // API errors reach the UI as plain objects (see `normalizeAppError`), not as `Error` instances
     const lockError = { message: 'Wallet is busy', error_message: 'Wallet is busy', context: {} }
@@ -370,21 +373,7 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByText('logout')).toBeInTheDocument())
     fireEvent.click(screen.getByText('logout'))
     await waitFor(() => expect(clearAuth).toHaveBeenCalled())
-    expect(clearJmConfig).toHaveBeenCalled()
-  })
-
-  it('refetches the fee config when a wallet is unlocked', async () => {
-    render(<App />)
-    await waitFor(() => expect(screen.getByText('main-wallet-page')).toBeInTheDocument())
-    expect(refetchAllFeeConfig).toHaveBeenCalled()
-  })
-
-  it('does not toast a cancelled initial fee-config load', async () => {
-    refetchAllFeeConfig.mockRejectedValueOnce(new CancelledError())
-    render(<App />)
-    await waitFor(() => expect(screen.getByText('main-wallet-page')).toBeInTheDocument())
-    expect(refetchAllFeeConfig).toHaveBeenCalled()
-    expect(toast.error).not.toHaveBeenCalled()
+    expect(queryClientClear).toHaveBeenCalled()
   })
 
   it('includes developer routes when developer mode is enabled', async () => {
@@ -531,7 +520,7 @@ describe('WalletInfoAutoReload', () => {
     holders.walletFileName = 'wallet.jmdat'
     holders.token = 'tok'
     holders.refreshToken = 'refresh'
-    holders.jmSession = { maker_running: true, coinjoin_in_process: false, schedule: [] }
+    holders.makerRunning = true
     holders.utxosHashHex = 'initial-hash'
     holders.takerRunning = false
   })
