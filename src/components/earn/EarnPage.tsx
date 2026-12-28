@@ -255,6 +255,19 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
     return <PageLoading />
   }
 
+  const stopButton = (
+    <Button type="button" onClick={() => void onStop()} className="w-full" size="lg" disabled={stopMaker.isPending}>
+      {isWaitingMakerStop ? (
+        <>
+          <Spinner className="motion-reduce:hidden" />
+          {t('earn.text_stopping')}
+        </>
+      ) : (
+        <>{t('earn.button_stop')}</>
+      )}
+    </Button>
+  )
+
   return (
     <div className="mx-auto max-w-4xl space-y-3 p-4" ref={pageTopElementRef}>
       <PageTitle title={t('earn.title')} subtitle={t('earn.subtitle')}>
@@ -305,10 +318,14 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
         </Alert>
       )}
       {waitingForOfferUpdate && (
-        <Alert variant="default" className="motion-safe:animate-in blur-in my-2">
-          <Spinner className="motion-reduce:hidden" />
-          <AlertTitle>{t('earn.alert_loading_offer')}</AlertTitle>
-        </Alert>
+        <>
+          <Alert variant="default" className="motion-safe:animate-in blur-in my-2">
+            <Spinner className="motion-reduce:hidden" />
+            <AlertTitle>{t('earn.alert_loading_offer')}</AlertTitle>
+            <AlertDescription>{t('earn.alert_loading_offer_description')}</AlertDescription>
+          </Alert>
+          {stopButton}
+        </>
       )}
 
       {!isWaitingMakerStart && !isWaitingMakerStop && !makerRunning && earnPreconditionWarning && (
@@ -332,16 +349,7 @@ export const EarnPage = ({ walletFileName }: EarnPageProps) => {
           orderbookOffer={currentOrderbookOffer}
           fidelityBond={currentOrderbookFidelityBond}
         >
-          <Button type="button" onClick={() => void onStop()} className="w-full" size="lg">
-            {isWaitingMakerStop ? (
-              <>
-                <Spinner className="motion-reduce:hidden" />
-                {t('earn.text_stopping')}
-              </>
-            ) : (
-              <>{t('earn.button_stop')}</>
-            )}
-          </Button>
+          {stopButton}
         </OfferCard>
       )}
 

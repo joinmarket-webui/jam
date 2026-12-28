@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OFFER_FEE_ABS_DEFAULT, OFFER_MINSIZE_DEFAULT } from '@/constants/jam'
@@ -178,6 +178,47 @@ describe('EarnForm', () => {
 
     expect(await screen.findByText('earn.feedback_invalid_min_amount_insufficient_funds')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  // the maker reserves 27_301 sats and needs a maximum amount greater than the minimum amount
+  it.each([
+    { balance: 100_000 + 27_302, submits: true },
+    { balance: 100_000 + 27_301, submits: false },
+  ])('checks if a jar with $balance sats is sufficient for a free offer', async ({ balance, submits }) => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+
+    render(<EarnForm isWaitingMakerStart={false} offerMinsizeMax={balance} onSubmit={onSubmit} fidelityBonds={[]} />)
+
+    await user.click(screen.getByRole('button', { name: 'earn.earn_options' }))
+    await user.click(screen.getByRole('button', { name: 'earn.button_start' }))
+
+    if (submits) {
+      expect(onSubmit).toHaveBeenCalled()
+    } else {
+      expect(await screen.findByText('earn.feedback_invalid_min_amount_range')).toBeInTheDocument()
+      expect(onSubmit).not.toHaveBeenCalled()
+    }
+  })
+
+  it('updates the feedback of the minimum amount when the offer type changes', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <EarnForm
+        isWaitingMakerStart={false}
+        offerMinsizeMax={OFFER_MINSIZE_DEFAULT}
+        onSubmit={vi.fn()}
+        fidelityBonds={[{} as Utxo]}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'earn.earn_options' }))
+    await user.click(screen.getByRole('button', { name: 'earn.button_start' }))
+    expect(await screen.findByText('earn.feedback_invalid_min_amount_range')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'earn.radio_abs_offer_label' }))
+    await waitFor(() => expect(screen.queryByText('earn.feedback_invalid_min_amount_range')).not.toBeInTheDocument())
   })
 
   it('renders waiting state', async () => {

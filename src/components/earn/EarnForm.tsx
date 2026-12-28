@@ -16,7 +16,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import * as JAM from '@/constants/jam'
-import { OFFERTYPE_ABS, OFFERTYPE_REL, type OfferType } from '@/constants/jm'
+import { JM_DUST_THRESHOLD, OFFERTYPE_ABS, OFFERTYPE_REL, type OfferType } from '@/constants/jm'
 import { useJamDisplayContext } from '@/context/JamDisplayContext'
 import type { Utxo } from '@/hooks/useQueryUtxos'
 import { cn, factorToPercentage, isValidInteger, isValidNumber } from '@/lib/utils'
@@ -186,6 +186,10 @@ export function EarnForm({
   const { isPrivate, hiddenAmountPlaceholder } = useJamDisplayContext()
   // the upper limit is the largest confirmed jar balance, hence it must not be shown if balances are hidden
   const offerMinsizeMaxText = isPrivate ? hiddenAmountPlaceholder : offerMinsizeMax.toLocaleString()
+  // the maker reserves `JM_DUST_THRESHOLD + 1` sats for its change output, and only creates an offer if the
+  // remaining amount is greater than the minimum amount. a fee adds to the balance, so this is for free offers only
+  const freeOfferMinsizeMax = Math.max(0, offerMinsizeMax - (JM_DUST_THRESHOLD + 2))
+  const freeOfferMinsizeMaxText = isPrivate ? hiddenAmountPlaceholder : freeOfferMinsizeMax.toLocaleString()
 
   const schema = useMemo(
     () =>
@@ -209,10 +213,21 @@ export function EarnForm({
                 minAmountMax: offerMinsizeMaxText,
               }),
             )
+            .when('offerType', {
+              is: OFFERTYPE_FREE,
+              then: (schema) =>
+                schema.max(
+                  freeOfferMinsizeMax,
+                  t('earn.feedback_invalid_min_amount_range', {
+                    minAmountMin: JAM.OFFER_MINSIZE_MIN.toLocaleString(),
+                    minAmountMax: freeOfferMinsizeMaxText,
+                  }),
+                ),
+            })
             .required(t('earn.feedback_invalid_min_amount')),
         }),
       ),
-    [t, fidelityBonds, offerMinsizeMax, offerMinsizeMaxText],
+    [t, fidelityBonds, offerMinsizeMax, offerMinsizeMaxText, freeOfferMinsizeMax, freeOfferMinsizeMaxText],
   )
 
   const {
@@ -221,6 +236,7 @@ export function EarnForm({
     handleSubmit,
     formState: { errors, isSubmitting },
     setValue,
+    trigger,
   } = useForm<EarnFormValues, unknown, EarnFormValues>({
     mode: 'onSubmit',
     defaultValues: FORM_INPUT_DEFAULT_VALUES,
@@ -230,6 +246,9 @@ export function EarnForm({
   const watchOfferType = useWatch({ control, name: 'offerType' })
   const watchOfferAbsoluteFee = useWatch({ control, name: 'offerAbsoluteFee' })
   const watchOfferRelativeFeeInPercent = useWatch({ control, name: 'offerRelativeFeeInPercent' })
+
+  const isFreeOffer = watchOfferType === OFFERTYPE_FREE
+  const minAmountMax = isFreeOffer ? freeOfferMinsizeMax : offerMinsizeMax
 
   const collapsibleFormElementsValid = [errors.offerMinAmount].every((it) => it === undefined)
 
@@ -246,6 +265,8 @@ export function EarnForm({
               shouldTouch: true, // update touched fields form state
               shouldDirty: true, // update dirty and dirty fields form state
             })
+            // the maximum of the minimum amount depends on the offer type
+            if (errors.offerMinAmount) void trigger('offerMinAmount')
           }}
           disabled={disabled}
         />
@@ -380,7 +401,7 @@ export function EarnForm({
                     disabled,
                   })}
                   type="number"
-                  max={isPrivate ? undefined : offerMinsizeMax}
+                  max={isPrivate ? undefined : minAmountMax}
                   step={1}
                   placeholder={t('earn.placeholder_min_amount_input')}
                 />
@@ -389,7 +410,7 @@ export function EarnForm({
 
               {errors.offerMinAmount && (
                 <FieldError>
-                  {offerMinsizeMax < JAM.OFFER_MINSIZE_MIN ? (
+                  {minAmountMax < JAM.OFFER_MINSIZE_MIN ? (
                     <>{t('earn.feedback_invalid_min_amount_insufficient_funds')}</>
                   ) : (
                     <>
@@ -397,7 +418,7 @@ export function EarnForm({
                       {errors.offerMinAmount.type === 'min' || errors.offerMinAmount.type === 'max'
                         ? t('earn.feedback_invalid_min_amount_range', {
                             minAmountMin: JAM.OFFER_MINSIZE_MIN.toLocaleString(),
-                            minAmountMax: offerMinsizeMaxText,
+                            minAmountMax: isFreeOffer ? freeOfferMinsizeMaxText : offerMinsizeMaxText,
                           })
                         : errors.offerMinAmount.message || t('earn.feedback_invalid_min_amount')}
                     </>

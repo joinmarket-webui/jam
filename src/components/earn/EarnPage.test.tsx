@@ -639,14 +639,33 @@ describe('EarnPage', () => {
     expect(screen.getByText('submit-earn')).toBeDisabled()
   })
 
-  it('shows the loading-offer alert while the maker runs without an offer', () => {
+  it('disables the stop button only while the stop request is pending', () => {
+    setSession({ maker_running: true })
+    mocks.stopMutationState.isPending = true
+
+    const { rerender } = render(<EarnPage walletFileName="wallet.jmdat" />)
+    expect(screen.getByRole('button', { name: /earn.text_stopping/ })).toBeDisabled()
+
+    // the maker might have been started again before the session reported it as stopped
+    mocks.stopMutationState.isPending = false
+    mocks.stopMutationState.isSuccess = true
+    rerender(<EarnPage walletFileName="wallet.jmdat" />)
+    expect(screen.getByRole('button', { name: /earn.text_stopping/ })).toBeEnabled()
+  })
+
+  it('explains a missing offer and can stop the maker while it runs without one', async () => {
+    const user = userEvent.setup()
     setSession({ maker_running: true, offer_list: [] })
 
     render(<EarnPage walletFileName="wallet.jmdat" />)
 
     expect(screen.getByText('earn.alert_loading_offer')).toBeInTheDocument()
+    expect(screen.getByText('earn.alert_loading_offer_description')).toBeInTheDocument()
 
     expect(screen.getByText('submit-earn')).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'earn.button_stop' }))
+    expect(mocks.stopMakerRefetch).toHaveBeenCalledWith({ throwOnError: true })
   })
 
   it('shows the loading-offer alert while the maker reports no offers yet', () => {
@@ -655,7 +674,7 @@ describe('EarnPage', () => {
     render(<EarnPage walletFileName="wallet.jmdat" />)
 
     expect(screen.getByText('earn.alert_loading_offer')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'earn.button_stop' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'earn.button_stop' })).toBeInTheDocument()
   })
 
   it('warns when the spendable balance is only unconfirmed', () => {
