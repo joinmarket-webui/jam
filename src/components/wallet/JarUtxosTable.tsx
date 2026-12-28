@@ -208,7 +208,9 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
         align: 'right',
       },
     }),
-    columnHelper.accessor('tags', {
+    // the search only includes columns with text or numbers, hence not the array itself
+    columnHelper.accessor(({ tags }) => tags.map((it) => it.displayValue).join(' '), {
+      id: 'tags',
       header: () => t('jar_details.utxo_list.column_title_label_and_status'),
       cell: ({
         row: {
