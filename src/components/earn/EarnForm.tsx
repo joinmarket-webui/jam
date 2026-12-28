@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo } from 'react'
 import { yupResolver } from '@hookform/resolvers/yup'
 import type { TFunction } from 'i18next'
 import { AlertTriangleIcon, GiftIcon, HandshakeIcon, PercentIcon } from 'lucide-react'
@@ -19,7 +19,7 @@ import * as JAM from '@/constants/jam'
 import { JM_DUST_THRESHOLD, OFFERTYPE_ABS, OFFERTYPE_REL, type OfferType } from '@/constants/jm'
 import { useJamDisplayContext } from '@/context/JamDisplayContext'
 import type { Utxo } from '@/hooks/useQueryUtxos'
-import { cn, factorToPercentage, isValidInteger, isValidNumber } from '@/lib/utils'
+import { cn, factorToPercentage, isValidInteger, isValidNumber, percentageToFactor } from '@/lib/utils'
 import type { AmountSats } from '@/types/global'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion'
 
@@ -47,6 +47,31 @@ const FORM_INPUT_DEFAULT_VALUES: Required<EarnFormValues> = {
   offerRelativeFeeInPercent: factorToPercentage(JAM.OFFER_FEE_REL_DEFAULT),
   offerAbsoluteFee: JAM.OFFER_FEE_ABS_DEFAULT,
   offerMinAmount: JAM.OFFER_MINSIZE_DEFAULT,
+}
+
+// The maker reserves `JM_DUST_THRESHOLD + 1` sats for its change output, and only creates an offer if the
+// remaining amount is greater than the minimum amount. The fee is paid to the maker and adds to that amount.
+// The backend randomly lowers the maximum amount (by up to 10% by default), hence an offer is not guaranteed close
+// to the limit. For the same reason, a difference of 1 sat caused by rounding the relative fee is ignored.
+const calcOfferMinAmountMax = (
+  balance: AmountSats,
+  offerType: EarnFormValues['offerType'],
+  // fees entered by the user are strings
+  absoluteFee: AmountSats | string | null | undefined,
+  relativeFeeInPercent: number | string | null | undefined,
+): AmountSats => {
+  const available = balance - (JM_DUST_THRESHOLD + 1)
+  const fee = Number(absoluteFee)
+  const feeFactor = percentageToFactor(Number(relativeFeeInPercent))
+
+  let maxAmount = available
+  // invalid fees are ignored, as there is separate feedback for them
+  if (offerType === OFFERTYPE_ABS && isValidInteger(fee) && fee >= JAM.OFFER_FEE_ABS_MIN) {
+    maxAmount = available + fee
+  } else if (offerType === OFFERTYPE_REL && feeFactor >= JAM.OFFER_FEE_REL_MIN && feeFactor <= JAM.OFFER_FEE_REL_MAX) {
+    maxAmount = Math.floor(available / (1 - feeFactor))
+  }
+  return Math.max(0, Math.min(maxAmount - 1, balance))
 }
 
 const earnFormBaseSchema = (fidelityBonds: Utxo[], t: TFunction) => {
@@ -184,12 +209,6 @@ export function EarnForm({
 }: EarnFormProps) {
   const { t } = useTranslation()
   const { isPrivate, hiddenAmountPlaceholder } = useJamDisplayContext()
-  // the upper limit is the largest confirmed jar balance, hence it must not be shown if balances are hidden
-  const offerMinsizeMaxText = isPrivate ? hiddenAmountPlaceholder : offerMinsizeMax.toLocaleString()
-  // the maker reserves `JM_DUST_THRESHOLD + 1` sats for its change output, and only creates an offer if the
-  // remaining amount is greater than the minimum amount. a fee adds to the balance, so this is for free offers only
-  const freeOfferMinsizeMax = Math.max(0, offerMinsizeMax - (JM_DUST_THRESHOLD + 2))
-  const freeOfferMinsizeMaxText = isPrivate ? hiddenAmountPlaceholder : freeOfferMinsizeMax.toLocaleString()
 
   const schema = useMemo(
     () =>
@@ -199,42 +218,28 @@ export function EarnForm({
             .number()
             .transform((value) => (isValidInteger(value) ? value : null))
             .integer(t('earn.feedback_invalid_min_amount'))
-            .min(
-              JAM.OFFER_MINSIZE_MIN,
-              t('earn.feedback_invalid_min_amount_range', {
-                minAmountMin: JAM.OFFER_MINSIZE_MIN.toLocaleString(),
-                minAmountMax: offerMinsizeMaxText,
-              }),
-            )
-            .max(
-              offerMinsizeMax,
-              t('earn.feedback_invalid_min_amount_range', {
-                minAmountMin: JAM.OFFER_MINSIZE_MIN.toLocaleString(),
-                minAmountMax: offerMinsizeMaxText,
-              }),
-            )
-            .when('offerType', {
-              is: OFFERTYPE_FREE,
-              then: (schema) =>
-                schema.max(
-                  freeOfferMinsizeMax,
-                  t('earn.feedback_invalid_min_amount_range', {
-                    minAmountMin: JAM.OFFER_MINSIZE_MIN.toLocaleString(),
-                    minAmountMax: freeOfferMinsizeMaxText,
-                  }),
-                ),
+            .when(['offerType', 'offerAbsoluteFee', 'offerRelativeFeeInPercent'], (values, schema) => {
+              const [offerType, absoluteFee, relativeFeeInPercent] = values as [
+                EarnFormValues['offerType'],
+                AmountSats | null,
+                number | null,
+              ]
+              // the message is built at render time, as it contains the balance and depends on the private mode
+              return schema
+                .min(JAM.OFFER_MINSIZE_MIN)
+                .max(calcOfferMinAmountMax(offerMinsizeMax, offerType, absoluteFee, relativeFeeInPercent))
             })
             .required(t('earn.feedback_invalid_min_amount')),
         }),
       ),
-    [t, fidelityBonds, offerMinsizeMax, offerMinsizeMaxText, freeOfferMinsizeMax, freeOfferMinsizeMaxText],
+    [t, fidelityBonds, offerMinsizeMax],
   )
 
   const {
     control,
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitted, isSubmitting },
     setValue,
     trigger,
   } = useForm<EarnFormValues, unknown, EarnFormValues>({
@@ -247,8 +252,17 @@ export function EarnForm({
   const watchOfferAbsoluteFee = useWatch({ control, name: 'offerAbsoluteFee' })
   const watchOfferRelativeFeeInPercent = useWatch({ control, name: 'offerRelativeFeeInPercent' })
 
-  const isFreeOffer = watchOfferType === OFFERTYPE_FREE
-  const minAmountMax = isFreeOffer ? freeOfferMinsizeMax : offerMinsizeMax
+  const minAmountMax = calcOfferMinAmountMax(
+    offerMinsizeMax,
+    watchOfferType,
+    watchOfferAbsoluteFee,
+    watchOfferRelativeFeeInPercent,
+  )
+
+  // the limit depends on the balance, the offer type and the fee: update the feedback when it changes
+  useEffect(() => {
+    if (isSubmitted && !disabled) void trigger('offerMinAmount')
+  }, [isSubmitted, disabled, minAmountMax, trigger])
 
   const collapsibleFormElementsValid = [errors.offerMinAmount].every((it) => it === undefined)
 
@@ -265,8 +279,6 @@ export function EarnForm({
               shouldTouch: true, // update touched fields form state
               shouldDirty: true, // update dirty and dirty fields form state
             })
-            // the maximum of the minimum amount depends on the offer type
-            if (errors.offerMinAmount) void trigger('offerMinAmount')
           }}
           disabled={disabled}
         />
@@ -418,7 +430,8 @@ export function EarnForm({
                       {errors.offerMinAmount.type === 'min' || errors.offerMinAmount.type === 'max'
                         ? t('earn.feedback_invalid_min_amount_range', {
                             minAmountMin: JAM.OFFER_MINSIZE_MIN.toLocaleString(),
-                            minAmountMax: isFreeOffer ? freeOfferMinsizeMaxText : offerMinsizeMaxText,
+                            // based on the largest confirmed jar balance, hence it must not be shown in private mode
+                            minAmountMax: isPrivate ? hiddenAmountPlaceholder : minAmountMax.toLocaleString(),
                           })
                         : errors.offerMinAmount.message || t('earn.feedback_invalid_min_amount')}
                     </>
