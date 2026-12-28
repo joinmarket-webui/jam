@@ -1,17 +1,20 @@
 import type React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { OrderbookFidelityBond, OrderbookOffer } from '@/lib/api/orderbook'
 import { withTimeZone } from '@/test/withTimeZone'
 import { OrderbookContent } from './OrderbookContent'
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-    i18n: { t: (key: string) => key, language: 'en', resolvedLanguage: 'en' },
-  }),
-}))
+vi.mock('react-i18next', () => {
+  const t = (key: string, values?: { count: number; counterpartyCount: number }) =>
+    key === 'orderbook.text_orderbook_summary' && values
+      ? `${values.count} offers by ${values.counterpartyCount} counterparties`
+      : key
+  const i18n = { t, language: 'en', resolvedLanguage: 'en' }
+  return { useTranslation: () => ({ t, i18n }) }
+})
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
   useJamSessionInfoContext: () => ({
@@ -69,6 +72,23 @@ const renderWithOffers = async (value: OrderbookOffer[]) => {
 }
 
 describe('OrderbookContent market summary', () => {
+  it('clears the summary when a refresh returns no offers and updates it when offers return', async () => {
+    const user = userEvent.setup()
+    await renderWithOffers([offer('maker-a', 0, 1_000_000)])
+    const refresh = screen.getByTitle('global.refresh')
+
+    offers.current = []
+    await user.click(refresh)
+    expect(await screen.findByText('orderbook.alert_empty_orderbook')).toBeInTheDocument()
+    expect(screen.queryByText('orderbook.market_summary_title')).not.toBeInTheDocument()
+    expect(screen.getByText('0 offers by 0 counterparties')).toBeInTheDocument()
+
+    offers.current = [offer('maker-b', 0, 2_000_000), offer('maker-c', 0, 3_000_000)]
+    await user.click(refresh)
+    expect(await screen.findByText('2 offers by 2 counterparties')).toBeInTheDocument()
+    expect(screen.getByText(TOTAL_LIQUIDITY_LABEL).closest('p')).toHaveTextContent('5000000')
+  })
+
   it('sums the maximum offer size of every maker', async () => {
     const totalLiquidity = await renderWithOffers([
       offer('maker-a', 0, 1_000_000),
