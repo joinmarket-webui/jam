@@ -249,7 +249,7 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
       id: 'expand-col',
       cell: ({ row }) => {
         return row.getCanExpand() ? (
-          <Button size="sm" variant="outline" onClick={row.getToggleExpandedHandler()}>
+          <Button type="button" size="sm" variant="outline" onClick={row.getToggleExpandedHandler()}>
             {t('jar_details.utxo_list.row_button_details')}
             <ChevronDownIcon
               className={cn('text-muted-foreground size-4 transition-transform duration-200', {
