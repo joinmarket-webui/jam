@@ -244,7 +244,7 @@ export const OrderbookTable = ({
     getPageCount,
     getFilteredRowModel,
     resetRowSelection,
-    getPrePaginatedRowModel,
+    getCoreRowModel,
     resetRowPinning,
     ...table
   } = useTable({
@@ -272,17 +272,18 @@ export const OrderbookTable = ({
 
   useEffect(() => {
     resetRowPinning(true)
-    for (const row of getPrePaginatedRowModel().rows) {
+    // not the filtered rows: an offer hidden by the search must be pinned once it is shown again
+    for (const row of getCoreRowModel().rows) {
       row.pin(pinnedEntries.includes(row.original) ? 'top' : false)
     }
-  }, [resetRowPinning, getPrePaginatedRowModel, pinnedEntries])
+  }, [resetRowPinning, getCoreRowModel, pinnedEntries])
 
   useEffect(() => {
     resetRowSelection(true)
-    for (const row of getPrePaginatedRowModel().rows) {
+    for (const row of getCoreRowModel().rows) {
       row.toggleSelected(highlightedEntries.includes(row.original))
     }
-  }, [resetRowSelection, getPrePaginatedRowModel, highlightedEntries])
+  }, [resetRowSelection, getCoreRowModel, highlightedEntries])
 
   useEffect(() => {
     if (isShowAll) {

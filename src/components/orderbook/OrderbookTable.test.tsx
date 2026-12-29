@@ -224,6 +224,25 @@ describe('OrderbookTable', () => {
     debugSpy.mockRestore()
   })
 
+  it('pins and highlights offers hidden by the search', () => {
+    const tableEntries = [relativeEntry, absoluteEntry]
+    const ownEntries = [absoluteEntry]
+    const renderTable = (globalFilter: string) => (
+      <OrderbookTable
+        globalFilter={globalFilter}
+        tableEntries={tableEntries}
+        selectedEntries={ownEntries}
+        pinnedEntries={ownEntries}
+      />
+    )
+    const { rerender } = render(renderTable('maker-b'))
+    rerender(renderTable(''))
+
+    const firstRow = screen.getAllByRole('row')[1]
+    expect(firstRow).toHaveTextContent('maker-a')
+    expect(firstRow).toHaveClass('bg-brand-warning/25!')
+  })
+
   it('displays duplicate identity badge and tooltip when a counterparty has multiple offers', () => {
     const entry1 = makeEntry({
       counterparty: 'maker-duplicate',
