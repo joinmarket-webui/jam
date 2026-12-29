@@ -258,10 +258,9 @@ export function EarnForm({
           <Field data-invalid={errors.offerAbsoluteFee !== undefined}>
             <FieldLabel htmlFor="offerAbsoluteFee">
               {t('earn.label_abs_fee', {
-                fee:
-                  watchOfferAbsoluteFee !== undefined
-                    ? `(${watchOfferAbsoluteFee === 0 ? t('earn.text_abs_fee_zero') : `${watchOfferAbsoluteFee.toLocaleString()} sats`})`
-                    : '',
+                fee: isValidNumber(watchOfferAbsoluteFee)
+                  ? `(${watchOfferAbsoluteFee === 0 ? t('earn.text_abs_fee_zero') : `${watchOfferAbsoluteFee.toLocaleString()} sats`})`
+                  : '',
               })}
             </FieldLabel>
             <FieldDescription className="text-xs">{t('earn.description_abs_fee')}</FieldDescription>
@@ -270,6 +269,7 @@ export function EarnForm({
                 id="offerAbsoluteFee"
                 {...register('offerAbsoluteFee', {
                   disabled,
+                  valueAsNumber: true,
                 })}
                 type="number"
                 step={1}
@@ -309,7 +309,7 @@ export function EarnForm({
           <Field data-invalid={errors.offerRelativeFeeInPercent !== undefined}>
             <FieldLabel htmlFor="offerRelativeFeeInPercent">
               {t('earn.label_rel_fee', {
-                fee: watchOfferRelativeFeeInPercent !== undefined ? `(${watchOfferRelativeFeeInPercent}%)` : '',
+                fee: isValidNumber(watchOfferRelativeFeeInPercent) ? `(${watchOfferRelativeFeeInPercent}%)` : '',
               })}
             </FieldLabel>
             <FieldDescription className="text-xs">{t('earn.description_rel_fee')}</FieldDescription>
@@ -318,6 +318,7 @@ export function EarnForm({
                 id="offerRelativeFeeInPercent"
                 {...register('offerRelativeFeeInPercent', {
                   disabled,
+                  valueAsNumber: true,
                 })}
                 type="number"
                 step={factorToPercentage(JAM.OFFER_FEE_REL_STEP)}
