@@ -136,12 +136,6 @@ vi.mock('../ui/jam/Address', () => ({
   Address: ({ value }: { value: string }) => <span>{value}</span>,
 }))
 
-vi.mock('../ui/jam/CopyButton', () => ({
-  CopyButton: ({ value, disabled }: { value: string; disabled?: boolean }) => (
-    <button disabled={disabled}>copy:{value}</button>
-  ),
-}))
-
 vi.mock('./ReceiveForm', () => ({
   ReceiveForm: ({ jars, onSubmit }: { jars: Jar[]; onSubmit: (values: { source?: { fromJar?: number } }) => void }) => (
     <div>
@@ -207,12 +201,22 @@ describe('ReceivePage', () => {
     expect(badge).not.toHaveClass('bg-primary')
   })
 
-  it('copies the address', async () => {
+  it('clears the copy confirmation when a fresh address is shown', async () => {
+    const user = userEvent.setup()
+    mocks.getAddress.mockResolvedValueOnce({ data: { address: 'first-address' } })
+    mocks.getAddress.mockResolvedValueOnce({ data: { address: 'second-address' } })
     render(<ReceivePage walletFileName="wallet.jmdat" />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'receive.button_reveal_address' }))
+    await user.click(screen.getByRole('button', { name: 'receive.button_reveal_address' }))
+    await user.click(screen.getByRole('button', { name: 'global.button_copy_text' }))
+    expect(await navigator.clipboard.readText()).toBe('first-address')
+    expect(await screen.findByRole('button', { name: 'global.button_copy_text_confirmed' })).toBeInTheDocument()
 
-    await waitFor(() => expect(screen.getByText('copy:bc1qexample')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'receive.button_new_address' }))
+    expect(await screen.findByText('qr:second-address')).toBeInTheDocument()
+    const copy = screen.getByRole('button', { name: 'global.button_copy_text' })
+    await user.click(copy)
+    expect(await navigator.clipboard.readText()).toBe('second-address')
   })
 
   it('shares the address', async () => {
@@ -222,7 +226,7 @@ describe('ReceivePage', () => {
     render(<ReceivePage walletFileName="wallet.jmdat" />)
 
     await user.click(screen.getByRole('button', { name: 'receive.button_reveal_address' }))
-    await waitFor(() => expect(screen.getByText('copy:bc1qexample')).toBeInTheDocument())
+    expect(await screen.findByText('qr:bc1qexample')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'receive.button_share_address' }))
 

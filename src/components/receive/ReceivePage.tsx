@@ -212,6 +212,7 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
             </Button>
 
             <CopyButton
+              key={address}
               className={buttonVariants({
                 variant: 'outline',
               })}
