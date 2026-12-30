@@ -72,6 +72,56 @@ describe('<CopyButton />', () => {
     expect(execCommand).toHaveBeenCalledWith('copy')
   })
 
+  it.each([true, false])('restores focus when fallback copying returns %s', async (copied) => {
+    const onSuccess = vi.fn()
+    const onError = vi.fn()
+    setClipboard(undefined)
+    setExecCommand(vi.fn().mockReturnValue(copied))
+
+    // Chromium focuses the off-screen input when select() runs.
+    vi.spyOn(HTMLInputElement.prototype, 'select').mockImplementation(function (this: HTMLInputElement) {
+      this.focus()
+    })
+
+    render(<CopyButton value="fallback-value" text="Copy" onSuccess={onSuccess} onError={onError} />)
+    const button = screen.getByRole('button', { name: 'Copy' })
+    await userEvent.tab()
+    expect(button).toHaveFocus()
+
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(copied ? onSuccess : onError).toHaveBeenCalledOnce())
+    expect(button).toHaveFocus()
+  })
+
+  it('does not override focus explicitly moved by a copy handler', async () => {
+    const onSuccess = vi.fn()
+    setClipboard(undefined)
+    vi.spyOn(HTMLInputElement.prototype, 'select').mockImplementation(function (this: HTMLInputElement) {
+      this.focus()
+    })
+
+    render(
+      <>
+        <CopyButton value="fallback-value" text="Copy" onSuccess={onSuccess} />
+        <button type="button">Next action</button>
+      </>,
+    )
+
+    const next = screen.getByRole('button', { name: 'Next action' })
+    setExecCommand(
+      vi.fn().mockImplementation(() => {
+        next.focus()
+        return true
+      }),
+    )
+    await userEvent.tab()
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce())
+    expect(next).toHaveFocus()
+  })
+
   it('should call onError when clipboard and fallback copy both fail', async () => {
     const onError = vi.fn()
     setClipboard({ writeText: vi.fn().mockRejectedValue(new Error('blocked')) })

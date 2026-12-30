@@ -6,13 +6,26 @@ const copyToClipboardFallback = (
   errorMessage = 'Cannot copy value to clipboard',
 ): Promise<boolean> =>
   new Promise((resolve, reject) => {
-    inputField.select()
-    const success = document.execCommand && document.execCommand('copy')
-    inputField.blur()
-    if (success) {
-      resolve(success)
-    } else {
-      reject(new Error(errorMessage))
+    const previousFocus = document.activeElement
+    try {
+      inputField.select()
+      const success = document.execCommand?.('copy')
+      if (success) {
+        resolve(success)
+      } else {
+        reject(new Error(errorMessage))
+      }
+    } finally {
+      // Selecting the fallback input can move focus. Return it only if the
+      // input still owns focus, so a copy handler's focus change is preserved.
+      if (document.activeElement === inputField) {
+        if (previousFocus instanceof HTMLElement && previousFocus !== inputField && previousFocus.isConnected) {
+          previousFocus.focus({ preventScroll: true })
+        }
+        if (document.activeElement === inputField) {
+          inputField.blur()
+        }
+      }
     }
   })
 
