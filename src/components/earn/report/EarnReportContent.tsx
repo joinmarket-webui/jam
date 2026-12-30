@@ -231,6 +231,7 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
                     size="icon"
                     onClick={() => table.setGlobalFilter('')}
                     title={t('global.clear')}
+                    aria-label={t('global.clear')}
                     className={globalFilter.length === 0 ? 'invisible' : undefined}
                   >
                     <XIcon />

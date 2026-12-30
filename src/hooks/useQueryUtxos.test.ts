@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { WalletFileName } from '@/lib/utils'
 import { useQueryUtxos } from './useQueryUtxos'
 
+const walletSession = vi.hoisted(() => ({ active: true }))
+
 const queryMock = vi.fn<(options: unknown) => unknown>()
 
 vi.mock('@tanstack/react-query', () => ({
@@ -11,7 +13,7 @@ vi.mock('@tanstack/react-query', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({ jmSession: { session: true } }),
+  useWalletSessionInfo: () => ({ loaded: true, active: walletSession.active }),
 }))
 
 vi.mock('@/hooks/useApiClient', () => ({
@@ -55,5 +57,15 @@ describe('useQueryUtxos', () => {
     const { result } = renderHook(() => useQueryUtxos({ walletFileName: undefined as unknown as WalletFileName }))
 
     expect((result.current.queryResult as { enabled?: boolean }).enabled).toBe(false)
+  })
+
+  it('is not enabled while the wallet session is not active', () => {
+    queryMock.mockImplementation((options) => options)
+    walletSession.active = false
+
+    const { result } = renderHook(() => useQueryUtxos({ walletFileName: 'wallet.jmdat' }))
+
+    expect((result.current.queryResult as { enabled?: boolean }).enabled).toBe(false)
+    walletSession.active = true
   })
 })

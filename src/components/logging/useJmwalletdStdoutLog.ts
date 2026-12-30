@@ -3,12 +3,11 @@ import { useCallback, useMemo } from 'react'
 import { getlogsOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useStore } from 'zustand'
 import { Alert } from '@/components/ui/alert'
 import * as JAM from '@/constants/jam'
 import { useApiClient } from '@/hooks/useApiClient'
 import { getErrorReason } from '@/lib/errorReason'
-import { authStore } from '@/store/authStore'
+import { useAuthStore } from '@/store/authStore'
 
 const JMWALLETD_LOG_FILE_NAME = 'jmwalletd_stdout.log'
 
@@ -28,7 +27,7 @@ export function useJmwalletdStdoutLog({
 }: UseJmwalletdStdoutLogParameters = {}) {
   const { t } = useTranslation()
   const client = useApiClient()
-  const token = useStore(authStore, (state) => state.state?.auth?.token)
+  const token = useAuthStore((store) => store.state?.auth?.token)
 
   const {
     refetch: logQueryRefetch,

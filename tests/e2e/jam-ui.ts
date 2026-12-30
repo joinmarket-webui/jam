@@ -160,6 +160,21 @@ export async function lockWalletViaUi(page: Page): Promise<void> {
 }
 
 /**
+ * Open the lock confirmation dialog from the settings page. The navbar offers no lock button while a service is
+ * running, so the settings page is the only way to lock the wallet then.
+ */
+export async function openLockWalletDialogViaSettings(page: Page): Promise<Locator> {
+  await page.goto('/settings')
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /lock wallet/i })
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Lock Wallet' })
+  await expect(dialog).toBeVisible({ timeout: 15_000 })
+  return dialog
+}
+
+/**
  * Lock the active wallet and verify the logout in the UI as well as in the backend.
  */
 export async function lockWalletAndVerifyLogout(page: Page): Promise<void> {
@@ -182,26 +197,37 @@ export async function lockWalletAndVerifyLogout(page: Page): Promise<void> {
 
 /**
  * Best effort cleanup after a failed test: lock a wallet left unlocked, so that subsequent runs can use the backend.
+ * Locks via the settings page, which works even while a service runs that cannot be stopped (the navbar offers no lock
+ * button then); locking stops all services.
  */
 export async function lockWalletIfActive(page: Page): Promise<void> {
   const session = await fetchNgBackendSession().catch(() => undefined)
   if (session?.session !== true) return
   try {
-    await lockWalletViaUi(page)
+    await page.goto('/settings')
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: /lock wallet/i })
+      .click()
+    // a confirmation is only asked for while a service is running
+    const dialog = page.getByRole('dialog', { name: 'Lock Wallet' })
+    const confirmationAsked = await dialog.waitFor({ state: 'visible', timeout: 5000 }).then(
+      () => true,
+      () => false,
+    )
+    if (confirmationAsked) {
+      await dialog.getByRole('button', { name: 'Lock', exact: true }).click()
+    }
+    await expect(page).toHaveURL(/.*login/, { timeout: 60_000 })
   } catch (error: unknown) {
     console.warn(`Could not lock wallet '${session.wallet_name}' after failed test`, error)
   }
 }
 
 /**
- * Fund the first jar via a revealed receive address and wait for the confirmed balance.
+ * Reveal a new receive address of the active wallet and return it.
  */
-export async function fundWalletViaUi(
-  page: Page,
-  walletName: string,
-  amountBtc: string,
-  amountSats: number,
-): Promise<{ address: string; txid: string }> {
+export async function revealReceiveAddressViaUi(page: Page): Promise<string> {
   await page.goto('/receive')
   await expect(page.getByRole('heading', { name: 'Receive', exact: true })).toBeVisible({ timeout: 20_000 })
 
@@ -218,6 +244,19 @@ export async function fundWalletViaUi(
   const rawAddress = await addressElement.textContent()
   const displayedAddressText = (rawAddress ?? '').replaceAll(/\s+/g, '').trim()
   expect(displayedAddressText).toMatch(/^bcrt1[0-9a-z]{38,59}$/i)
+  return displayedAddressText
+}
+
+/**
+ * Fund the first jar via a revealed receive address and wait for the confirmed balance.
+ */
+export async function fundWalletViaUi(
+  page: Page,
+  walletName: string,
+  amountBtc: string,
+  amountSats: number,
+): Promise<{ address: string; txid: string }> {
+  const displayedAddressText = await revealReceiveAddressViaUi(page)
 
   // Fund the exact displayed address from Bitcoin Core regtest wallet
   const fundingTxid = await fundAddressViaBitcoinCore(displayedAddressText, amountBtc)
@@ -279,3 +318,152 @@ export async function submitCollaborativeSend(
 
 export const takerStatusCard = (page: Page): Locator =>
   page.locator('[data-slot="card"]').filter({ hasText: 'Taker status' })
+
+const COINJOIN_RUNNING_ALERT = 'A collaborative transaction is currently in progress.'
+const MAKER_RUNNING_ALERT = 'Offering sats to earn more sats...'
+
+type SessionWithOffers = { nickname?: string | null; offer_list?: { oid: number | string }[] | null }
+
+/**
+ * Wait for a session response of the page that reports the nickname and offers of the maker. They are only reported to
+ * authenticated requests, i.e. the ones of the page.
+ */
+export async function waitForSessionWithOffers(
+  page: Page,
+  timeout: number,
+): Promise<{ nickname: string; offers: { oid: number | string }[] }> {
+  const response = await page.waitForResponse(
+    async (response) => {
+      if (!response.url().endsWith('/api/v1/session') || !response.ok()) return false
+      // a thrown error would reject the wait, e.g. for a body that is no longer available after a navigation
+      try {
+        const body = (await response.json()) as SessionWithOffers
+        return !!body.nickname && (body.offer_list?.length ?? 0) > 0
+      } catch {
+        return false
+      }
+    },
+    { timeout },
+  )
+  const body = (await response.json()) as SessionWithOffers
+  return { nickname: body.nickname!, offers: body.offer_list! }
+}
+
+/**
+ * Start the maker on the earn page with the default offer and wait until the backend reports it as running.
+ */
+export async function startMakerViaUi(page: Page): Promise<void> {
+  await page.goto('/earn')
+  const startButton = page.getByRole('main').getByRole('button', { name: 'Start', exact: true })
+  await expect(startButton).toBeEnabled({ timeout: 60_000 })
+  await startButton.click()
+
+  // the maker connects to the directory and publishes its onion service via tor, which takes a while
+  await expect(page.getByRole('main').getByText(MAKER_RUNNING_ALERT)).toBeVisible({ timeout: 180_000 })
+  await expect
+    .poll(
+      async () => {
+        const session = await fetchNgBackendSession()
+        return session.maker_running
+      },
+      {
+        message: 'Backend must report the maker as running',
+        timeout: 30_000,
+      },
+    )
+    .toBe(true)
+}
+
+/**
+ * Stop the running maker on the earn page and wait until the backend reports it as stopped.
+ */
+export async function stopMakerViaUi(page: Page): Promise<void> {
+  await page.goto('/earn')
+  const stopButton = page.getByRole('main').getByRole('button', { name: 'Stop', exact: true })
+  await expect(stopButton).toBeVisible({ timeout: 60_000 })
+  await stopButton.click()
+
+  await expect(page.getByText('Service successfully stopped.')).toBeVisible({ timeout: 120_000 })
+  await expect
+    .poll(
+      async () => {
+        const session = await fetchNgBackendSession()
+        return session.maker_running
+      },
+      {
+        message: 'Backend must not report the maker as running after stopping it',
+        timeout: 60_000,
+      },
+    )
+    .toBe(false)
+}
+
+/**
+ * Plan a scheduled sweep of the complete wallet to the given destinations and start it.
+ */
+export async function startSweepViaUi(page: Page, destinations: string[]): Promise<void> {
+  await page.goto('/sweep')
+  const inputs = page.getByPlaceholder('Enter destination address...')
+  await expect(inputs).toHaveCount(destinations.length, { timeout: 30_000 })
+  for (const [index, destination] of destinations.entries()) {
+    await inputs.nth(index).fill(destination)
+  }
+
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  const startButton = page.getByRole('main').getByRole('button', { name: 'Start', exact: true })
+  await expect(startButton).toBeEnabled({ timeout: 60_000 })
+  await startButton.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click()
+
+  // the stop button is only offered once the schedule is running
+  await expect(page.getByRole('main').getByRole('button', { name: 'Stop', exact: true })).toBeVisible({
+    timeout: 90_000,
+  })
+}
+
+/**
+ * Stop the running scheduled sweep and wait until the backend reports no collaborative transaction.
+ */
+export async function stopSweepViaUi(page: Page): Promise<void> {
+  await page.goto('/sweep')
+  const stopButton = page.getByRole('main').getByRole('button', { name: 'Stop', exact: true })
+  await expect(stopButton).toBeVisible({ timeout: 30_000 })
+  await stopButton.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop', exact: true }).click()
+
+  await expect(page.getByText('Scheduled sweep cancelled.')).toBeVisible({ timeout: 120_000 })
+  await expect
+    .poll(
+      async () => {
+        const session = await fetchNgBackendSession()
+        return session.coinjoin_in_process
+      },
+      { message: 'Backend must not run a collaborative transaction after stopping the sweep', timeout: 120_000 },
+    )
+    .toBe(false)
+}
+
+/**
+ * Whether the send page reports a running collaborative transaction (e.g. of a scheduled sweep).
+ */
+export async function expectSendPageCoinjoinRunningAlert(page: Page, visible: boolean): Promise<void> {
+  await page.goto('/send')
+  await expect(page.getByRole('heading', { name: 'Send', exact: true })).toBeVisible({ timeout: 20_000 })
+  const alert = page.getByText(COINJOIN_RUNNING_ALERT)
+  await (visible ? expect(alert).toBeVisible({ timeout: 30_000 }) : expect(alert).toBeHidden({ timeout: 30_000 }))
+}
+
+/**
+ * Rescan the last day of blocks and wait until the rescan has finished.
+ */
+export async function rescanViaUi(page: Page): Promise<void> {
+  await page.goto('/settings/rescan')
+  await page.getByRole('button', { name: /^Last .* blocks \(~24 hours\)$/ }).click()
+  await page.getByRole('button', { name: 'Rescan timechain', exact: true }).click()
+
+  await expect(page.getByText('Rescan started successfully.')).toBeVisible({ timeout: 30_000 })
+  // a quick rescan is still shown for a minimum duration
+  const rescanAlert = page.getByText(/^Rescanning in progress/)
+  await expect(rescanAlert.first()).toBeVisible({ timeout: 30_000 })
+  await expect(rescanAlert).toHaveCount(0, { timeout: 180_000 })
+}

@@ -106,7 +106,7 @@ export const TxHistoryContent = ({
           {isDeveloperMode && (
             <Button
               type="button"
-              className="overflow-hidde min-w-0 shrink"
+              className="min-w-0 shrink overflow-hidden"
               variant="outline"
               onClick={() => {
                 const demoEntry: HistoryEntry = {

@@ -27,7 +27,7 @@ export const Default: Story = {
   args: {
     jamVersion: APP_DISPLAY_VERSION,
     backendVersion: parseSemanticVersion('0.34.2'),
-    backendName: 'joinmarket-clientserver',
+    backendName: 'joinmarket-ng',
   },
 }
 

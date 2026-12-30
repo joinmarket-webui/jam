@@ -1,30 +1,31 @@
 import type { ComponentProps } from 'react'
-import type { SessionResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CreateWalletForm } from '@/components/create/CreateWalletForm'
 import { Button } from '@/components/ui/button'
 import { routes } from '@/constants/routes'
-import type { WalletFileName } from '@/lib/utils'
+import type { WalletSessionInfo } from '@/context/JamSessionInfoContext'
 import { OtherWalletActiveAlert } from '../create/OtherWalletActiveAlert'
 import { RescanActiveAlert } from './RescanActiveAlert'
 
 type ImportStepWalletDetailsProps = ComponentProps<typeof CreateWalletForm> & {
-  sessionInfo: SessionResponse | undefined
+  walletSessionInfo: WalletSessionInfo
+  rescanning: boolean
 }
 
-export const ImportStepWalletDetails = ({ sessionInfo, ...createFormProps }: ImportStepWalletDetailsProps) => {
+export const ImportStepWalletDetails = ({
+  walletSessionInfo,
+  rescanning,
+  ...createFormProps
+}: ImportStepWalletDetailsProps) => {
   const { t } = useTranslation()
-  const isSessionActive = sessionInfo?.session === true
-  const isRescanActive = sessionInfo?.rescanning === true
+  const isSessionActive = walletSessionInfo.active === true
+  const isRescanActive = rescanning === true
   const showForm = !isSessionActive && !isRescanActive
   return (
     <div className="space-y-2">
       {isSessionActive && (
-        <OtherWalletActiveAlert
-          linkTarget={'login'}
-          walletFileName={sessionInfo.wallet_name as WalletFileName | undefined}
-        />
+        <OtherWalletActiveAlert linkTarget={'login'} walletFileName={walletSessionInfo.walletFileName} />
       )}
       {isRescanActive && <RescanActiveAlert linkTarget={'login'} />}
       {showForm && <CreateWalletForm {...createFormProps} />}

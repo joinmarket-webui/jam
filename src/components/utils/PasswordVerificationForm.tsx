@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { yupResolver } from '@hookform/resolvers/yup'
 import type { TFunction } from 'i18next'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
@@ -54,6 +54,7 @@ type PasswordVerificationFormProps = {
   hashedPassword: string
   onSubmit: SubmitHandler<PasswordVerificationFormValues>
   onCancel?: () => void | Promise<void>
+  open?: boolean
   className?: string
   disabled?: boolean
   i18nKeyPrefix: PasswordVerificationI18nKeyPrefix
@@ -66,26 +67,66 @@ export const PasswordVerificationForm = ({
   disabled,
   className,
   onCancel,
+  open = true,
   i18nKeyPrefix,
 }: PasswordVerificationFormProps) => {
   const { t } = useTranslation()
   const [showPassword, setShowPassword] = useState(false)
+  const operationIdRef = useRef(0)
 
   const schema = useMemo(() => {
     return passwordVerificationFormSchema(walletFileName, hashedPassword, t, i18nKeyPrefix)
   }, [walletFileName, hashedPassword, t, i18nKeyPrefix])
 
+  const resolver = useMemo(() => {
+    const baseResolver = yupResolver(schema)
+    return async (...args: Parameters<typeof baseResolver>) => {
+      const resolveOperationId = operationIdRef.current
+      const result = await baseResolver(...args)
+      if (operationIdRef.current !== resolveOperationId) {
+        return { values: {}, errors: {} }
+      }
+      return result
+    }
+  }, [schema])
+
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm({
     mode: 'onSubmit',
     reValidateMode: 'onSubmit',
-    resolver: yupResolver(schema),
+    defaultValues: { password: '' },
+    resolver,
   })
 
-  const doOnSubmit = handleSubmit(onSubmit)
+  useEffect(() => {
+    operationIdRef.current += 1
+    reset({ password: '' })
+    return () => {
+      operationIdRef.current += 1
+    }
+  }, [open, walletFileName, hashedPassword, reset])
+
+  const doOnSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    operationIdRef.current += 1
+    const submitOperationId = operationIdRef.current
+    const submitHandler = handleSubmit((values, submitEvent) => {
+      if (!open || operationIdRef.current !== submitOperationId) {
+        return
+      }
+      return onSubmit(values, submitEvent)
+    })
+    return submitHandler(event)
+  }
+
+  const handleCancel = () => {
+    operationIdRef.current += 1
+    reset({ password: '' })
+    return onCancel?.()
+  }
 
   return (
     <form onSubmit={(event) => void doOnSubmit(event)} className={cn('flex flex-col gap-4', className)} noValidate>
@@ -123,7 +164,7 @@ export const PasswordVerificationForm = ({
         className="flex-col-reverse items-stretch justify-end sm:flex-row sm:items-center [&>*]:w-full sm:[&>*]:w-auto"
       >
         {onCancel !== undefined && (
-          <Button type="button" variant="outline" onClick={() => void onCancel()}>
+          <Button type="button" variant="outline" onClick={() => void handleCancel()}>
             {t('global.cancel')}
           </Button>
         )}

@@ -38,8 +38,9 @@ export const Default: Story = {
       jmRawFeeConfigValues: {},
       maxFeesConfigMissing: false,
       isLoading: false,
+      isPending: false,
+      loadError: null,
       refetchAll: async () => [],
-      fetchMissing: async () => [],
     },
   },
 }
@@ -52,8 +53,9 @@ export const Empty: Story = {
       jmRawFeeConfigValues: {},
       maxFeesConfigMissing: false,
       isLoading: false,
+      isPending: false,
+      loadError: null,
       refetchAll: async () => [],
-      fetchMissing: async () => [],
     },
   },
 }
@@ -66,8 +68,24 @@ export const Loading: Story = {
       jmRawFeeConfigValues: {},
       maxFeesConfigMissing: false,
       isLoading: true,
+      isPending: true,
+      loadError: null,
       refetchAll: async () => [],
-      fetchMissing: async () => [],
+    },
+  },
+}
+
+export const LoadFailed: Story = {
+  args: {
+    walletFileName: 'Satoshi.jmdat',
+    feeConfigValidation: {
+      feeConfigValues: toJamFeeConfigValues({}),
+      jmRawFeeConfigValues: {},
+      maxFeesConfigMissing: true,
+      isLoading: false,
+      isPending: false,
+      loadError: new Error('Failed to fetch'),
+      refetchAll: async () => [],
     },
   },
 }

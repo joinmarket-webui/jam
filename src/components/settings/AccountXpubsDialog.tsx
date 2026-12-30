@@ -332,6 +332,7 @@ export const AccountXpubsDialog = ({
             </DialogHeader>
 
             <PasswordVerificationForm
+              open={open}
               walletFileName={walletFileName}
               hashedPassword={hashedPassword}
               i18nKeyPrefix="settings.xpubs_modal.verification"

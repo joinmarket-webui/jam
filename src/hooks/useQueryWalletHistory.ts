@@ -3,7 +3,7 @@ import { wallethistoryOptions } from '@joinmarket-webui/joinmarket-api-ts/@tanst
 import type { HistoryEntry, WalletHistoryResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { isDevMode } from '@/constants/debugFeatures'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useWalletSessionInfo } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { withQueryDelay } from '@/lib/queryClient'
 import type { WalletFileName } from '@/lib/utils'
@@ -31,7 +31,7 @@ export function useQueryWalletHistory({
   utxosHashHex = '',
 }: UseQueryWalletHistoryProps): UseQueryWalletHistoryResult {
   const client = useApiClient()
-  const { jmSession } = useRawJmSession()
+  const walletSessionInfo = useWalletSessionInfo()
 
   const queryOptions = wallethistoryOptions({
     client,
@@ -48,7 +48,7 @@ export function useQueryWalletHistory({
       // simulate slow mainnet responses in dev mode
       throttle: isDevMode() ? 210 : 0,
     }),
-    enabled: enabled && !!walletFileName && !!jmSession?.session,
+    enabled: enabled && !!walletFileName && walletSessionInfo.active,
     // `limit` is part of the query key, so "load more" starts a new query: keep showing the
     // rows already loaded until the larger page arrives instead of falling back to loading,
     // but only when the previous query belongs to the same wallet.

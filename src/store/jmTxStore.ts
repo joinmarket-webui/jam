@@ -1,5 +1,5 @@
 import type { DirectSendResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
-import { createStore } from 'zustand'
+import { createStore, useStore } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
 export type TxId = NonNullable<DirectSendResponse['txinfo']['txid']>
@@ -18,9 +18,7 @@ export type JmTxInfos = {
 interface JmTxStoreState {
   state: JmTxInfos
   get: (txid: TxId) => JmTxInfo | undefined
-  getAll: () => JmTxInfos
   add: (val: JmTxInfo) => void
-  clear: () => void
 }
 
 export const jmTxStore = createStore<JmTxStoreState>()(
@@ -28,7 +26,6 @@ export const jmTxStore = createStore<JmTxStoreState>()(
     (set, get) => ({
       state: {},
       get: (txid) => get().state[txid]?.data,
-      getAll: () => get().state,
       add: (data) =>
         set((state) => {
           const now = Date.now()
@@ -40,7 +37,6 @@ export const jmTxStore = createStore<JmTxStoreState>()(
           }
           return { state: copy }
         }),
-      clear: () => set({ state: {} }),
     }),
     {
       name: 'jm-tx-store',
@@ -48,3 +44,5 @@ export const jmTxStore = createStore<JmTxStoreState>()(
     },
   ),
 )
+
+export const useJmTxStore = <T>(selector: (store: JmTxStoreState) => T): T => useStore(jmTxStore, selector)

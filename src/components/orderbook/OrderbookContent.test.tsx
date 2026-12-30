@@ -14,9 +14,8 @@ vi.mock('react-i18next', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: { nickname: 'mock-nickname' },
-    updateSessionInfo: vi.fn(),
+  useJamSessionInfoContext: () => ({
+    makerInfo: { running: true, nickname: 'mock-nickname', offers: [] },
   }),
 }))
 
@@ -133,5 +132,13 @@ describe('OrderbookContent fidelity bonds', () => {
     }).finally(() => {
       fidelityBonds.current = []
     })
+  })
+})
+
+describe('OrderbookContent own offers', () => {
+  it('offers to highlight the own offers of the maker', async () => {
+    await renderWithOffers([offer('mock-nickname', 0, 1_000_000), offer('maker-b', 0, 2_500_000)])
+
+    expect(screen.getByLabelText('orderbook.label_highlight_own_orders')).toBeInTheDocument()
   })
 })

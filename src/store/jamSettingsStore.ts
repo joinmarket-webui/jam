@@ -25,7 +25,7 @@ export type JamSettings = {
   cheatsheetForceOpenAt?: number
 }
 
-interface JamSettingsStoreState {
+export interface JamSettingsStoreState {
   state: JamSettings
   update: (val: Partial<JamSettings>) => void
   clear: () => void
@@ -55,23 +55,27 @@ export const jamSettingsStore = createStore<JamSettingsStoreState>()(
   ),
 )
 
+// the selector must return a primitive or an existing reference (a new object or array on every call loops endlessly)
+export const useJamSettingsStore = <T>(selector: (store: JamSettingsStoreState) => T): T =>
+  useStore(jamSettingsStore, selector)
+
 export const useDeveloperMode = () => {
-  const isDeveloperMode = useStore(jamSettingsStore, (state) => state.state.developerMode)
+  const isDeveloperMode = useJamSettingsStore((store) => store.state.developerMode)
   return { enabled: isDeveloperMode }
 }
 
 export const usePreviewFeatures = () => {
-  return useStore(jamSettingsStore, (state) => state.state.previewFeatures)
+  return useJamSettingsStore((store) => store.state.previewFeatures)
 }
 
 export const usePreviewFeatureEnabled = (name: keyof PreviewFeatures) => {
-  return useStore(jamSettingsStore, (state) => state.state.previewFeatures?.[name])
+  return useJamSettingsStore((store) => store.state.previewFeatures?.[name])
 }
 
 export const useExpertFeatures = () => {
-  return useStore(jamSettingsStore, (state) => state.state.expertFeatures)
+  return useJamSettingsStore((store) => store.state.expertFeatures)
 }
 
 export const useExpertFeatureEnabled = (name: keyof ExpertFeatures) => {
-  return useStore(jamSettingsStore, (state) => state.state.expertFeatures?.[name])
+  return useJamSettingsStore((store) => store.state.expertFeatures?.[name])
 }

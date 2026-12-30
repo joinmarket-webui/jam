@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useTheme } from 'next-themes'
 import { ThemeToggleButton } from '@/components/ui/jam/ThemeToggleButton'
+import { useTheme } from '@/hooks/useTheme'
 
 const meta: Meta = {
   title: 'Jam/ThemeToggleButton',
@@ -12,9 +12,9 @@ type Story = StoryObj
 
 export const Default: Story = {
   render: () => {
-    const { resolvedTheme, setTheme } = useTheme()
-    const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
+    const { theme, setTheme } = useTheme()
+    const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
 
-    return <ThemeToggleButton variant="default" theme={resolvedTheme ?? 'dark'} onClick={toggleTheme} />
+    return <ThemeToggleButton variant="default" theme={theme} onClick={toggleTheme} />
   },
 }

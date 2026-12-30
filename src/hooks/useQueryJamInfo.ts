@@ -1,10 +1,9 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useStore } from 'zustand'
 import { useQueryJmInfo } from '@/hooks/useQueryJmInfo'
 import { fetchInfo, type JamInfoResponse } from '@/lib/api/jam'
 import { parseSemanticVersion, UNKNOWN_VERSION, type SemanticVersion } from '@/lib/utils'
-import { authStore } from '@/store/authStore'
+import { useAuthStore } from '@/store/authStore'
 
 export type UseQueryJamInfoResult = {
   backendName?: string
@@ -12,7 +11,7 @@ export type UseQueryJamInfoResult = {
 }
 
 export function useQueryJamInfo(): UseQueryJamInfoResult {
-  const token = useStore(authStore, (state) => state.state?.auth?.token)
+  const token = useAuthStore((store) => store.state?.auth?.token)
 
   const { data: standaloneInfo } = useQuery({
     queryKey: ['jam-info'],

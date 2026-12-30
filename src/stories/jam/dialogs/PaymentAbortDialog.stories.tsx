@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { PaymentAbortDialog } from '@/components/send/PaymentAbortDialog'
 import { Button } from '@/components/ui/button'
-import type { PaymentAttempt } from '@/context/JamSessionInfoContext'
 import type { Jar } from '@/context/JamWalletInfoContext'
+import type { PaymentAttempt } from '@/store/paymentAttemptStore'
 
 const mockJars: Jar[] = [
   {

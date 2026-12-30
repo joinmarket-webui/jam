@@ -16,15 +16,15 @@ describe('createSignMessageDialogSchema', () => {
     await expect(schema.validate(validValues)).resolves.toEqual(validValues)
   })
 
-  it('trims whitespace around inputs', async () => {
+  it('trims whitespace around the address, but keeps the message unchanged', async () => {
     const untrimmedValues = {
       addressOrPath: '  bc1qtestaddress  ',
-      message: '  Hello World  ',
+      message: '  Hello World\n',
     }
 
     await expect(schema.validate(untrimmedValues)).resolves.toEqual({
       addressOrPath: 'bc1qtestaddress',
-      message: 'Hello World',
+      message: '  Hello World\n',
     })
   })
 
@@ -42,6 +42,7 @@ describe('createSignMessageDialogSchema', () => {
   it.each([
     { addressOrPath: 'bc1qtestaddress', message: '' },
     { addressOrPath: 'bc1qtestaddress', message: ' '.repeat(3) },
+    { addressOrPath: 'bc1qtestaddress', message: ' \n\t' },
   ])('rejects empty or whitespace-only message', async (values) => {
     await expect(schema.validate(values)).rejects.toThrow('settings.sign_message_modal.feedback_invalid_message')
   })

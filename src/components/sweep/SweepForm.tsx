@@ -77,7 +77,8 @@ export const SweepForm = ({
   const defaultValues = useMemo(() => buildSweepFormValuesDefaultValues(), [])
 
   const [minNumberOfDestinations] = useState(JAM_SWEEP_DESTINATION_ADDRESSES_MIN_COUNT)
-  const [maxNumberOfDestinations] = useState(Math.max(minNumberOfDestinations, jars.length))
+  // the backend rejects plans with as many destinations as jars
+  const [maxNumberOfDestinations] = useState(Math.max(minNumberOfDestinations, jars.length - 1))
 
   const schema = useMemo(
     () =>

@@ -1,6 +1,7 @@
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { JM_API_AUTH_TOKEN_EXPIRY } from '@/constants/jm'
-import { authStore, computeAuthExpiresAt } from './authStore'
+import { authStore, computeAuthExpiresAt, useAuthStore } from './authStore'
 
 describe('computeAuthExpiresAt', () => {
   beforeEach(() => {
@@ -48,5 +49,36 @@ describe('authStore', () => {
     authStore.getState().clear()
 
     expect(authStore.getState().state).toBeUndefined()
+  })
+})
+
+describe('useAuthStore', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    authStore.getState().clear()
+  })
+
+  it('selects from the auth store and follows its changes', () => {
+    const { result } = renderHook(() => useAuthStore((store) => store.state?.auth?.token))
+    expect(result.current).toBeUndefined()
+
+    act(() => authStore.getState().update({ auth: { token: 't', refresh_token: 'r', expiresAt: 12_345 } }))
+    expect(result.current).toBe('t')
+
+    act(() => authStore.getState().clear())
+    expect(result.current).toBeUndefined()
+  })
+
+  it('does not rerender when another part of the auth state changes', () => {
+    let renderCount = 0
+    renderHook(() => {
+      renderCount++
+      return useAuthStore((store) => store.state?.walletFileName)
+    })
+    const renderCountBefore = renderCount
+
+    act(() => authStore.getState().update({ auth: { token: 't', refresh_token: 'r', expiresAt: 12_345 } }))
+
+    expect(renderCount).toBe(renderCountBefore)
   })
 })

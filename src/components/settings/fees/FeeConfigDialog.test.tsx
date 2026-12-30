@@ -161,6 +161,24 @@ describe('FeeConfigDialog', () => {
     expect(cancelButton).toBeDisabled()
   })
 
+  it('reports a failed load and allows no saving, so the values cannot be overwritten by mistake', async () => {
+    renderDialog(makeValidValidation({ loadError: new Error('backend down') }))
+
+    expect(screen.getByText('settings.fees.error_loading_fee_config_failed')).toBeInTheDocument()
+    expect(screen.getByText('settings.fees.text_button_submit').closest('button')).toBeDisabled()
+    await flushActUpdates()
+  })
+
+  it('offers to retry a failed load', async () => {
+    const refetchAll = vi.fn().mockResolvedValue([])
+    renderDialog(makeValidValidation({ loadError: new Error('backend down'), refetchAll }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'global.retry' }))
+
+    expect(refetchAll).toHaveBeenCalledOnce()
+    await flushActUpdates()
+  })
+
   it('shows validation warning icon when forms are invalid', async () => {
     renderDialog(
       makeValidValidation({

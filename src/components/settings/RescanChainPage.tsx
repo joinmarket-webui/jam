@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { yupResolver } from '@hookform/resolvers/yup'
-import { rescanblockchain } from '@joinmarket-webui/joinmarket-api-ts/jm'
-import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { ArrowLeftIcon, PackageSearchIcon, RefreshCwIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
@@ -15,7 +13,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import PageTitle from '@/components/ui/jam/PageTitle'
 import { routes, type Route } from '@/constants/routes'
 import { useCurrentBlockHeight, useRescanStatus, type RescanInfo } from '@/context/JamSessionInfoContext'
-import { useApiClient } from '@/hooks/useApiClient'
+import { useStartRescan } from '@/hooks/useRescan'
 import { getErrorReason } from '@/lib/errorReason'
 import { blockHeightField, INPUT_BLOCK_HEIGHT_MIN } from '@/lib/formValidation'
 import { AVERAGE_BLOCKS_PER_DAY, AVERAGE_BLOCKS_PER_YEAR, SEGWIT_ACTIVATION_BLOCK } from '@/lib/utils'
@@ -193,49 +191,30 @@ interface RescanChainProps {
 export const RescanChainPage = ({ walletFileName, backLinkTarget }: RescanChainProps) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const client = useApiClient()
   const { currentBlockHeight } = useCurrentBlockHeight()
 
   const [defaultValues] = useState<Partial<RescanChainFormValues>>(() => ({
     blockHeight: defaultRescanBlockHeight(currentBlockHeight),
   }))
 
-  const { rescanInfo, setRescanInfo } = useRescanStatus()
+  const { rescanInfo } = useRescanStatus()
 
-  const rescanMutation = useMutation({
-    mutationFn: async (blockHeight: number) => {
-      const { data } = await rescanblockchain({
-        client,
-        path: {
-          walletname: walletFileName,
-          blockheight: blockHeight,
-        },
-        throwOnError: true,
-      })
-      return data
-    },
-    onSuccess: () => {
-      toast.success(t('rescan_chain.success_rescan_started'))
-      setRescanInfo({
-        updatedAt: Date.now(),
-        rescanning: true,
-      })
-    },
-    onError: (error: unknown) => {
-      console.error('Rescan error:', error)
-
-      setRescanInfo({
-        updatedAt: Date.now(),
-        rescanning: false,
-      })
-
-      const reason = getErrorReason(error, t('global.errors.reason_unknown'))
-      toast.error(t('rescan_chain.error_rescanning_failed', { reason }))
-    },
-  })
+  const startRescan = useStartRescan()
 
   const onSubmit: SubmitHandler<RescanChainFormValues> = async (data) => {
-    return await rescanMutation.mutateAsync(data.blockHeight)
+    return await startRescan.mutateAsync(
+      { walletFileName, blockHeight: data.blockHeight },
+      {
+        onSuccess: () => {
+          toast.success(t('rescan_chain.success_rescan_started'))
+        },
+        onError: (error: unknown) => {
+          console.error('Rescan error:', error)
+          const reason = getErrorReason(error, t('global.errors.reason_unknown'))
+          toast.error(t('rescan_chain.error_rescanning_failed', { reason }))
+        },
+      },
+    )
   }
 
   return (
@@ -269,7 +248,7 @@ export const RescanChainPage = ({ walletFileName, backLinkTarget }: RescanChainP
             defaultValues={defaultValues}
             currentBlockHeight={currentBlockHeight}
             onSubmit={onSubmit}
-            disabled={rescanInfo.rescanning || rescanMutation.isPending}
+            disabled={rescanInfo.rescanning || startRescan.isPending}
           />
           {rescanInfo.rescanning && (
             <div className="bg-muted/50 mt-4 animate-pulse rounded-lg p-3 duration-100">

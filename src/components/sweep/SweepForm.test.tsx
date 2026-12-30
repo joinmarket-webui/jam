@@ -71,4 +71,18 @@ describe('SweepForm', () => {
       ),
     ).toBeInTheDocument()
   })
+
+  it('allows one destination less than the wallet has jars', async () => {
+    const user = userEvent.setup()
+    const fiveJars = [0, 1, 2, 3, 4].map((jarIndex) => ({ jarIndex })) as unknown as Jar[]
+
+    render(<SweepForm jars={fiveJars} addressSummary={{}} network={Network.regtest} onSubmit={vi.fn()} />)
+
+    const addButton = screen.getByRole('button', { name: 'scheduler.button_add_destination' })
+    expect(screen.getAllByRole('textbox')).toHaveLength(3)
+
+    await user.click(addButton)
+    expect(screen.getAllByRole('textbox')).toHaveLength(4)
+    expect(addButton).toBeDisabled()
+  })
 })

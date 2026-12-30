@@ -108,10 +108,9 @@ const SignMessageForm = ({ walletFileName, walletInfo, onClose }: SignMessageFor
     ...signmessageMutation({ client }),
   })
 
-  const onSubmit = async ({ addressOrPath: rawAddressOrPath, message: rawMessage }: SignMessageFormValues) => {
+  const onSubmit = async ({ addressOrPath: rawAddressOrPath, message }: SignMessageFormValues) => {
     const trimmedInput = rawAddressOrPath.trim()
-    const trimmedMessage = rawMessage.trim()
-    if (!trimmedInput || !trimmedMessage) return
+    if (!trimmedInput || !message.trim()) return
 
     const matchingOption = walletAddressOptions.find(
       (opt) => opt.address.toLowerCase() === trimmedInput.toLowerCase() || opt.hdPath === trimmedInput,
@@ -123,7 +122,7 @@ const SignMessageForm = ({ walletFileName, walletInfo, onClose }: SignMessageFor
         path: { walletname: walletFileName },
         body: {
           hd_path: targetHdPath,
-          message: trimmedMessage,
+          message,
         },
       })
       setSignature(response.signature)

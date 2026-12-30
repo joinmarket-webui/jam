@@ -62,6 +62,16 @@ export default defineConfig(
     },
   },
   {
+    files: ['./tests/e2e/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+      },
+      globals: globals.node,
+    },
+    extends: [...tseslint.configs.recommendedTypeChecked],
+  },
+  {
     files: ['./src/**/*.{ts,tsx}'],
     extends: [...pluginQuery.configs['flat/recommended']],
     rules: {

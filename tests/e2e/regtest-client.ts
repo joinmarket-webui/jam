@@ -127,7 +127,6 @@ export async function getRawTransactionDetails(txid: string): Promise<RawTransac
 export async function checkNgBackendSession(baseUrl: string = 'http://localhost:3000'): Promise<boolean> {
   try {
     const response = await fetch(`${baseUrl}/api/v1/session`, {
-      method: 'GET',
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(5_000),
     })
@@ -150,16 +149,21 @@ export async function countOrderbookOffers(baseUrl: string = 'http://localhost:3
   return data.offers?.length ?? 0
 }
 
+type NgBackendSession = {
+  session: boolean
+  wallet_name?: string
+  maker_running?: boolean
+  coinjoin_in_process?: boolean
+}
+
 /**
  * Fetch the session of the NG backend via the Jam proxy.
  */
-export async function fetchNgBackendSession(
-  baseUrl: string = 'http://localhost:3000',
-): Promise<{ session: boolean; wallet_name?: string }> {
+export async function fetchNgBackendSession(baseUrl: string = 'http://localhost:3000'): Promise<NgBackendSession> {
   const response = await fetch(`${baseUrl}/api/v1/session`, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(5_000),
   })
   if (!response.ok) throw new Error(`Session: HTTP ${response.status}`)
-  return (await response.json()) as { session: boolean; wallet_name?: string }
+  return (await response.json()) as NgBackendSession
 }

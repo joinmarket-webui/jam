@@ -7,24 +7,24 @@ import {
   recoverwalletMutation,
   unlockwalletMutation,
 } from '@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query'
-import { lockwallet, rescanblockchain, session } from '@joinmarket-webui/joinmarket-api-ts/jm'
+import { lockwallet } from '@joinmarket-webui/joinmarket-api-ts/jm'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { CircleCheckBigIcon, KeyRoundIcon, WalletIcon, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useStore } from 'zustand'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { JM_DEFAULT_WALLET_TYPE, JM_GAPLIMIT_CONFIGKEY, JM_GAPLIMIT_DEFAULT } from '@/constants/jm'
 import { routes } from '@/constants/routes'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
+import { useStartRescan } from '@/hooks/useRescan'
 import { buildAuthHeaderMap, type ApiToken } from '@/lib/config'
 import { getErrorReason } from '@/lib/errorReason'
 import { hashPassword } from '@/lib/hash'
 import { walletDisplayNameToFileName } from '@/lib/utils'
 import type { WalletFileName } from '@/lib/utils'
-import { authStore, computeAuthExpiresAt, type AuthState } from '@/store/authStore'
+import { computeAuthExpiresAt, useAuthStore, type AuthState } from '@/store/authStore'
 import type { CreateWalletForm } from '../create/CreateWalletForm'
 import { AuthPageShell } from '../layout/AuthPageShell'
 import PreventLeavingPageByMistake from '../utils/PreventLeavingPageByMistake'
@@ -64,8 +64,8 @@ const ImportWalletPage = () => {
   const navigate = useNavigate()
   const client = useApiClient()
 
-  const { jmSession, updateSessionInfo } = useRawJmSession()
-  const { update: updateAuthState } = useStore(authStore, (state) => state)
+  const { walletSessionInfo, rescanInfo, blockHeight } = useJamSessionInfoContext()
+  const updateAuthState = useAuthStore((store) => store.update)
   const [step, setStep] = useState<ImportFlowStep>('wallet_details')
   const [stepWalletDetailsValues, setStepWalletDetailsValues] = useState<WalletDetailsValues>()
   const [stepImportDetailsValues, setStepImportDetailsValues] = useState<ImportDetailsValues>()
@@ -128,21 +128,7 @@ const ImportWalletPage = () => {
     retry: false,
   })
 
-  const rescanMutation = useMutation({
-    mutationFn: async (parameters: { walletFileName: WalletFileName; token: ApiToken; blockHeight: number }) => {
-      const { data } = await rescanblockchain({
-        client,
-        path: {
-          walletname: parameters.walletFileName,
-          blockheight: parameters.blockHeight,
-        },
-        headers: { ...buildAuthHeaderMap(parameters.token) },
-        throwOnError: true,
-      })
-      return data
-    },
-    retry: false,
-  })
+  const startRescan = useStartRescan()
 
   const handleConfirm = async ({
     walletDetails,
@@ -275,16 +261,10 @@ const ImportWalletPage = () => {
         // Step #5: invoke rescanning the timechain
         try {
           console.info('Will start rescanning timechain from block %d', importDetails.blockheight)
-          await rescanMutation.mutateAsync({
+          await startRescan.mutateAsync({
             walletFileName: authState.walletFileName,
             token: authState.auth.token,
             blockHeight: importDetails.blockheight,
-          })
-
-          const { data: sessionInfo } = await session({ client, throwOnError: true })
-          updateSessionInfo({
-            ...sessionInfo,
-            rescanning: true,
           })
           toast.success(t('rescan_chain.success_rescan_started'))
         } catch (error: unknown) {
@@ -326,7 +306,8 @@ const ImportWalletPage = () => {
       {step === 'wallet_details' && (
         <ImportWalletCard icon={WalletIcon} title={t('import_wallet.wallet_details.title')}>
           <ImportStepWalletDetails
-            sessionInfo={jmSession}
+            walletSessionInfo={walletSessionInfo}
+            rescanning={rescanInfo.rescanning}
             wallets={(listWalletsQuery.data?.wallets ?? []) as WalletFileName[]}
             initialValues={stepWalletDetailsValues}
             onSubmit={onSubmitWalletDetails}
@@ -345,7 +326,9 @@ const ImportWalletPage = () => {
           description={t('import_wallet.import_details.subtitle')}
         >
           <ImportStepImportDetails
-            sessionInfo={jmSession}
+            walletSessionInfo={walletSessionInfo}
+            rescanning={rescanInfo.rescanning}
+            blockHeight={blockHeight}
             initialValues={stepImportDetailsValues}
             onSubmit={onSubmitImportDetails}
             onBack={onBackImportDetails}

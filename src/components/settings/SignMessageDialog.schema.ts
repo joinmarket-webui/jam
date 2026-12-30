@@ -19,6 +19,10 @@ export const createSignMessageDialogSchema = ({
   yup
     .object({
       addressOrPath: yup.string().trim().required(t('settings.sign_message_modal.feedback_invalid_address')),
-      message: yup.string().trim().required(t('settings.sign_message_modal.feedback_invalid_message')),
+      // Not trimmed, as the signature is only valid for the exact message.
+      message: yup
+        .string()
+        .required(t('settings.sign_message_modal.feedback_invalid_message'))
+        .matches(/\S/, t('settings.sign_message_modal.feedback_invalid_message')),
     })
     .required()

@@ -12,7 +12,7 @@ vi.mock('@/hooks/useApiClient', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({ jmSession: { session: true } }),
+  useWalletSessionInfo: () => ({ loaded: true, active: true }),
 }))
 
 vi.mock('@/constants/debugFeatures', () => ({

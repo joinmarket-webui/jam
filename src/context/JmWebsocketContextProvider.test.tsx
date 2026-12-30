@@ -43,7 +43,7 @@ describe('<JmWebsocketContextProvider />', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     sessionStorage.clear()
-    jmTxStore.getState().clear()
+    jmTxStore.setState({ state: {} })
     mocks.useJmWebsocket.mockReturnValue(mocks.websocket)
   })
 

@@ -89,7 +89,7 @@ services:
       - 28333 # ZMQ
       - 28334 # ZMQ
     ports:
-      - '17782:43782'
+      - '${JAM_REGTEST_BIND_HOST:-127.0.0.1}:17782:43782'
     volumes:
       - 'smoke_bitcoin_datadir:/home/bitcoin/data'
       - 'smoke_bitcoin_wallet_datadir:/home/bitcoin/walletdata'
@@ -201,7 +201,7 @@ services:
     expose:
       - 8000
     ports:
-      - '31800:8000'
+      - '${JAM_REGTEST_BIND_HOST:-127.0.0.1}:31800:8000'
     healthcheck:
       test: ['CMD', 'python', '-c', "import socket; s = socket.create_connection(('127.0.0.1', 8000), 5); s.close()"]
       interval: 5s
@@ -223,7 +223,7 @@ services:
       # lowered by the setup routine when running with makers (default 4 is the reference default)
       TAKER__MINIMUM_MAKERS: ${JM_TAKER_MINIMUM_MAKERS:-4}
     ports:
-      - '28183:28183'
+      - '${JAM_REGTEST_BIND_HOST:-127.0.0.1}:28183:28183'
     volumes:
       - 'smoke_joinmarket_datadir:/root/.joinmarket-ng'
       - 'smoke_initializer_datadir:/root/.regtest-initializer'
@@ -235,7 +235,7 @@ services:
     profiles: ['makers']
     container_name: jm_smoke_maker1
     ports:
-      - '29183:28183' # jmwalletd api (exposed for the maker setup routine)
+      - '${JAM_REGTEST_BIND_HOST:-127.0.0.1}:29183:28183' # jmwalletd api (exposed for the maker setup routine)
     volumes:
       - 'smoke_maker1_datadir:/root/.joinmarket-ng'
       - 'smoke_initializer_datadir:/root/.regtest-initializer'
@@ -247,7 +247,7 @@ services:
     profiles: ['makers']
     container_name: jm_smoke_maker2
     ports:
-      - '29184:28183' # jmwalletd api (exposed for the maker setup routine)
+      - '${JAM_REGTEST_BIND_HOST:-127.0.0.1}:29184:28183' # jmwalletd api (exposed for the maker setup routine)
     volumes:
       - 'smoke_maker2_datadir:/root/.joinmarket-ng'
       - 'smoke_initializer_datadir:/root/.regtest-initializer'
@@ -258,7 +258,7 @@ services:
     profiles: ['makers']
     container_name: jm_smoke_maker3
     ports:
-      - '29185:28183' # jmwalletd api (exposed for the maker setup routine)
+      - '${JAM_REGTEST_BIND_HOST:-127.0.0.1}:29185:28183' # jmwalletd api (exposed for the maker setup routine)
     volumes:
       - 'smoke_maker3_datadir:/root/.joinmarket-ng'
       - 'smoke_initializer_datadir:/root/.regtest-initializer'

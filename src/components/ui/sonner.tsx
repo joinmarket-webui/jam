@@ -1,13 +1,13 @@
-import { useTheme } from 'next-themes'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
+import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
 
 const Toaster = ({ theme, className, ...props }: ToasterProps) => {
-  const { resolvedTheme = 'dark' } = useTheme()
+  const { theme: currentTheme } = useTheme()
 
   return (
     <Sonner
-      theme={theme ?? (resolvedTheme as ToasterProps['theme'])}
+      theme={theme ?? currentTheme}
       className={cn(
         'toaster group',
         {

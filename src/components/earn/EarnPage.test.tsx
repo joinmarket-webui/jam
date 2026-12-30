@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as JAM from '@/constants/jam'
 import type { Jar } from '@/context/JamWalletInfoContext'
+import { toMakerInfo, toWalletSessionInfo } from '@/context/sessionDomainInfo'
 import type { FidelityBondUtxo, Utxo } from '@/hooks/useQueryUtxos'
 import type { EarnFormValues } from './EarnForm'
 import { EarnPage } from './EarnPage'
@@ -12,7 +13,10 @@ import { EarnPage } from './EarnPage'
 const mocks = vi.hoisted(() => ({
   developerMode: false,
   feeConfigMissing: false,
+  feeConfigLoading: false,
   jmSession: undefined as SessionResponse | undefined,
+  // a taker reported as running by the taker status only (not by the session)
+  takerStatusRunning: false,
   orderbookData: vi.fn<() => unknown>(),
   orderbookQueryOptions: vi.fn(),
   orderbookQueryState: {
@@ -136,9 +140,12 @@ vi.mock('@/components/ui/jam/PageLoading', () => ({
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
-  useRawJmSession: () => ({
-    jmSession: mocks.jmSession,
-    updateSessionInfo: vi.fn(),
+  // derived from the raw session with the mapping of `JamSessionInfoContextProvider`
+  useJamSessionInfoContext: () => ({
+    walletSessionInfo: toWalletSessionInfo(mocks.jmSession),
+    makerInfo: toMakerInfo(mocks.jmSession),
+    takerInfo: { running: mocks.jmSession?.coinjoin_in_process === true || mocks.takerStatusRunning },
+    rescanInfo: { rescanning: mocks.jmSession?.rescanning === true },
   }),
 }))
 
@@ -152,8 +159,9 @@ vi.mock('@/hooks/useApiClient', () => ({
 
 vi.mock('@/hooks/useFeeConfigValidation', () => ({
   useFeeConfigValidation: () => ({
-    isLoading: false,
+    isLoading: mocks.feeConfigLoading,
     maxFeesConfigMissing: mocks.feeConfigMissing,
+    loadError: null,
   }),
 }))
 
@@ -315,6 +323,7 @@ describe('EarnPage', () => {
   beforeEach(() => {
     mocks.developerMode = false
     mocks.feeConfigMissing = false
+    mocks.feeConfigLoading = false
     mocks.orderbookData.mockReset()
     mocks.orderbookData.mockReturnValue(undefined)
     mocks.orderbookQueryOptions.mockReset()
@@ -342,6 +351,7 @@ describe('EarnPage', () => {
     mocks.walletInfo.isLoading = false
     mocks.walletInfo.jars = [makeJar()]
     mocks.walletInfo.maxJarAvailableBalance = 100_000_000
+    mocks.takerStatusRunning = false
     setSession()
   })
 
@@ -379,6 +389,15 @@ describe('EarnPage', () => {
       path: { walletname: 'wallet.jmdat' },
     })
     expect(mocks.scrollIntoView).toHaveBeenCalled()
+  })
+
+  it('does not warn about missing fee config while it is still loading', () => {
+    mocks.feeConfigMissing = true
+    mocks.feeConfigLoading = true
+
+    render(<EarnPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.queryByText('open-fee-config')).not.toBeInTheDocument()
   })
 
   it('opens fee/report dialogs', async () => {
@@ -600,6 +619,15 @@ describe('EarnPage', () => {
     expect(screen.getByText('submit-earn')).toBeDisabled()
   })
 
+  it('shows the coinjoin-in-progress alert while only the taker status reports a running taker', () => {
+    mocks.takerStatusRunning = true
+
+    render(<EarnPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.getByText('send.text_coinjoin_already_running')).toBeInTheDocument()
+    expect(screen.getByText('submit-earn')).toBeDisabled()
+  })
+
   it('shows the waiting-to-stop alert', () => {
     setSession({ maker_running: true })
     mocks.stopMutationState.isSuccess = true
@@ -619,6 +647,15 @@ describe('EarnPage', () => {
     expect(screen.getByText('earn.alert_loading_offer')).toBeInTheDocument()
 
     expect(screen.getByText('submit-earn')).toBeDisabled()
+  })
+
+  it('shows the loading-offer alert while the maker reports no offers yet', () => {
+    setSession({ maker_running: true, offer_list: null, nickname: null })
+
+    render(<EarnPage walletFileName="wallet.jmdat" />)
+
+    expect(screen.getByText('earn.alert_loading_offer')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'earn.button_stop' })).not.toBeInTheDocument()
   })
 
   it('warns when the spendable balance is only unconfirmed', () => {

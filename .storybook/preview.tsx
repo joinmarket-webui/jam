@@ -4,7 +4,6 @@ import type { Preview } from '@storybook/react-vite'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
 import { mswLoader } from 'msw-storybook-addon/csf3'
 import { setupWorker } from 'msw/browser'
-import { ThemeProvider } from 'next-themes'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import type { CoreTypes, GlobalTypes } from 'storybook/internal/csf'
@@ -12,6 +11,7 @@ import { DEFAULT_VIEWPORT, MINIMAL_VIEWPORTS, INITIAL_VIEWPORTS } from 'storyboo
 import { JamDisplayContextProvider } from '../src/context/JamDisplayContextProvider'
 import { JamSessionInfoContextProvider } from '../src/context/JamSessionInfoContextProvider'
 import { JamWalletInfoContextProvider } from '../src/context/JamWalletInfoContextProvider'
+import { setTheme } from '../src/hooks/useTheme'
 import i18n from '../src/i18n/config'
 import '../src/index.css'
 import mswHandlers from './msw-handlers'
@@ -105,11 +105,12 @@ const preview: Preview = {
 
 const withTheme = (Story: React.ComponentType, context: GlobalContext) => {
   const { backgrounds } = context.globals
-  return (
-    <ThemeProvider forcedTheme={backgrounds.value}>
-      <Story />
-    </ThemeProvider>
-  )
+  useEffect(() => {
+    if (backgrounds.value === 'light' || backgrounds.value === 'dark') {
+      setTheme(backgrounds.value)
+    }
+  }, [backgrounds.value])
+  return <Story />
 }
 
 const withMemoryRouter = (Story: React.ComponentType, context: GlobalContext) => {

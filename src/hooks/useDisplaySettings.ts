@@ -1,12 +1,9 @@
 import { useCallback } from 'react'
-import { useStore } from 'zustand'
-import { jamSettingsStore } from '@/store/jamSettingsStore'
+import { useJamSettingsStore } from '@/store/jamSettingsStore'
 
 export function useDisplaySettings() {
-  const {
-    state: { currencyUnit, privateMode, addressChunking },
-    update,
-  } = useStore(jamSettingsStore, (state) => state)
+  const { currencyUnit, privateMode, addressChunking } = useJamSettingsStore((store) => store.state)
+  const update = useJamSettingsStore((store) => store.update)
 
   const toggleCurrencyUnit = useCallback(
     () => update({ currencyUnit: currencyUnit === 'sats' ? 'btc' : 'sats' }),

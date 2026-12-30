@@ -1,24 +1,14 @@
-import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
+import { createContext, useContext } from 'react'
 import type { SessionResponse, TakerStatusResponse } from '@joinmarket-webui/joinmarket-api-ts/jm'
-import type { SendFormValues } from '@/components/send/types'
 import type { TakerStatusInfo } from '@/lib/takerStatus'
 import type { WalletFileName } from '@/lib/utils'
+import type { PaymentAttempt } from '@/store/paymentAttemptStore'
 import type { Factor } from '@/types/global'
 
 export interface RescanInfo {
-  updatedAt: number
   rescanning: boolean
   progress?: Factor
   progressInPercentage?: string
-}
-
-export interface PaymentAttempt {
-  createdAt: number
-  utxosHashHex: string
-  walletFileName: WalletFileName
-  data: SendFormValues
-  // the taker status as reported when the attempt ended, so it is not mixed up with a later run
-  outcome?: TakerStatusResponse
 }
 
 export interface TakerInfo {
@@ -26,26 +16,37 @@ export interface TakerInfo {
   status: TakerStatusInfo
   __raw?: TakerStatusResponse
   currentPaymentAttempt?: PaymentAttempt
-  // move to own "schedulerInfo"
-  scheduler: {
-    running: boolean
-  }
 }
+
+export interface SchedulerInfo {
+  running: boolean
+}
+
+export type MakerOffer = NonNullable<SessionResponse['offer_list']>[number]
 
 export interface MakerInfo {
   running: boolean
+  nickname?: string
+  offers: MakerOffer[]
+}
+
+export interface WalletSessionInfo {
+  // whether the session was loaded at least once
+  loaded: boolean
+  // whether a wallet is unlocked in the backend
+  active: boolean
+  walletFileName?: WalletFileName
 }
 
 interface JamSessionInfoContextType {
   blockHeight?: number
   takerInfo: TakerInfo
+  schedulerInfo: SchedulerInfo
   rescanInfo: RescanInfo
   makerInfo: MakerInfo
-  jmSession?: SessionResponse
-  setRescanInfo: Dispatch<SetStateAction<RescanInfo>>
+  walletSessionInfo: WalletSessionInfo
   setCurrentPaymentAttempt: (val: PaymentAttempt) => void
   clearCurrentPaymentAttempt: () => void
-  updateSessionInfo: (val: SessionResponse) => void
 }
 
 export const JamSessionInfoContext = createContext<JamSessionInfoContextType | undefined>(undefined)
@@ -59,19 +60,16 @@ export const useJamSessionInfoContext = () => {
 }
 
 export const useRescanStatus = () => {
-  const { rescanInfo, setRescanInfo } = useJamSessionInfoContext()
-  return { rescanInfo, setRescanInfo }
+  const { rescanInfo } = useJamSessionInfoContext()
+  return { rescanInfo }
+}
+
+export const useWalletSessionInfo = () => {
+  const { walletSessionInfo } = useJamSessionInfoContext()
+  return walletSessionInfo
 }
 
 export const useCurrentBlockHeight = () => {
   const { blockHeight } = useJamSessionInfoContext()
   return { currentBlockHeight: blockHeight }
-}
-
-// TODO: The generic session response (`jmSession`) is a temporary abstraction.
-// It should eventually be replaced with custom, domain-specific structures
-// (e.g. TakerInfo, MakerInfo, RescanInfo, etc.) and this hook removed.
-export const useRawJmSession = () => {
-  const { jmSession, updateSessionInfo } = useJamSessionInfoContext()
-  return { jmSession, updateSessionInfo }
 }

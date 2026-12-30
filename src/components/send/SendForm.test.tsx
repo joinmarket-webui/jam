@@ -619,6 +619,25 @@ describe('SendForm', () => {
     await flushActUpdates()
   })
 
+  it('clears the recipient validation error when the invalid address is cleared', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    const destinationInput = screen.getByLabelText('send.label_recipient')
+    await user.type(destinationInput, 'satoshi')
+    fireEvent.submit(document.querySelector('form')!)
+
+    expect(await screen.findByText('send.feedback_invalid_destination_address')).toBeInTheDocument()
+    expect(destinationInput.closest('[data-slot="field"]')).toHaveAttribute('data-invalid', 'true')
+
+    await user.clear(destinationInput)
+
+    await waitFor(() => {
+      expect(screen.queryByText('send.feedback_invalid_destination_address')).not.toBeInTheDocument()
+      expect(destinationInput.closest('[data-slot="field"]')).not.toHaveAttribute('data-invalid', 'true')
+    })
+  })
+
   it('sets the minimum amount according to the destination address type', async () => {
     renderForm()
 

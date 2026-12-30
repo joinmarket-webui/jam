@@ -244,4 +244,43 @@ describe('JarUtxosTable', () => {
     const siblingRow = page2Rows.find((row) => within(row).queryByText('29000'))!
     expect(within(siblingRow).getByRole('checkbox')).toBeChecked()
   })
+
+  describe('when the search hides a UTXO sharing the address', () => {
+    const otherEntry: UtxoTableEntry = {
+      utxo: makeUtxo({ address: 'bc1qother', utxo: 'txid-d:0', value: 7_000 }),
+      tags: [],
+    }
+    const renderTable = (globalFilter: string, selected: string[], onRowSelectionChange = vi.fn()) => (
+      <JarUtxosTable
+        globalFilter={globalFilter}
+        tableEntries={[firstEntry, secondEntry, otherEntry]}
+        pinnedEntries={[]}
+        initialRowSelection={Object.fromEntries(selected.map((it) => [it, true]))}
+        onRowSelectionChange={onRowSelectionChange}
+      />
+    )
+
+    it.each([
+      { name: 'row', checkbox: () => checkboxInRowOf('10000') },
+      { name: 'header', checkbox: () => screen.getAllByRole('checkbox')[0] },
+    ])('selects and deselects it via the $name checkbox', async ({ checkbox }) => {
+      const user = userEvent.setup()
+      const { rerender } = render(renderTable('10000', ['txid-d:0']))
+      expect(screen.queryByText('5000')).not.toBeInTheDocument()
+
+      await user.click(checkbox())
+      expect(mocks.toastWarning).toHaveBeenCalledOnce()
+      rerender(renderTable('', []))
+      expect(checkboxInRowOf('10000')).toBeChecked()
+      expect(checkboxInRowOf('5000')).toBeChecked()
+      expect(checkboxInRowOf('7000')).toBeChecked()
+
+      rerender(renderTable('10000', []))
+      await user.click(checkbox())
+      rerender(renderTable('', []))
+      expect(checkboxInRowOf('10000')).not.toBeChecked()
+      expect(checkboxInRowOf('5000')).not.toBeChecked()
+      expect(checkboxInRowOf('7000')).toBeChecked()
+    })
+  })
 })

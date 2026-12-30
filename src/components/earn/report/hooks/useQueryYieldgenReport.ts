@@ -16,9 +16,7 @@ export function useQueryYieldgenReport({ enabled = true }: { enabled?: boolean }
     queryFn: async ({ signal }) => {
       const response = await yieldgenreport({ client, signal })
 
-      // Preserve the legacy backend's missing-report behavior. NG returns a
-      // header-only 200 for an empty report; its 404 can mean a missing wallet.
-      if (response.response?.status === 404) return []
+      // NG answers an empty report with a header-only 200, so every error (including a 404) is reported
       if (response.error !== undefined) {
         throw new Error(getErrorReason(response.error, 'Could not load the earnings report'), {
           cause: response.error,

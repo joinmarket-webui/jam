@@ -12,18 +12,17 @@ import { CircleCheckBigIcon, ShieldCheckIcon, WalletIcon, type LucideIcon } from
 import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useStore } from 'zustand'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { JM_DEFAULT_WALLET_TYPE } from '@/constants/jm'
 import { routes } from '@/constants/routes'
-import { useRawJmSession } from '@/context/JamSessionInfoContext'
+import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import { useApiClient } from '@/hooks/useApiClient'
 import { buildAuthHeaderMap, type ApiToken } from '@/lib/config'
 import { getErrorReason } from '@/lib/errorReason'
 import { hashPassword } from '@/lib/hash'
 import { delayedPromise, walletDisplayName, walletDisplayNameToFileName } from '@/lib/utils'
 import type { WalletFileName } from '@/lib/utils'
-import { authStore, computeAuthExpiresAt } from '@/store/authStore'
+import { computeAuthExpiresAt, useAuthStore } from '@/store/authStore'
 import type { BlockHeight, MnemonicPhrase } from '@/types/global'
 import { AuthPageShell } from '../layout/AuthPageShell'
 import PreventLeavingPageByMistake from '../utils/PreventLeavingPageByMistake'
@@ -61,8 +60,9 @@ const CreateWalletPage = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const client = useApiClient()
-  const { jmSession } = useRawJmSession()
-  const { clear: clearAuthState, update: updateAuthState } = useStore(authStore, (state) => state)
+  const { walletSessionInfo, blockHeight } = useJamSessionInfoContext()
+  const clearAuthState = useAuthStore((store) => store.clear)
+  const updateAuthState = useAuthStore((store) => store.update)
   const [createWalletSuccessInfo, setCreateWalletSuccessInfo] = useState<CreateWalletSuccessInfo>()
   const [step, setStep] = useState<'wallet_details' | 'confirm' | 'verify_mnemonic'>('wallet_details')
 
@@ -178,7 +178,7 @@ const CreateWalletPage = () => {
         hashedPassword,
         mnemonicPhrase: createData.seedphrase.split(/\s+/),
         createdAt: new Date(),
-        blockHeight: jmSession?.block_height ?? undefined,
+        blockHeight,
       })
 
       setStep('confirm')
@@ -230,7 +230,7 @@ const CreateWalletPage = () => {
           <CreateStepWalletDetails
             wallets={(listWalletsQuery.data?.wallets ?? []) as WalletFileName[]}
             onSubmit={handleCreateWallet}
-            sessionInfo={jmSession}
+            walletSessionInfo={walletSessionInfo}
             submitButtonText={({ isSubmitting }) =>
               isSubmitting ? t('create_wallet.button_creating') : t('create_wallet.button_create')
             }
