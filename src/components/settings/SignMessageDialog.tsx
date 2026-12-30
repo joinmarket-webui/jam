@@ -104,6 +104,10 @@ const SignMessageForm = ({ walletFileName, walletInfo, onClose }: SignMessageFor
     return addresses
   }, [walletInfo])
 
+  // Keeps the select in sync with the input, e.g. it is cleared after a reset. It only reports changes,
+  // so an outdated value could not be selected again.
+  const selectedWalletAddress = walletAddressOptions.find((it) => it.address === addressOrPath)?.address ?? ''
+
   const signMutation = useMutation({
     ...signmessageMutation({ client }),
   })
@@ -162,6 +166,7 @@ const SignMessageForm = ({ walletFileName, walletInfo, onClose }: SignMessageFor
             <FieldLabel htmlFor="sign-message-address">{t('settings.sign_message_modal.label_address')}</FieldLabel>
             {walletAddressOptions.length > 0 && (
               <Select
+                value={selectedWalletAddress}
                 onValueChange={(val) => {
                   setValue('addressOrPath', val, {
                     shouldDirty: true,
