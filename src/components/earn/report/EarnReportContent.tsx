@@ -29,7 +29,12 @@ import { useDeveloperMode } from '@/store/jamSettingsStore'
 import type { AmountSats, Milliseconds } from '@/types/global'
 import { EarnReportChart } from './EarnReportChart'
 import { earnReportTableFeatures } from './EarnReportContent.schema'
-import { filterEarnReportEntries, getDefaultCustomDateRange, type EarnReportDateFilter } from './dateRange'
+import {
+  filterEarnReportEntries,
+  getDefaultCustomDateRange,
+  isCustomDateRangeReversed,
+  type EarnReportDateFilter,
+} from './dateRange'
 
 const sumEarned = (entries: EarnReportEntry[], since?: Date): AmountSats => {
   return entries
@@ -82,6 +87,7 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
   const [customDateRange, setCustomDateRange] = useState(() => getDefaultCustomDateRange(new Date(now)))
   const [isShowAll, setIsShowAll] = useState(false)
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: ITEMS_PER_PAGE })
+  const hasReversedCustomDateRange = dateFilter === 'custom' && isCustomDateRangeReversed(customDateRange)
 
   const addDemoEntry = useCallback(() => {
     setDemoEntries((previous) => [...previous, generateDemoEntry()])
@@ -201,6 +207,10 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
     setCustomDateRange((current) => ({ ...current, endDate }))
   }
 
+  const hasNoFilteredResults =
+    !hasReversedCustomDateRange &&
+    (dateFilteredEntries.length === 0 || table.getFilteredRowModel().rows.length === 0)
+
   return (
     <div className={cn('mx-auto min-w-0 flex-1 space-y-3', className)}>
       {error && (
@@ -287,9 +297,16 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
                       type="date"
                       value={customDateRange.endDate}
                       min={customDateRange.startDate}
+                      aria-invalid={hasReversedCustomDateRange}
+                      aria-describedby={hasReversedCustomDateRange ? `${endDateId}-error` : undefined}
                       onChange={(event) => setEndDate(event.target.value)}
                     />
                   </div>
+                  {hasReversedCustomDateRange && (
+                    <p id={`${endDateId}-error`} className="text-destructive w-full text-xs" role="alert">
+                      {t('earn.report.date_filter.invalid_range')}
+                    </p>
+                  )}
                 </>
               ) : null}
             </div>
@@ -356,14 +373,14 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
                 </Alert>
               </div>
             )
-          ) : dateFilteredEntries.length === 0 || table.getFilteredRowModel().rows.length === 0 ? (
+          ) : hasNoFilteredResults ? (
             <Alert variant="default" className="flex flex-wrap items-center justify-between gap-2">
               <AlertTitle>{t('earn.report.date_filter.no_results')}</AlertTitle>
               <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
                 {t('earn.report.date_filter.clear_filters')}
               </Button>
             </Alert>
-          ) : (
+          ) : hasReversedCustomDateRange ? null : (
             <div className="flex flex-1 flex-col gap-2 overflow-hidden rounded-lg border shadow-lg">
               <div className="flex-1 overflow-auto">
                 <Table>

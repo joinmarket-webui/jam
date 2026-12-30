@@ -18,6 +18,12 @@ const parseDateInput = (value: string): number | undefined => {
   return timestamp
 }
 
+export const isCustomDateRangeReversed = ({ startDate, endDate }: CustomDateRange): boolean => {
+  const start = parseDateInput(startDate)
+  const end = parseDateInput(endDate)
+  return start !== undefined && end !== undefined && start > end
+}
+
 const formatDateInput = (date: Date): string => {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')

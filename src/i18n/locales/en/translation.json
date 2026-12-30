@@ -676,6 +676,7 @@
         "custom": "Custom range",
         "start_date": "From",
         "end_date": "To",
+        "invalid_range": "The end date must be on or after the start date.",
         "no_results": "No report entries match these filters.",
         "clear_filters": "Clear filters"
       },

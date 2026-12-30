@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { withTimeZone } from '@/test/withTimeZone'
-import { filterEarnReportEntries } from './dateRange'
+import { filterEarnReportEntries, isCustomDateRangeReversed } from './dateRange'
 import type { EarnReportEntry } from './hooks/useQueryYieldgenReport'
 
 const entry = (timestamp: Date): EarnReportEntry => ({
@@ -15,6 +15,12 @@ const entry = (timestamp: Date): EarnReportEntry => ({
 })
 
 describe('filterEarnReportEntries', () => {
+  it('detects a reversed custom date range only when both dates are valid', () => {
+    expect(isCustomDateRangeReversed({ startDate: '2026-11-27', endDate: '2026-01-01' })).toBe(true)
+    expect(isCustomDateRangeReversed({ startDate: '2026-01-01', endDate: '2026-11-27' })).toBe(false)
+    expect(isCustomDateRangeReversed({ startDate: '2026-11-27', endDate: '' })).toBe(false)
+  })
+
   it('includes entries on both custom range boundary days', () => {
     withTimeZone('America/New_York', () => {
       const entries = [

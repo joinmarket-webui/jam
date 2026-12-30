@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import user from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withTimeZone } from '@/test/withTimeZone'
 import { EarnReportContent } from './EarnReportContent'
 import type { EarnReportEntry } from './hooks/useQueryYieldgenReport'
@@ -101,6 +101,37 @@ const notesInRowOrder = () =>
     .map((row) => within(row).getAllByRole('cell').at(-1)?.textContent)
 
 const header = (name: RegExp) => screen.getByRole('columnheader', { name })
+
+const prototypeMethods = ['hasPointerCapture', 'releasePointerCapture', 'scrollIntoView'] as const
+const originalPrototypeDescriptors = Object.fromEntries(
+  prototypeMethods.map((method) => [method, Object.getOwnPropertyDescriptor(HTMLElement.prototype, method)]),
+) as Record<(typeof prototypeMethods)[number], PropertyDescriptor | undefined>
+
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'hasPointerCapture', {
+    configurable: true,
+    value: vi.fn(() => false),
+  })
+  Object.defineProperty(HTMLElement.prototype, 'releasePointerCapture', {
+    configurable: true,
+    value: vi.fn(),
+  })
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: vi.fn(),
+  })
+})
+
+afterAll(() => {
+  for (const method of prototypeMethods) {
+    const descriptor = originalPrototypeDescriptors[method]
+    if (descriptor) {
+      Object.defineProperty(HTMLElement.prototype, method, descriptor)
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, method)
+    }
+  }
+})
 
 describe('EarnReportContent', () => {
   beforeEach(() => {
@@ -258,6 +289,25 @@ describe('EarnReportContent', () => {
     fireEvent.change(endDate, { target: { value: '2026-12-20' } })
     expect(startDate).toHaveValue(initialStartDate)
     expect(endDate).toHaveValue('2026-12-20')
+  })
+
+  it('explains when a custom end date is earlier than its start date', async () => {
+    render(<EarnReportContent enabled />)
+
+    await user.click(screen.getByRole('combobox', { name: 'earn.report.date_filter.label' }))
+    await user.click(screen.getByRole('option', { name: 'earn.report.date_filter.custom' }))
+
+    const startDate = screen.getByLabelText('earn.report.date_filter.start_date')
+    const endDate = screen.getByLabelText('earn.report.date_filter.end_date')
+    fireEvent.change(startDate, { target: { value: '2026-11-27' } })
+    fireEvent.change(endDate, { target: { value: '2026-01-01' } })
+
+    expect(endDate).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('earn.report.date_filter.invalid_range')
+
+    fireEvent.change(endDate, { target: { value: '2026-12-20' } })
+    expect(endDate).toHaveAttribute('aria-invalid', 'false')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('keeps recent earnings cards based on all entries when a date filter is active', async () => {
