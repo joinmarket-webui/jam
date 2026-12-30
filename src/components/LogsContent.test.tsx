@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
     alert: undefined as { variant: 'destructive' | 'warning'; message: string } | undefined,
     fileName: 'jmwalletd_stdout.log',
     isInitialized: true,
+    isFetching: false,
+    canRetry: false,
     logFileContent: undefined as string | undefined,
     refresh: vi.fn(),
   },
@@ -65,6 +67,8 @@ describe('LogsContent', () => {
     mocks.logState.alert = undefined
     mocks.logState.fileName = 'jmwalletd_stdout.log'
     mocks.logState.isInitialized = true
+    mocks.logState.isFetching = false
+    mocks.logState.canRetry = false
     mocks.logState.logFileContent = 'log body'
     mocks.logState.refresh.mockReset()
     mocks.useJmwalletdStdoutLogMock.mockClear()
@@ -89,6 +93,33 @@ describe('LogsContent', () => {
 
     expect(screen.getByText('log loading failed')).toBeInTheDocument()
     expect(screen.getByText('viewer:jmwalletd_stdout.log:log body')).toBeInTheDocument()
+  })
+
+  it('keeps the viewer controls available when the log file is empty', async () => {
+    const user = userEvent.setup()
+    mocks.logState.logFileContent = ''
+
+    render(<LogsContent enabled={true} />)
+
+    await user.click(screen.getByTestId('toggle-autofollow'))
+    expect(mocks.lastLogViewerProps?.enableAutoFollow).toBe(true)
+  })
+
+  it('allows retrying a failed initial request and disables retry while fetching', async () => {
+    const user = userEvent.setup()
+    mocks.logState.logFileContent = undefined
+    mocks.logState.alert = { variant: 'warning', message: 'log loading failed' }
+    mocks.logState.canRetry = true
+
+    const { rerender } = render(<LogsContent enabled={true} />)
+
+    const retry = screen.getByRole('button', { name: 'global.retry' })
+    await user.click(retry)
+    expect(mocks.logState.refresh).toHaveBeenCalledOnce()
+
+    mocks.logState.isFetching = true
+    rerender(<LogsContent enabled={true} />)
+    expect(retry).toBeDisabled()
   })
 
   it('does not render the viewer without content', () => {
