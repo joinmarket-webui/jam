@@ -26,6 +26,7 @@ const tableEntries = Array.from({ length: 26 }, (_, index) => ({
 
 const renderDialog = () => {
   const onSubmit = vi.fn().mockResolvedValue(undefined)
+  const onFilterChange = vi.fn()
   render(
     <JamDisplayContextProvider>
       <UtxoSelectionDialog
@@ -35,13 +36,13 @@ const renderDialog = () => {
         filter=""
         tableEntries={tableEntries}
         onOpenChange={vi.fn()}
-        onFilterChange={vi.fn()}
+        onFilterChange={onFilterChange}
         onRowSelectionChange={vi.fn()}
         onSubmit={onSubmit}
       />
     </JamDisplayContextProvider>,
   )
-  return { onSubmit }
+  return { onSubmit, onFilterChange }
 }
 
 // submitting the dialog freezes all unselected utxos, hence only the accept button must do so
@@ -79,6 +80,16 @@ describe('UtxoSelectionDialog with the utxos table', () => {
     await user.click(screen.getByRole('button', { name: '2' }))
 
     expect(screen.getByText('26-26 of 26')).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('does not submit when pressing enter in the search input', async () => {
+    const user = userEvent.setup()
+    const { onSubmit, onFilterChange } = renderDialog()
+
+    await user.type(screen.getByPlaceholderText('jar_details.utxo_list.placeholder_search'), 'txid-1{Enter}')
+
+    expect(onFilterChange).toHaveBeenCalledWith('t')
     expect(onSubmit).not.toHaveBeenCalled()
   })
 

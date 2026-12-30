@@ -56,6 +56,12 @@ export const UtxoSelectionDialog = ({
             className="shrink-0"
             value={filter}
             onChange={(event) => onFilterChange(event.target.value)}
+            onKeyDown={(event) => {
+              // only the accept button should submit the dialog
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+              }
+            }}
             placeholder={t('jar_details.utxo_list.placeholder_search')}
             disabled={isSubmitting}
           />
