@@ -609,6 +609,7 @@
     "alert_waiting_stop_title": "Waiting for the service to stop...",
     "alert_start_failed": "Error while starting the earn process. Reason: {{ reason }}",
     "alert_loading_offer": "Loading offer...",
+    "alert_loading_offer_description": "If no offer appears, the minimum amount may be too high for the funds the service can use. Stop the service, then lower the minimum amount or add funds.",
     "alert_running": "Offering sats to earn more sats...",
     "radio_free_offer_label": "Free offer",
     "radio_abs_offer_label": "Absolute offer",

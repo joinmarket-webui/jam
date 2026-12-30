@@ -12,8 +12,9 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
-// the upper limit of the minimum amount is the largest confirmed jar balance
 const LARGEST_JAR_BALANCE = 5_000_000_000
+// the upper limit of the minimum amount for free offers
+const MIN_AMOUNT_MAX = LARGEST_JAR_BALANCE - 27_302
 
 const renderForm = () =>
   render(
@@ -61,7 +62,7 @@ describe('EarnForm in private mode', () => {
 
     const feedback = await screen.findByText(/^earn\.feedback_invalid_min_amount_range/)
     expect(feedback).toHaveTextContent('*****')
-    expect(feedback).not.toHaveTextContent(LARGEST_JAR_BALANCE.toLocaleString())
+    expect(feedback).not.toHaveTextContent(MIN_AMOUNT_MAX.toLocaleString())
     expect(input).not.toHaveAttribute('max')
   })
 
@@ -72,8 +73,8 @@ describe('EarnForm in private mode', () => {
     const input = await submitTooLargeMinAmount()
 
     const feedback = await screen.findByText(/^earn\.feedback_invalid_min_amount_range/)
-    expect(feedback).toHaveTextContent(LARGEST_JAR_BALANCE.toLocaleString())
-    expect(input).toHaveAttribute('max', String(LARGEST_JAR_BALANCE))
+    expect(feedback).toHaveTextContent(MIN_AMOUNT_MAX.toLocaleString())
+    expect(input).toHaveAttribute('max', String(MIN_AMOUNT_MAX))
   })
 
   it('hides the balance when private mode is turned on while the feedback is shown', async () => {
@@ -86,6 +87,6 @@ describe('EarnForm in private mode', () => {
 
     const feedback = await screen.findByText(/^earn\.feedback_invalid_min_amount_range/)
     expect(feedback).toHaveTextContent('*****')
-    expect(feedback).not.toHaveTextContent(LARGEST_JAR_BALANCE.toLocaleString())
+    expect(feedback).not.toHaveTextContent(MIN_AMOUNT_MAX.toLocaleString())
   })
 })
