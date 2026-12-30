@@ -28,6 +28,14 @@ const readParameters = (queryString: string) => {
 const hasUnsupportedRequiredParameter = (parameters: ReadonlyMap<string, string>) =>
   [...parameters.keys()].some((name) => name.startsWith(REQUIRED_PARAMETER_PREFIX))
 
+// BIP321 treats a URI as invalid if one of these appears more than once (names are case-insensitive)
+const SINGLE_VALUE_PARAMETERS = ['amount', 'label', 'message']
+
+const hasRepeatedSingleValueParameter = (queryString: string) => {
+  const names = [...new URLSearchParams(queryString).keys()].map((name) => name.toLowerCase())
+  return SINGLE_VALUE_PARAMETERS.some((name) => names.filter((it) => it === name).length > 1)
+}
+
 // BIP21 allows amounts without an integer part (`amountparam = "amount=" *digit [ "." *digit ]`),
 // e.g. `.5` - prefix them with `0` before conversion.
 const normalizeAmount = (value: string) => (value.startsWith('.') ? `0${value}` : value)
@@ -60,7 +68,7 @@ export const parseBip21Uri = (raw: string): Bip21ParseResult | undefined => {
   if (queryString) {
     const parameters = readParameters(queryString)
 
-    if (hasUnsupportedRequiredParameter(parameters)) {
+    if (hasUnsupportedRequiredParameter(parameters) || hasRepeatedSingleValueParameter(queryString)) {
       return undefined
     }
 

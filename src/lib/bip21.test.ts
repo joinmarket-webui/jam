@@ -120,6 +120,37 @@ describe('parseBip21Uri', () => {
       })
     })
 
+    // see "Invalid URIs" in https://github.com/bitcoin/bips/blob/master/bip-0321.mediawiki
+    describe('repeated parameters', () => {
+      it('rejects a URI carrying the amount twice', () => {
+        expect(parseBip21Uri(`bitcoin:${VALID_ADDRESS}?amount=42&amount=10`)).toBeUndefined()
+      })
+
+      it('rejects a URI carrying the amount twice, even with the same value', () => {
+        expect(parseBip21Uri(`bitcoin:${VALID_ADDRESS}?amount=42&amount=42`)).toBeUndefined()
+      })
+
+      it('rejects a repeated amount regardless of case', () => {
+        expect(parseBip21Uri(`bitcoin:${VALID_ADDRESS}?amount=0.001&AMOUNT=1`)).toBeUndefined()
+      })
+
+      it('rejects a URI carrying the label twice', () => {
+        expect(parseBip21Uri(`bitcoin:${VALID_ADDRESS}?label=Luke-Jr&label=Matt`)).toBeUndefined()
+      })
+
+      it('rejects a URI carrying the message twice', () => {
+        expect(parseBip21Uri(`bitcoin:${VALID_ADDRESS}?message=a&message=b`)).toBeUndefined()
+      })
+
+      it('accepts repeated unknown parameters', () => {
+        expect(parseBip21Uri(`bitcoin:${VALID_ADDRESS}?amount=0.01&foo=1&foo=2`)).toEqual({
+          address: VALID_ADDRESS,
+          fromUri: true,
+          amount: 1_000_000,
+        })
+      })
+    })
+
     it('returns undefined for invalid address in URI', () => {
       expect(parseBip21Uri('bitcoin:invalidaddress')).toBeUndefined()
     })
