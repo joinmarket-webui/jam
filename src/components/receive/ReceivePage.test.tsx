@@ -106,6 +106,9 @@ vi.mock('@/context/JamWalletInfoContext', () => ({
   useJars: () => ({
     jars: mocks.jars,
   }),
+  useWalletBalanceSummary: () => ({
+    walletBalanceSummary: { calculatedTotalBalanceInSats: 18_000 },
+  }),
 }))
 
 vi.mock('@/context/JamSessionInfoContext', () => ({
@@ -142,17 +145,8 @@ vi.mock('../ui/jam/CopyButton', () => ({
   ),
 }))
 
-vi.mock('./ReceiveForm', () => ({
-  ReceiveForm: ({ jars, onSubmit }: { jars: Jar[]; onSubmit: (values: { source?: { fromJar?: number } }) => void }) => (
-    <div>
-      <button onClick={() => onSubmit({ source: { fromJar: 1 } })}>update receive form</button>
-      {jars.map((jar) => (
-        <button key={jar.jarIndex} onClick={() => onSubmit({ source: { fromJar: jar.jarIndex } })}>
-          select jar {jar.jarIndex}
-        </button>
-      ))}
-    </div>
-  ),
+vi.mock('../ui/jam/Jar', () => ({
+  Jar: () => null,
 }))
 
 describe('ReceivePage', () => {
@@ -232,6 +226,20 @@ describe('ReceivePage', () => {
     })
   })
 
+  it('keeps the selected jar checked when Receive options is reopened', async () => {
+    const user = userEvent.setup()
+    render(<ReceivePage walletFileName="wallet.jmdat" />)
+
+    const options = screen.getByRole('button', { name: 'receive.button_settings' })
+    await user.click(options)
+    await user.click(screen.getByRole('radio', { name: 'One' }))
+    expect(await screen.findByText('#1')).toBeInTheDocument()
+
+    await user.click(options)
+    await user.click(options)
+    expect(screen.getByRole('radio', { checked: true })).toHaveAccessibleName('One')
+  })
+
   it('uses receive form changes for the next address request and sharing', async () => {
     const user = userEvent.setup()
     mocks.share.mockRejectedValue(new Error('cancelled'))
@@ -239,7 +247,7 @@ describe('ReceivePage', () => {
     render(<ReceivePage walletFileName="wallet.jmdat" />)
 
     await user.click(screen.getByRole('button', { name: 'receive.button_settings' }))
-    await user.click(screen.getByRole('button', { name: 'update receive form' }))
+    await user.click(screen.getByRole('radio', { name: 'One' }))
     await user.click(screen.getByRole('button', { name: 'receive.button_reveal_address' }))
 
     await waitFor(() => expect(screen.getByText('qr:bc1qexample')).toBeInTheDocument())
@@ -277,7 +285,7 @@ describe('ReceivePage', () => {
 
     // Open settings and pick Jar 7 (array index 5, jarIndex 7)
     await user.click(screen.getByRole('button', { name: 'receive.button_settings' }))
-    await user.click(screen.getByRole('button', { name: 'select jar 7' }))
+    await user.click(screen.getByRole('radio', { name: 'Jar #7' }))
 
     // Reveal address for Jar 7
     await user.click(screen.getByRole('button', { name: 'receive.button_reveal_address' }))

@@ -43,12 +43,6 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
     return jars.find((it) => it.jarIndex === selectedSourceJarIndex)
   }, [jars, selectedSourceJarIndex])
 
-  const [receiveFormDefaultValues] = useState({
-    source: {
-      fromJar: selectedSourceJar?.jarIndex,
-    },
-  })
-
   const { enabled: isDeveloperMode } = useDeveloperMode()
 
   const client = useApiClient()
@@ -252,7 +246,7 @@ export const ReceivePage = ({ walletFileName }: ReceivePageProps) => {
                 className={cn('flex flex-col gap-6 py-2', 'mx-1' /* add x-spacing for input component focus state*/)}
               >
                 <ReceiveForm
-                  defaultValues={receiveFormDefaultValues}
+                  defaultValues={{ source: { fromJar: selectedSourceJar?.jarIndex } }}
                   jars={jars}
                   disabled={getAddressMutation.isPending}
                   debug={isDeveloperMode}
