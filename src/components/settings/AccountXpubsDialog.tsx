@@ -251,7 +251,7 @@ export const AccountXpubsDialog = ({
     gcTime: Infinity,
     enabled: false,
     retry: false,
-    select: (data) => data.seedphrase.split(/\s+/),
+    select: (data) => data.seedphrase.trim().split(/\s+/),
   })
 
   const accountXpubsQueryKey = useMemo(() => [walletFileName, 'xpubs'], [walletFileName])

@@ -40,6 +40,7 @@ const h = vi.hoisted(() => ({
     dataUpdatedAt: 0,
   },
   seedRefetch: vi.fn(() => Promise.resolve()),
+  seedSelect: undefined as ((data: { seedphrase: string }) => string[]) | undefined,
   xpubsQueryFn: undefined as (() => Promise<unknown>) | undefined,
   removeQueries: vi.fn(),
   toastSuccess: vi.fn(),
@@ -73,8 +74,13 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
     ...actual,
     // The component calls useQuery twice: the seed query (has `select`) and the
     // accountXpubs query (has `queryFn` but no `select`). Distinguish by `select`.
-    useQuery: (options: { select?: unknown; queryKey?: unknown; queryFn?: () => Promise<unknown> }) => {
+    useQuery: (options: {
+      select?: (data: { seedphrase: string }) => string[]
+      queryKey?: unknown
+      queryFn?: () => Promise<unknown>
+    }) => {
       if (options.select !== undefined) {
+        h.seedSelect = options.select
         return {
           data: h.seed.data,
           error: h.seed.error,
@@ -157,6 +163,7 @@ beforeEach(() => {
   h.seed = { data: undefined, error: null, isFetching: false, dataUpdatedAt: 0 }
   h.xpubs = { data: [], error: null, isFetching: false, dataUpdatedAt: 0 }
   h.seedRefetch.mockClear()
+  h.seedSelect = undefined
   h.xpubsQueryFn = undefined
   h.removeQueries.mockClear()
   h.toastSuccess.mockClear()
@@ -232,6 +239,11 @@ describe('AccountXpubsDialog', () => {
         autoCloseTimeout={AUTO_CLOSE_TIMEOUT}
       />,
     )
+
+  it('trims leading and trailing whitespace when selecting seedphrase words', () => {
+    renderDialog()
+    expect(h.seedSelect?.({ seedphrase: '  word1 word2  ' })).toEqual(['word1', 'word2'])
+  })
 
   it('shows a loading spinner while the xpubs are being derived', () => {
     setSeed({ data: ['word'] })
