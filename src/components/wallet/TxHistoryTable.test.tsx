@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryEntry } from '@/hooks/useQueryWalletHistory'
 import { withTimeZone } from '@/test/withTimeZone'
@@ -93,6 +94,32 @@ describe('TxHistoryTable', () => {
     const dateHeader = screen.getByText('tx_history.column_title_date')
     fireEvent.click(dateHeader)
     expect(dateHeader).toBeInTheDocument()
+  })
+
+  it('moves the announced sort direction from Date to Amount when sorting with the keyboard', async () => {
+    const user = userEvent.setup()
+    render(<TxHistoryTable history={[mockDeposit, { ...mockSend, amount: 3000 }]} />)
+
+    const date = screen.getByRole('columnheader', { name: 'tx_history.column_title_date' })
+    const amount = screen.getByRole('columnheader', { name: 'tx_history.column_title_amount' })
+    const txids = () => screen.getAllByText(/^tx\d$/).map((it) => it.textContent)
+    expect(txids()).toEqual(['tx2', 'tx1'])
+    expect(date).toHaveAttribute('aria-sort', 'descending')
+    expect(amount).not.toHaveAttribute('aria-sort')
+
+    for (const column of ['date', 'role', 'amount']) {
+      await user.tab()
+      expect(screen.getByRole('button', { name: `tx_history.column_title_${column}` })).toHaveFocus()
+    }
+    await user.keyboard('{Enter}')
+    expect(txids()).toEqual(['tx1', 'tx2'])
+    expect(amount).toHaveAttribute('aria-sort', 'descending')
+    expect(date).not.toHaveAttribute('aria-sort')
+
+    await user.keyboard(' ')
+    expect(txids()).toEqual(['tx2', 'tx1'])
+    expect(amount).toHaveAttribute('aria-sort', 'ascending')
+    expect(screen.queryByRole('button', { name: 'tx_history.column_title_txid' })).not.toBeInTheDocument()
   })
 
   it('displays timestamps without a time zone designator as UTC', () => {

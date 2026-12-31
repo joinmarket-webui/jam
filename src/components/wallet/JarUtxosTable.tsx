@@ -22,15 +22,15 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Balance } from '@/components/ui/jam/Balance'
 import { TablePagination } from '@/components/ui/jam/TablePagination'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table'
 import { cn, shortenStringMiddle } from '@/lib/utils'
 import { Button } from '../ui/button'
 import { Card, CardContent } from '../ui/card'
 import { Checkbox } from '../ui/checkbox'
 import { Address } from '../ui/jam/Address'
-import { SortIcon } from '../ui/jam/SortIcon'
 import { StatusBadge } from '../ui/jam/StatusBadge'
 import { jarUtxosTableFeatures, type UtxoTableEntry } from './JarUtxosTable.schema'
+import { WalletTableHead } from './WalletTableHead'
 
 export type { UtxoTableEntry } from './JarUtxosTable.schema'
 
@@ -164,7 +164,7 @@ const utxoTableColumns = (enableSelectAllToggle: boolean, t: TFunction) =>
       ),
     },
     columnHelper.accessor('utxo.frozen', {
-      header: () => <></>,
+      header: () => <span className="sr-only">{t('jar_details.utxo_list.column_title_frozen')}</span>,
       sortFn: ({ original: { utxo: a } }, { original: { utxo: b } }) => {
         const val = (a.frozen ? 1 : 0) - (b.frozen ? 1 : 0)
         if (val !== 0) return val
@@ -378,36 +378,11 @@ export const JarUtxosTable = ({
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  const canSort = header.column.getCanSort()
-                  const meta = header.column.columnDef.meta as { align?: string } | undefined
-                  const alignCenter = meta?.align === 'center'
-                  const alignRight = meta?.align === 'right'
-                  return (
-                    <TableHead
-                      key={header.id}
-                      className={cn({
-                        'cursor-pointer select-none': canSort,
-                        'text-center': alignCenter,
-                        'text-right': alignRight,
-                      })}
-                      onClick={canSort ? () => header.column.toggleSorting() : undefined}
-                    >
-                      <div
-                        className={cn('flex items-center gap-2', {
-                          'cursor-pointer select-none': canSort,
-                          'justify-center': alignCenter,
-                          'justify-end': alignRight,
-                          'font-bold': header.column.getIsSorted(),
-                          'text-muted-foreground': table.state.sorting.length > 0 && !header.column.getIsSorted(),
-                        })}
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {canSort ? <SortIcon className="size-4" column={header.column} /> : undefined}
-                      </div>
-                    </TableHead>
-                  )
-                })}
+                {headerGroup.headers.map((header) => (
+                  <WalletTableHead key={header.id} column={header.column} hasSorting={sorting.length > 0}>
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                  </WalletTableHead>
+                ))}
               </TableRow>
             ))}
           </TableHeader>

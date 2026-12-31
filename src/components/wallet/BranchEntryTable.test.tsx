@@ -75,6 +75,29 @@ describe('BranchEntryTable', () => {
     expect(screen.getByText('9000')).toBeInTheDocument()
   })
 
+  it('sorts by balance with the keyboard and clears the direction when sorting is removed', async () => {
+    const user = userEvent.setup()
+    render(<BranchEntryTable tableEntries={[firstEntry, secondEntry]} selectedEntries={[]} pinnedEntries={[]} />)
+
+    const balance = screen.getByRole('columnheader', { name: 'jar_details.address_list.column_title_balance' })
+    expect(balance).not.toHaveAttribute('aria-sort')
+    for (const column of ['index', 'address', 'balance']) {
+      await user.tab()
+      expect(screen.getByRole('button', { name: `jar_details.address_list.column_title_${column}` })).toHaveFocus()
+    }
+    await user.keyboard('{Enter}')
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent(secondEntry.address)
+    expect(balance).toHaveAttribute('aria-sort', 'descending')
+
+    await user.keyboard(' ')
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent(firstEntry.address)
+    expect(balance).toHaveAttribute('aria-sort', 'ascending')
+
+    await user.keyboard('{Enter}')
+    expect(balance).not.toHaveAttribute('aria-sort')
+    expect(screen.queryByRole('button', { name: 'jar_details.address_list.column_title_tags' })).not.toBeInTheDocument()
+  })
+
   it('filters rows and renders the filtered pagination state', () => {
     render(
       <BranchEntryTable

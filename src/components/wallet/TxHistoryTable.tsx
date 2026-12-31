@@ -12,7 +12,7 @@ import { CheckIcon, ChevronDownIcon, CopyIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { TablePagination } from '@/components/ui/jam/TablePagination'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table'
 import type { HistoryEntry } from '@/hooks/useQueryWalletHistory'
 import { parseTimestamp } from '@/lib/dateUtils'
 import { cn, shortenStringMiddle } from '@/lib/utils'
@@ -22,9 +22,9 @@ import { buttonVariants } from '../ui/button-variants'
 import { Card, CardContent } from '../ui/card'
 import { Balance } from '../ui/jam/Balance'
 import { CopyButton } from '../ui/jam/CopyButton'
-import { SortIcon } from '../ui/jam/SortIcon'
 import { StatusBadge } from '../ui/jam/StatusBadge'
 import { txHistoryTableFeatures } from './TxHistoryTable.schema'
+import { WalletTableHead } from './WalletTableHead'
 import { historyEntryAmount } from './txHistoryUtils'
 
 const ITEMS_PER_PAGE = 25
@@ -239,36 +239,11 @@ export const TxHistoryTable = ({ history, compact = false }: TxHistoryTableProps
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  const canSort = header.column.getCanSort()
-                  const meta = header.column.columnDef.meta as { align?: string } | undefined
-                  const alignCenter = meta?.align === 'center'
-                  const alignRight = meta?.align === 'right'
-                  return (
-                    <TableHead
-                      key={header.id}
-                      className={cn({
-                        'cursor-pointer select-none': canSort,
-                        'text-center': alignCenter,
-                        'text-right': alignRight,
-                      })}
-                      onClick={canSort ? () => header.column.toggleSorting() : undefined}
-                    >
-                      <div
-                        className={cn('flex items-center gap-2', {
-                          'cursor-pointer select-none': canSort,
-                          'justify-center': alignCenter,
-                          'justify-end': alignRight,
-                          'font-bold': header.column.getIsSorted(),
-                          'text-muted-foreground': sorting.length > 0 && !header.column.getIsSorted(),
-                        })}
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {canSort ? <SortIcon className="size-4" column={header.column} /> : undefined}
-                      </div>
-                    </TableHead>
-                  )
-                })}
+                {headerGroup.headers.map((header) => (
+                  <WalletTableHead key={header.id} column={header.column} hasSorting={sorting.length > 0}>
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                  </WalletTableHead>
+                ))}
               </TableRow>
             ))}
           </TableHeader>

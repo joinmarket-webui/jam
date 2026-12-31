@@ -102,6 +102,27 @@ describe('JarUtxosTable', () => {
     expect(screen.getByText(/"utxo": "txid-c:2"/u)).toBeInTheDocument()
   })
 
+  it('tabs from select all through frozen status to balance and sorts with the keyboard', async () => {
+    const user = userEvent.setup()
+    render(<JarUtxosTable tableEntries={[firstEntry, frozenEntry]} pinnedEntries={[]} />)
+
+    const balance = screen.getByRole('columnheader', { name: 'jar_details.utxo_list.column_title_balance' })
+    await user.tab()
+    expect(screen.getByRole('checkbox', { name: 'jar_details.utxo_list.label_select_all' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'jar_details.utxo_list.column_title_frozen' })).toHaveFocus()
+    await user.tab()
+    expect(within(balance).getByRole('button')).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('20000')
+    expect(balance).toHaveAttribute('aria-sort', 'descending')
+
+    await user.keyboard(' ')
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('10000')
+    expect(balance).toHaveAttribute('aria-sort', 'ascending')
+  })
+
   it('labels the checkbox to select all UTXOs', () => {
     render(<JarUtxosTable tableEntries={[firstEntry, frozenEntry]} pinnedEntries={[]} />)
 
