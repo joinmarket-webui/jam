@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import user from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withTimeZone } from '@/test/withTimeZone'
 import { EarnReportContent } from './EarnReportContent'
 import type { EarnReportEntry } from './hooks/useQueryYieldgenReport'
@@ -101,6 +101,37 @@ const notesInRowOrder = () =>
     .map((row) => within(row).getAllByRole('cell').at(-1)?.textContent)
 
 const header = (name: RegExp) => screen.getByRole('columnheader', { name })
+
+const prototypeMethods = ['hasPointerCapture', 'releasePointerCapture', 'scrollIntoView'] as const
+const originalPrototypeDescriptors = Object.fromEntries(
+  prototypeMethods.map((method) => [method, Object.getOwnPropertyDescriptor(HTMLElement.prototype, method)]),
+) as Record<(typeof prototypeMethods)[number], PropertyDescriptor | undefined>
+
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'hasPointerCapture', {
+    configurable: true,
+    value: vi.fn(() => false),
+  })
+  Object.defineProperty(HTMLElement.prototype, 'releasePointerCapture', {
+    configurable: true,
+    value: vi.fn(),
+  })
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: vi.fn(),
+  })
+})
+
+afterAll(() => {
+  for (const method of prototypeMethods) {
+    const descriptor = originalPrototypeDescriptors[method]
+    if (descriptor) {
+      Object.defineProperty(HTMLElement.prototype, method, descriptor)
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, method)
+    }
+  }
+})
 
 describe('EarnReportContent', () => {
   beforeEach(() => {
@@ -240,6 +271,63 @@ describe('EarnReportContent', () => {
 
     await waitFor(() => expect(mocks.refetch).toHaveBeenCalled())
     createElement.mockRestore()
+  })
+
+  it('keeps the other custom date unchanged while an end date is being edited', async () => {
+    render(<EarnReportContent enabled />)
+
+    await user.click(screen.getByRole('combobox', { name: 'earn.report.date_filter.label' }))
+    await user.click(screen.getByRole('option', { name: 'earn.report.date_filter.custom' }))
+
+    const startDate = screen.getByLabelText('earn.report.date_filter.start_date')
+    const endDate = screen.getByLabelText('earn.report.date_filter.end_date')
+    const initialStartDate = (startDate as HTMLInputElement).value
+
+    fireEvent.change(endDate, { target: { value: '0002-12-20' } })
+    expect(startDate).toHaveValue(initialStartDate)
+
+    fireEvent.change(endDate, { target: { value: '2026-12-20' } })
+    expect(startDate).toHaveValue(initialStartDate)
+    expect(endDate).toHaveValue('2026-12-20')
+  })
+
+  it('explains when a custom end date is earlier than its start date', async () => {
+    render(<EarnReportContent enabled />)
+
+    await user.click(screen.getByRole('combobox', { name: 'earn.report.date_filter.label' }))
+    await user.click(screen.getByRole('option', { name: 'earn.report.date_filter.custom' }))
+
+    const startDate = screen.getByLabelText('earn.report.date_filter.start_date')
+    const endDate = screen.getByLabelText('earn.report.date_filter.end_date')
+    fireEvent.change(startDate, { target: { value: '2026-11-27' } })
+    fireEvent.change(endDate, { target: { value: '2026-01-01' } })
+
+    expect(endDate).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('earn.report.date_filter.invalid_range')
+
+    fireEvent.change(endDate, { target: { value: '2026-12-20' } })
+    expect(endDate).toHaveAttribute('aria-invalid', 'false')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps recent earnings cards based on all entries when a date filter is active', async () => {
+    mocks.entries = [
+      entry({ earnedAmount: 100, timestamp: new Date('2026-06-13T12:00:00.000Z') }),
+      entry({ earnedAmount: 200, timestamp: new Date('2026-05-30T12:00:00.000Z') }),
+      entry({ earnedAmount: 400, timestamp: new Date('2026-05-01T12:00:00.000Z') }),
+      entry({ earnedAmount: 300, timestamp: new Date('2026-01-01T12:00:00.000Z') }),
+    ]
+
+    render(<EarnReportContent enabled />)
+
+    await user.click(screen.getByRole('combobox', { name: 'earn.report.date_filter.label' }))
+    await user.click(screen.getByRole('option', { name: 'earn.report.date_filter.last_30_days' }))
+
+    // The total follows the selected 30-day range. The other cards retain their rolling-period meaning.
+    expect(screen.getAllByText('balance:300')).toHaveLength(2) // filtered total and all-entry 30-day total
+    expect(screen.getByText('balance:700')).toBeInTheDocument() // all-entry 90-day total
+    expect(screen.getAllByText('balance:100')).toHaveLength(2) // all-entry 24-hour total and visible row
+    expect(screen.queryByText('balance:400')).not.toBeInTheDocument()
   })
 
   it('exports all filtered rows regardless of pagination', async () => {
