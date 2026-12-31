@@ -179,6 +179,10 @@ export const OrderbookContent = ({ enabled, className }: OrderbookContentProps) 
   const pinnedToTopOffers = useMemo<OrderTableEntry[]>(() => (isPinMyOffers ? myOffers : []), [isPinMyOffers, myOffers])
 
   const [tableRowModel, setTableRowModel] = useState<RowModel<typeof orderbookTableFeatures, OrderTableEntry>>()
+  // The table unmounts before it can report an empty row model.
+  if (tableEntries.length === 0 && tableRowModel) {
+    setTableRowModel(undefined)
+  }
 
   const summary = useMemo(() => {
     const uniqueCounterparties = new Set((tableRowModel?.rows ?? []).map((it) => it.original.counterparty))
