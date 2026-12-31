@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   utxosRefetch: vi.fn(),
   displayWalletRefetch: vi.fn(),
   waitQueryError: null as Error | null,
+  isPending: false,
 }))
 
 vi.mock('bitcoin-address-validation', async (importOriginal) => {
@@ -46,6 +47,7 @@ vi.mock('@/hooks/useQueryUtxos', () => ({
       error: null,
       isFetching: false,
       isLoading: false,
+      isPending: mocks.isPending,
       refetch: mocks.utxosRefetch,
     },
   }),
@@ -59,6 +61,7 @@ vi.mock('@/hooks/useQueryDisplayWallet', () => ({
       error: null,
       isFetching: false,
       isLoading: false,
+      isPending: mocks.isPending,
       refetch: mocks.displayWalletRefetch,
     },
   }),
@@ -123,6 +126,7 @@ describe('<JamWalletInfoContextProvider />', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.waitQueryError = null
+    mocks.isPending = false
     mocks.utxos = [
       utxo({ utxo: `${txid('a')}:0`, value: 50_000, mixdepth: 0 }),
       utxo({ utxo: `${txid('b')}:1`, value: 75_000, mixdepth: 7, label: 'unknown jar' }),
@@ -137,6 +141,23 @@ describe('<JamWalletInfoContextProvider />', () => {
     mocks.walletInfo = walletInfo()
     mocks.utxosRefetch.mockResolvedValue({ data: { utxos: [utxo({ value: 25_000 })] } })
     mocks.displayWalletRefetch.mockResolvedValue({ data: { walletinfo: walletInfo() } })
+  })
+
+  it('is loading while the queries wait for the wallet session', () => {
+    // a disabled query is pending, but not loading
+    mocks.isPending = true
+    const onContext = vi.fn<(context: ReturnType<typeof useJamWalletInfoContext>) => void>()
+    const view = () => (
+      <JamWalletInfoContextProvider walletFileName="testing.jmdat">
+        <CaptureWalletInfo onContext={onContext} />
+      </JamWalletInfoContextProvider>
+    )
+    const { rerender } = render(view())
+    expect(onContext.mock.lastCall![0].isLoading).toBe(true)
+
+    mocks.isPending = false
+    rerender(view())
+    expect(onContext.mock.lastCall![0].isLoading).toBe(false)
   })
 
   it('reuses unchanged summaries and refreshes changed wallet data', () => {

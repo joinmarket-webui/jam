@@ -106,7 +106,8 @@ export const JamWalletInfoContextProvider = ({
 
     detectedNetwork,
 
-    isLoading: utxosQueryResult.isLoading || displayWalletQueryResult.isLoading,
+    // `isPending` instead of `isLoading`: the queries are disabled until the wallet session is active
+    isLoading: utxosQueryResult.isPending || displayWalletQueryResult.isPending,
     isFetching: refetchIsPending || utxosQueryResult.isFetching || displayWalletQueryResult.isFetching,
     error: utxosQueryResult.error || displayWalletQueryResult.error,
     refetch: refetchMutateAsync,
