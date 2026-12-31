@@ -153,6 +153,7 @@ const txHistoryTableColumns = (t: TFunction) =>
             <span className="min-w-0 font-mono text-xs slashed-zero select-all">{shortenStringMiddle(txid, 16)}</span>
             <CopyButton
               value={txid}
+              aria-label={t('tx_history.button_copy_txid')}
               text={<CopyIcon />}
               successText={<CheckIcon className="text-brand-success" />}
               className={cn(buttonVariants({ variant: 'outline', size: 'icon-xs' }), 'shrink-0')}

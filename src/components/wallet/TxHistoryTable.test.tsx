@@ -95,6 +95,12 @@ describe('TxHistoryTable', () => {
     expect(dateHeader).toBeInTheDocument()
   })
 
+  it('labels the copy button for each transaction ID', () => {
+    render(<TxHistoryTable history={[mockDeposit, mockSend]} />)
+
+    expect(screen.getAllByRole('button', { name: 'tx_history.button_copy_txid' })).toHaveLength(2)
+  })
+
   it('displays timestamps without a time zone designator as UTC', () => {
     withTimeZone('America/New_York', () => {
       render(<TxHistoryTable history={[{ ...mockDeposit, timestamp: '2026-07-28T12:00:00.123456' }]} />)

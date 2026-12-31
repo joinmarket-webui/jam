@@ -34,6 +34,7 @@ const CopyableAddress = ({ className, ...props }: CopyableAddressProps) => {
       <PlainAddress {...props} />
       <CopyButton
         value={props.value}
+        aria-label={t('global.button_copy_address')}
         text={<CopyIcon />}
         successText={<CheckIcon className="text-brand-success" />}
         className={cn(buttonVariants({ variant: 'outline', size: 'icon-xs' }), 'shrink-0')}
