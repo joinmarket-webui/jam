@@ -15,12 +15,12 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Balance } from '@/components/ui/jam/Balance'
 import { TablePagination } from '@/components/ui/jam/TablePagination'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { Address } from '../ui/jam/Address'
-import { SortIcon } from '../ui/jam/SortIcon'
 import { StatusBadge } from '../ui/jam/StatusBadge'
 import { branchEntryTableFeatures, type BranchEntryTableRow } from './BranchEntryTable.schema'
+import { WalletTableHead } from './WalletTableHead'
 
 export type { BranchEntryApiObject, BranchEntryTableRow } from './BranchEntryTable.schema'
 
@@ -59,7 +59,7 @@ export const BranchEntryTable = ({
     () =>
       columnHelper.columns([
         columnHelper.accessor('derivationIndex', {
-          header: () => <div className="flex items-center">{t('jar_details.address_list.column_title_index')}</div>,
+          header: () => t('jar_details.address_list.column_title_index'),
           sortFn: (a, b) => {
             return a.original.derivationIndex - b.original.derivationIndex
           },
@@ -75,7 +75,7 @@ export const BranchEntryTable = ({
           },
         }),
         columnHelper.accessor('address', {
-          header: () => <div className="flex items-center">{t('jar_details.address_list.column_title_address')}</div>,
+          header: () => t('jar_details.address_list.column_title_address'),
           sortFn: (a, b) => {
             const val = a.original.address.localeCompare(b.original.address)
             if (val !== 0) return val
@@ -88,7 +88,7 @@ export const BranchEntryTable = ({
           },
         }),
         columnHelper.accessor('balance', {
-          header: () => <div className="flex items-center">{t('jar_details.address_list.column_title_balance')}</div>,
+          header: () => t('jar_details.address_list.column_title_balance'),
           sortFn: (a, b) => {
             const val = a.original.balance - b.original.balance
             if (val !== 0) return val
@@ -205,36 +205,11 @@ export const BranchEntryTable = ({
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  const canSort = header.column.getCanSort()
-                  const meta = header.column.columnDef.meta as { align?: string } | undefined
-                  const alignCenter = meta?.align === 'center'
-                  const alignRight = meta?.align === 'right'
-                  return (
-                    <TableHead
-                      key={header.id}
-                      className={cn({
-                        'cursor-pointer select-none': canSort,
-                        'text-center': alignCenter,
-                        'text-right': alignRight,
-                      })}
-                      onClick={canSort ? () => header.column.toggleSorting() : undefined}
-                    >
-                      <div
-                        className={cn('flex items-center gap-2', {
-                          'cursor-pointer select-none': canSort,
-                          'justify-center': alignCenter,
-                          'justify-end': alignRight,
-                          'font-bold': header.column.getIsSorted(),
-                          'text-muted-foreground': sorting.length > 0 && !header.column.getIsSorted(),
-                        })}
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {canSort ? <SortIcon className="size-4" column={header.column} /> : undefined}
-                      </div>
-                    </TableHead>
-                  )
-                })}
+                {headerGroup.headers.map((header) => (
+                  <WalletTableHead key={header.id} column={header.column} hasSorting={sorting.length > 0}>
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                  </WalletTableHead>
+                ))}
               </TableRow>
             ))}
           </TableHeader>
