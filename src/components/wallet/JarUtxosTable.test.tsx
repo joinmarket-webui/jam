@@ -245,6 +245,15 @@ describe('JarUtxosTable', () => {
     expect(within(siblingRow).getByRole('checkbox')).toBeChecked()
   })
 
+  it('finds UTXOs by their tags', () => {
+    render(
+      <JarUtxosTable globalFilter="bond" tableEntries={[firstEntry, secondEntry, frozenEntry]} pinnedEntries={[]} />,
+    )
+
+    expect(screen.getByText('bc1qfrozen')).toBeInTheDocument()
+    expect(screen.queryByText('bc1qshared')).not.toBeInTheDocument()
+  })
+
   describe('when the search hides a UTXO sharing the address', () => {
     const otherEntry: UtxoTableEntry = {
       utxo: makeUtxo({ address: 'bc1qother', utxo: 'txid-d:0', value: 7_000 }),
