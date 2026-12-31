@@ -341,6 +341,25 @@ describe('WalletJarsDetailsContent', () => {
     expect(walletInfoRefetch).not.toHaveBeenCalled()
   })
 
+  it.each([
+    { jarIndex: 1, address: 'bc1qwallet-b', action: 'freeze' },
+    { jarIndex: 2, address: 'bc1qwallet-c', action: 'unfreeze' },
+  ])('reports success if only the refetch after the $action fails', async ({ jarIndex, address, action }) => {
+    const user = userEvent.setup()
+    walletInfoRefetch.mockRejectedValue(new Error('refetch failed'))
+    render(<WalletJarsDetailsContent enabled walletFileName="wallet.jmdat" selectedJarIndex={jarIndex} />)
+
+    const dataRow = screen.getAllByRole('row').find((row) => within(row).queryByText(address))!
+    await user.click(within(dataRow).getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: `jar_details.utxo_list.button_${action}` }))
+
+    await waitFor(() =>
+      expect(toastMocks.success).toHaveBeenCalledWith(`jar_details.utxo_list.toast_${action}_success:{"count":1}`),
+    )
+    expect(walletInfoRefetch).toHaveBeenCalled()
+    expect(toastMocks.error).not.toHaveBeenCalled()
+  })
+
   it.each(['taker', 'maker', 'rescan'])('disables freeze/unfreeze if rescan/maker/taker is running', async (value) => {
     const user = userEvent.setup()
     mocks.takerRunning = value === 'taker'

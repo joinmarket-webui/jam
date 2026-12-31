@@ -77,7 +77,11 @@ export const UtxosContent = ({ enabled, walletFileName, addressSummary, jar }: U
         path: { walletname: walletFileName },
         body: { entries: values.map((utxo) => ({ 'utxo-string': utxo.utxo, freeze })) },
       })
-      .then(() => walletInfoRefetch())
+      .then(() =>
+        walletInfoRefetch().catch((error: unknown) => {
+          console.warn('Error while refetching wallet info after freezing or unfreezing UTXOs.', error)
+        }),
+      )
 
   const freezeUtxos = useMutation({
     mutationFn: (values: Utxo[]) => freezeOrUnfreezeAll(values, true),

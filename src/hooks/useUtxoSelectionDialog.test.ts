@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   toastDismiss: vi.fn(),
   toastSuccess: vi.fn(),
   toastWarning: vi.fn(),
+  toastError: vi.fn(),
 }))
 
 vi.mock('@joinmarket-webui/joinmarket-api-ts/@tanstack/react-query', () => ({
@@ -36,6 +37,7 @@ vi.mock('sonner', () => ({
     dismiss: mocks.toastDismiss,
     success: mocks.toastSuccess,
     warning: mocks.toastWarning,
+    error: mocks.toastError,
   },
 }))
 
@@ -169,6 +171,27 @@ describe('useUtxoSelectionDialog', () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith('jar_details.utxo_list.toast_unfreeze_success:1')
     expect(mocks.walletInfoRefetch).toHaveBeenCalledOnce()
     await waitFor(() => expect(result.current.dialogProps.open).toBe(false))
+  })
+
+  it('reports success and closes if only the refetch afterwards fails', async () => {
+    mocks.walletInfoRefetch.mockRejectedValue(new Error('refetch failed'))
+    const { result } = renderHook(() =>
+      useUtxoSelectionDialog({
+        walletFileName: 'wallet.jmdat',
+        sourceJar,
+        addressSummary,
+      }),
+    )
+
+    act(() => result.current.onOpenUtxoSelector())
+    act(() => result.current.dialogProps.onRowSelectionChange?.({ 'a:0': true }))
+    await act(async () => result.current.dialogProps.onSubmit())
+
+    expect(mocks.walletInfoRefetch).toHaveBeenCalledOnce()
+    expect(mocks.toastError).not.toHaveBeenCalled()
+    expect(mocks.toastSuccess).toHaveBeenCalledWith('jar_details.utxo_list.toast_freeze_success:2')
+    expect(mocks.toastSuccess).toHaveBeenCalledWith('jar_details.utxo_list.toast_unfreeze_success:1')
+    expect(result.current.dialogProps.open).toBe(false)
   })
 
   it('closes without mutations when selection does not change freeze state', async () => {

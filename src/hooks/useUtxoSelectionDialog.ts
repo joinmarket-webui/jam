@@ -107,7 +107,11 @@ export const useUtxoSelectionDialog = ({ walletFileName, sourceJar, addressSumma
             }),
           ),
         ),
-      ]).then((it) => walletInfoRefetch().then(() => it))
+      ])
+
+      await walletInfoRefetch().catch((error: unknown) => {
+        console.warn('Error while refetching wallet info after applying the UTXO selection.', error)
+      })
 
       return { freezeResult, unfreezeResult }
     },
