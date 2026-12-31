@@ -181,18 +181,9 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
   }, [getSortedRowModel])
 
   const earnedTotal = useMemo(() => sumEarned(dateFilteredEntries), [dateFilteredEntries])
-  const earned90Days = useMemo(
-    () => sumEarned(allEntries, startOfDayDaysAgo(89, now)),
-    [allEntries, now],
-  )
-  const earned30Days = useMemo(
-    () => sumEarned(allEntries, startOfDayDaysAgo(29, now)),
-    [allEntries, now],
-  )
-  const earned24Hours = useMemo(
-    () => sumEarned(allEntries, new Date(now - MILLISECONDS_IN_A_DAY)),
-    [allEntries, now],
-  )
+  const earned90Days = useMemo(() => sumEarned(allEntries, startOfDayDaysAgo(89, now)), [allEntries, now])
+  const earned30Days = useMemo(() => sumEarned(allEntries, startOfDayDaysAgo(29, now)), [allEntries, now])
+  const earned24Hours = useMemo(() => sumEarned(allEntries, new Date(now - MILLISECONDS_IN_A_DAY)), [allEntries, now])
 
   const clearFilters = useCallback(() => {
     setDateFilter('all')
@@ -208,8 +199,7 @@ export const EarnReportContent = ({ className, enabled }: EarnReportContentProps
   }
 
   const hasNoFilteredResults =
-    !hasReversedCustomDateRange &&
-    (dateFilteredEntries.length === 0 || table.getFilteredRowModel().rows.length === 0)
+    !hasReversedCustomDateRange && (dateFilteredEntries.length === 0 || table.getFilteredRowModel().rows.length === 0)
 
   return (
     <div className={cn('mx-auto min-w-0 flex-1 space-y-3', className)}>
