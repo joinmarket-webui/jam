@@ -756,6 +756,69 @@ describe('useCreateFidelityBondWizard', () => {
     })
   })
 
+  describe('utxos that are still frozen after a failure', () => {
+    it('unfreezes them on close when the rollback after a failed send did not work', async () => {
+      const onOpenChange = vi.fn()
+      const { result } = renderHook(() => useCreateFidelityBondWizard(true, onOpenChange, 'wallet.jmdat'))
+      await freezeToReview(result)
+      mocks.directSendMutateAsync.mockRejectedValue(new Error('connection lost'))
+      rejectUnfreeze()
+      act(() => result.current.setConfirmationChecked(true))
+      await act(async () => result.current.handleNext())
+      expect(result.current.step).toBe('freeze_utxos')
+      expect(result.current.frozenUtxos.map((it) => it.utxo)).toEqual(['small:0'])
+
+      mocks.freezeMutateAsync.mockClear()
+      mocks.freezeMutateAsync.mockResolvedValue(undefined)
+      act(() => result.current.handleOpenChange(false))
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+
+      expect(unfreezeCalls()).toEqual(['small:0'])
+    })
+
+    it('keeps them when the rollback after a failed freeze did not work', async () => {
+      mocks.walletInfo.jars = [
+        jar(0, [
+          utxo({ utxo: 'large:0', value: 50_000 }),
+          utxo({ utxo: 'small:0', value: 10_000 }),
+          utxo({ utxo: 'tiny:0', value: 1_000 }),
+        ]),
+      ]
+      mocks.freezeMutateAsync.mockImplementation((options: FreezeRequest) =>
+        options.body.freeze && options.body['utxo-string'] === 'small:0'
+          ? Promise.resolve(undefined)
+          : Promise.reject(new Error('connection lost')),
+      )
+      const { result } = renderHook(() => useCreateFidelityBondWizard(true, vi.fn(), 'wallet.jmdat'))
+      act(() => result.current.setSelectedJarIndex(0))
+      act(() => result.current.toggleUtxoSelection(result.current.availableUtxos[0]))
+      act(() => result.current.setStep('freeze_utxos'))
+
+      await act(async () => result.current.handleNext())
+
+      expect(result.current.step).toBe('freeze_utxos')
+      expect(result.current.frozenUtxos.map((it) => it.utxo)).toEqual(['small:0'])
+    })
+
+    it('does not forget them when the wallet reloads before the freeze step is confirmed again', async () => {
+      const { result, rerender } = renderHook(() => useCreateFidelityBondWizard(true, vi.fn(), 'wallet.jmdat'))
+      await freezeToReview(result)
+      act(() => result.current.handleBack())
+      expect(result.current.step).toBe('freeze_utxos')
+
+      // a new block arrives and the wallet reports the utxo as frozen
+      mocks.walletInfo.jars = [
+        jar(0, [utxo({ utxo: 'small:0', value: 10_000, frozen: true }), utxo({ utxo: 'large:0', value: 50_000 })]),
+      ]
+      rerender()
+      expect(result.current.utxosToFreeze).toEqual([])
+      await act(async () => result.current.handleNext())
+
+      expect(result.current.step).toBe('review')
+      expect(result.current.frozenUtxos.map((it) => it.utxo)).toEqual(['small:0'])
+    })
+  })
+
   describe('bond creation failures', () => {
     it('stays on the success step when the wallet refetch after the broadcast fails', async () => {
       mocks.walletInfoRefetch.mockRejectedValue(new Error('refetch failed'))
