@@ -31,6 +31,7 @@ import { Address } from '../ui/jam/Address'
 import { SortIcon } from '../ui/jam/SortIcon'
 import { StatusBadge } from '../ui/jam/StatusBadge'
 import { jarUtxosTableFeatures, type UtxoTableEntry } from './JarUtxosTable.schema'
+import { JsonDetails } from './JsonDetails'
 
 export type { UtxoTableEntry } from './JarUtxosTable.schema'
 
@@ -76,7 +77,7 @@ const UtxoTableRow = ({ row }: { row: Row<typeof jarUtxosTableFeatures, UtxoTabl
           <TableCell colSpan={row.getAllCells().length} className="p-2">
             <Card>
               <CardContent className="text-xs">
-                <pre>{JSON.stringify(row.original.utxo, null, 2)}</pre>
+                <JsonDetails value={row.original.utxo} amountKeys={['value']} />
               </CardContent>
             </Card>
           </TableCell>

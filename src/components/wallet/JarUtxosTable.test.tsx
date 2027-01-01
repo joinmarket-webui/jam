@@ -23,6 +23,10 @@ vi.mock('sonner', () => ({
   },
 }))
 
+vi.mock('@/context/JamDisplayContext', () => ({
+  useJamDisplayContext: () => ({ isPrivate: false, hiddenAmountPlaceholder: '*****' }),
+}))
+
 vi.mock('../ui/jam/Address', () => ({
   Address: ({ value }: { value: string }) => <span>{value}</span>,
 }))
