@@ -247,7 +247,7 @@ describe('ImportWalletPage', () => {
       expect.objectContaining({
         body: expect.objectContaining({
           walletname: 'restored.jmdat',
-          scan_range: 12,
+          scan_range: 13,
         }) as unknown,
       }),
     )
