@@ -24,6 +24,7 @@ import { Balance } from '../ui/jam/Balance'
 import { CopyButton } from '../ui/jam/CopyButton'
 import { SortIcon } from '../ui/jam/SortIcon'
 import { StatusBadge } from '../ui/jam/StatusBadge'
+import { JsonDetails } from './JsonDetails'
 import { txHistoryTableFeatures } from './TxHistoryTable.schema'
 import { historyEntryAmount } from './txHistoryUtils'
 
@@ -38,6 +39,16 @@ const ROLE_VARIANT: Record<KnownHistoryRole, StatusBadgeVariant> = {
   send: 'used-empty',
   deposit: 'deposit',
 }
+
+const HISTORY_AMOUNT_KEYS = [
+  'amount',
+  'cj_amount',
+  'fee_received',
+  'txfee_contribution',
+  'total_maker_fees_paid',
+  'mining_fee_paid',
+  'net_fee',
+] as const satisfies readonly (keyof HistoryEntry)[]
 
 const columnHelper = createColumnHelper<typeof txHistoryTableFeatures, HistoryEntry>()
 
@@ -58,7 +69,7 @@ const TxHistoryDetails = ({ entry }: { entry: HistoryEntry }) => {
   return (
     <Card>
       <CardContent className="overflow-x-auto p-4 font-mono text-xs">
-        <pre>{JSON.stringify(entry, null, 2)}</pre>
+        <JsonDetails value={entry} amountKeys={HISTORY_AMOUNT_KEYS} />
       </CardContent>
     </Card>
   )
