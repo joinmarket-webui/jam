@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getErrorReason, normalizeAppError } from './errorReason'
+import { getErrorReason, isResponseMissing, normalizeAppError } from './errorReason'
 
 describe('normalizeAppError', () => {
   it('normalizes direct string errors', () => {
@@ -168,5 +168,23 @@ describe('getErrorReason', () => {
       },
     }
     expect(getErrorReason(error, 'fallback')).toBe('fallback')
+  })
+})
+
+describe('isResponseMissing', () => {
+  it('is true when the connection was lost or something in between answered', () => {
+    expect(isResponseMissing(normalizeAppError(new TypeError('Failed to fetch')))).toBe(true)
+    expect(isResponseMissing(normalizeAppError('<html><title>504 Gateway Time-out</title></html>'))).toBe(true)
+    expect(isResponseMissing(normalizeAppError(''))).toBe(true)
+  })
+
+  it('is false when the backend reported the error', () => {
+    expect(isResponseMissing(normalizeAppError({ message: 'Insufficient funds' }))).toBe(false)
+    expect(isResponseMissing(normalizeAppError({ detail: 'Invalid request' }))).toBe(false)
+  })
+
+  it('is false when the request was never sent', () => {
+    expect(isResponseMissing(new Error('Invalid amount given.'))).toBe(false)
+    expect(isResponseMissing(undefined)).toBe(false)
   })
 })

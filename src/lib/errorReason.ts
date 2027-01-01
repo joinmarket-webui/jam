@@ -85,6 +85,16 @@ export const normalizeAppError = (error: unknown): AppError => {
   }
 }
 
+/**
+ * Whether an API request failed without an answer of the backend, e.g. a lost connection or a timeout of a proxy.
+ * The backend might have processed such a request. It reports its own errors as JSON objects.
+ */
+export const isResponseMissing = (error: unknown): boolean => {
+  if (typeof error !== 'object' || error === null || !('context' in error)) return false
+  const { context } = error
+  return typeof context !== 'object' || context === null || context instanceof Error
+}
+
 export const getErrorReason = (error: unknown, fallback: string): string => {
   const appError = normalizeAppError(error)
   return nonEmptyString(appError.error_description || appError.error_message, fallback)

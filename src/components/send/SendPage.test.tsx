@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Jar } from '@/context/JamWalletInfoContext'
 import type { Utxo } from '@/hooks/useQueryUtxos'
+import { normalizeAppError } from '@/lib/errorReason'
 import type { JamFeeConfigValues } from '@/lib/feeConfig'
 import { TX_FEE_UNITS } from '@/lib/feeConfig'
 import { toTakerStatusInfo } from '@/lib/takerStatus'
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   feeConfigLoading: false,
   feeConfigPending: false,
   refetchFeeConfig: vi.fn(),
+  refetchWalletInfo: vi.fn(),
   feeConfigLoadError: null as string | null,
   getFeeConfigValues: vi.fn<() => JamFeeConfigValues>(),
   sessionLoaded: true,
@@ -38,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   toastInfo: vi.fn(),
   toastSuccess: vi.fn(),
+  toastWarning: vi.fn(),
   utxoSelectorDisabled: false,
   walletInfoIsFetching: false,
   currentPaymentAttemptIsSweep: false,
@@ -108,6 +111,7 @@ vi.mock('sonner', () => ({
     error: mocks.toastError,
     info: mocks.toastInfo,
     success: mocks.toastSuccess,
+    warning: mocks.toastWarning,
   },
 }))
 
@@ -226,6 +230,7 @@ vi.mock('@/context/JamWalletInfoContext', () => ({
   useJamWalletInfoContext: () => ({
     isFetching: mocks.walletInfoIsFetching,
     isLoading: mocks.walletInfoIsLoading,
+    refetch: mocks.refetchWalletInfo,
     setWaitForUtxosToBeSpent: mocks.setWaitForUtxosToBeSpent,
     utxosHashHex: 'hash-before',
     waitForUtxosToBeSpent: mocks.waitForUtxosToBeSpent,
@@ -279,6 +284,7 @@ vi.mock('./SendForm', () => ({
       <div>send-form-initial-address:{initialValues?.destination?.address ?? 'none'}</div>
       <div>send-form-initial-amount:{JSON.stringify(initialValues?.amount) ?? 'none'}</div>
       <div>{sourceJarLabelButton?.()}</div>
+      <input aria-label="send-form-input" />
       <button
         onClick={() => {
           onSourceJarChange?.(0)
@@ -381,6 +387,8 @@ describe('SendPage', () => {
     mocks.feeConfigLoading = false
     mocks.feeConfigPending = false
     mocks.refetchFeeConfig.mockReset()
+    mocks.refetchWalletInfo.mockReset()
+    mocks.refetchWalletInfo.mockResolvedValue({})
     mocks.refetchFeeConfig.mockResolvedValue([])
     mocks.feeConfigLoadError = null
     mocks.getFeeConfigValues.mockReset()
@@ -403,6 +411,7 @@ describe('SendPage', () => {
     mocks.toastError.mockReset()
     mocks.toastInfo.mockReset()
     mocks.toastSuccess.mockReset()
+    mocks.toastWarning.mockReset()
     mocks.utxoSelectorDisabled = false
     mocks.walletInfoIsFetching = false
     mocks.walletInfoIsLoading = false
@@ -627,6 +636,44 @@ describe('SendPage', () => {
     await user.click(screen.getByText('confirm-payment'))
 
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(expect.stringContaining('direct boom')))
+    consoleError.mockRestore()
+  })
+
+  it.each([
+    ['direct', 'submit-direct', mocks.directSend],
+    ['collaborative', 'submit-coinjoin', mocks.startCoinjoin],
+  ])('does not offer to retry a %s send if its response is missing', async (_, submit, request) => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = userEvent.setup()
+    request.mockRejectedValue(normalizeAppError(new TypeError('Failed to fetch')))
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+    await user.type(screen.getByLabelText('send-form-input'), '1000')
+    await user.click(screen.getByText(submit))
+    await user.click(screen.getByText('confirm-payment'))
+
+    expect(await screen.findByText('send.alert_payment_outcome_unknown_title')).toBeInTheDocument()
+    expect(screen.queryByText('send.alert_direct_payment_error_hint')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('send-form-input')).toHaveValue('')
+    expect(mocks.refetchWalletInfo).toHaveBeenCalled()
+    consoleError.mockRestore()
+  })
+
+  it.each([
+    ['direct', 'submit-direct', mocks.directSend],
+    ['collaborative', 'submit-coinjoin', mocks.startCoinjoin],
+  ])('keeps the form if the backend rejects a %s send', async (_, submit, request) => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = userEvent.setup()
+    request.mockRejectedValue(normalizeAppError({ message: 'Insufficient funds' }))
+
+    render(<SendPage walletFileName="wallet.jmdat" />)
+    await user.type(screen.getByLabelText('send-form-input'), '1000')
+    await user.click(screen.getByText(submit))
+    await user.click(screen.getByText('confirm-payment'))
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(expect.stringContaining('Insufficient funds')))
+    expect(screen.getByLabelText('send-form-input')).toHaveValue('1000')
     consoleError.mockRestore()
   })
 

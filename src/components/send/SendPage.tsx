@@ -9,6 +9,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { AlertTriangleIcon, CheckCircle2Icon, HourglassIcon, ListFilterIcon } from 'lucide-react'
 import type { SubmitHandler } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FeeConfigDialog } from '@/components/settings/fees/FeeConfigDialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -16,6 +17,7 @@ import { FeeConfigErrorAlert } from '@/components/ui/jam/FeeConfigErrorAlert'
 import { PageLoading } from '@/components/ui/jam/PageLoading'
 import PageTitle from '@/components/ui/jam/PageTitle'
 import * as JAM from '@/constants/jam'
+import { routes } from '@/constants/routes'
 import { useJamSessionInfoContext } from '@/context/JamSessionInfoContext'
 import {
   useAddressSummary,
@@ -29,7 +31,7 @@ import { useJmConfig } from '@/hooks/useJmConfig'
 import type { UtxoId } from '@/hooks/useQueryUtxos'
 import { useRefreshSession } from '@/hooks/useRefreshSession'
 import { useUtxoSelectionDialog } from '@/hooks/useUtxoSelectionDialog'
-import { getErrorReason } from '@/lib/errorReason'
+import { getErrorReason, isResponseMissing } from '@/lib/errorReason'
 import * as fb from '@/lib/fidelityBondUtils'
 import { withMutationDelay } from '@/lib/queryClient'
 import { cn, delayedPromise, scrollIntoView, type WalletFileName } from '@/lib/utils'
@@ -77,6 +79,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     utxosHashHex,
     waitForUtxosToBeSpent,
     setWaitForUtxosToBeSpent,
+    refetch: refetchWalletInfo,
   } = useJamWalletInfoContext()
   const {
     walletSessionInfo: { loaded: sessionLoaded },
@@ -110,6 +113,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
   const [showAbortCoinjoinDialog, setShowAbortCoinjoinDialog] = useState(false)
   const [sendFromValuesAwaitingConfirmation, setSendFromValuesAwaitingConfirmation] = useState<SendFormValues>()
   const [nonCollaborativePaymentSuccessInfoAlert, setNonCollaborativePaymentSuccessInfoAlert] = useState<SimpleAlert>()
+  const [paymentOutcomeUnknown, setPaymentOutcomeUnknown] = useState(false)
   const [minimumCollaborators, setMinimumCollaborators] = useState<number>()
   const [collaborativeFlowError, setCollaborativeFlowError] = useState<string>()
   const [sourceJarIndex, setSourceJarIndex] = useState<JarIndex>()
@@ -144,6 +148,16 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     return jars.find((it) => it.jarIndex === destinationJarIndex)
   }, [jars, sendFromValuesAwaitingConfirmation])
 
+  // the payment might have been sent: do not keep the values, as a retry could pay twice
+  const onPaymentOutcomeUnknown = () => {
+    setPaymentOutcomeUnknown(true)
+    toast.warning(t('send.alert_payment_outcome_unknown_title'))
+    resetForm()
+    refetchWalletInfo().catch(() => {
+      // empty on purpose
+    })
+  }
+
   const directSendMutation = useMutation({
     ...directsendMutation({ client }),
     retry: false,
@@ -164,6 +178,10 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
       toast.info(t('send.alert_collaborative_starting'))
     },
     onError: (error) => {
+      if (isResponseMissing(error)) {
+        onPaymentOutcomeUnknown()
+        return
+      }
       const reason = getErrorReason(error, t('global.errors.reason_unknown'))
       const message = t('send.error_starting_collaborative_transaction', { reason })
       setCollaborativeFlowError(message)
@@ -281,6 +299,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     ),
     onMutate: () => {
       setNonCollaborativePaymentSuccessInfoAlert(undefined)
+      setPaymentOutcomeUnknown(false)
       scrollToPageTop()
     },
     onSuccess: (result: DirectSendResult, data: SendFormValues) => {
@@ -306,6 +325,10 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
       toast.success(t('send.alert_direct_payment_success_title'))
     },
     onError: (error) => {
+      if (isResponseMissing(error)) {
+        onPaymentOutcomeUnknown()
+        return
+      }
       const reason = getErrorReason(error, t('global.errors.reason_unknown'))
       toast.error(t('send.error_sending_direct_payment', { reason }))
     },
@@ -329,6 +352,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
     ),
     onMutate: () => {
       setNonCollaborativePaymentSuccessInfoAlert(undefined)
+      setPaymentOutcomeUnknown(false)
       scrollToPageTop()
     },
     onSuccess: (_result, data) => {
@@ -484,6 +508,22 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
             <AlertDescription>{collaborativeFlowError}</AlertDescription>
           </Alert>
         )}
+        {paymentOutcomeUnknown && (
+          <Alert variant="warning">
+            <AlertTriangleIcon />
+            <AlertTitle>{t('send.alert_payment_outcome_unknown_title')}</AlertTitle>
+            <AlertDescription>
+              <p>
+                <Trans
+                  i18nKey="send.alert_payment_outcome_unknown_description"
+                  components={{
+                    '1': <Link to={routes.txHistory} className="font-semibold" />,
+                  }}
+                />
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
         {isWaitingCoinjoinStart && (
           <Alert>
             <Spinner className="motion-reduce:hidden" />
@@ -518,7 +558,7 @@ export const SendPage = ({ walletFileName }: SendPageProps) => {
           ) : null
         }
 
-        {triggerNonCollaborativeTransaction.error ? (
+        {triggerNonCollaborativeTransaction.error && !isResponseMissing(triggerNonCollaborativeTransaction.error) ? (
           <Alert variant="destructive">
             <AlertTriangleIcon />
             <AlertTitle>{t('send.alert_direct_payment_error_title')}</AlertTitle>
