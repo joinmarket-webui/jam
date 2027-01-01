@@ -478,6 +478,8 @@
     "alert_direct_payment_error_title": "Error while sending non-collaborative transaction",
     "alert_direct_payment_error_description": "The exact reason is not entirely clear, only the following is known: <1>\"{{ reason }}\"</1>",
     "alert_direct_payment_error_hint": "Please validate your inputs and try again.",
+    "alert_payment_outcome_unknown_title": "Your payment might have been sent",
+    "alert_payment_outcome_unknown_description": "The connection was lost or timed out before Jam got an answer. Wait a moment and check your <1>transaction history</1> before you send it again.",
     "alert_waiting_utxos_spent": "Waiting for UTXOs to be marked as spent...",
     "error_sending_direct_payment": "Error while sending non-collaborative transaction: {{ reason }}",
     "alert_collaborative_starting": "Starting collaborative transaction...",
