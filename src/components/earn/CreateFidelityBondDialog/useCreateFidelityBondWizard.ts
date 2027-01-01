@@ -250,11 +250,10 @@ export function useCreateFidelityBondWizard(
     setError(undefined)
   }
 
-  // Best-effort rollback of the freeze step — returns the UTXOs that could not be unfrozen
-  const unfreezeFrozenUtxos = async () => {
-    isUnfreezingRef.current = true
+  // Best-effort — returns the UTXOs that could not be unfrozen
+  const tryUnfreeze = async (utxos: Utxo[]) => {
     const stillFrozen: Utxo[] = []
-    for (const utxo of frozenUtxos) {
+    for (const utxo of utxos) {
       try {
         await unfreezeUtxo.mutateAsync({
           path: { walletname: walletFileName },
@@ -265,6 +264,18 @@ export function useCreateFidelityBondWizard(
         stillFrozen.push(utxo)
       }
     }
+    return stillFrozen
+  }
+
+  // The wallet may already report earlier ones as frozen, so they must not be replaced
+  const addFrozenUtxos = (utxos: Utxo[]) => {
+    setFrozenUtxos((current) => [...current.filter((it) => !fb.utxo.isInList(it, utxos)), ...utxos])
+  }
+
+  // Rollback of the freeze step — returns the UTXOs that could not be unfrozen
+  const unfreezeFrozenUtxos = async () => {
+    isUnfreezingRef.current = true
+    const stillFrozen = await tryUnfreeze(frozenUtxos)
     isUnfreezingRef.current = false
     setFrozenUtxos(stillFrozen)
     if (stillFrozen.length < frozenUtxos.length) {
@@ -389,20 +400,11 @@ export function useCreateFidelityBondWizard(
         })
         frozen.push(utxo)
       }
-      setFrozenUtxos(frozen)
+      addFrozenUtxos(frozen)
       setStep('review')
     } catch {
-      // Best-effort rollback — unfreeze UTXOs that were frozen before the error
-      for (const utxo of frozen) {
-        try {
-          await unfreezeUtxo.mutateAsync({
-            path: { walletname: walletFileName },
-            body: { 'utxo-string': utxo.utxo, freeze: false },
-          })
-        } catch {
-          // logged via onError
-        }
-      }
+      // Unfreeze UTXOs that were frozen before the error
+      addFrozenUtxos(await tryUnfreeze(frozen))
     }
   }
 
@@ -467,19 +469,8 @@ export function useCreateFidelityBondWizard(
     } catch {
       if (broadcasted) return
 
-      // Best-effort rollback — unfreeze UTXOs that were frozen for this operation
-      for (const utxo of frozenUtxos) {
-        try {
-          await unfreezeUtxo.mutateAsync({
-            path: { walletname: walletFileName },
-            body: { 'utxo-string': utxo.utxo, freeze: false },
-          })
-        } catch (_ignoredOnPurpose: unknown) {
-          // only debug output
-          console.debug('Error while unfreezing previously frozen UTXO in error handling.')
-        }
-      }
-      setFrozenUtxos([])
+      // Unfreeze UTXOs that were frozen for this operation
+      setFrozenUtxos(await tryUnfreeze(frozenUtxos))
       setStep('freeze_utxos')
     } finally {
       if (broadcasted) {
