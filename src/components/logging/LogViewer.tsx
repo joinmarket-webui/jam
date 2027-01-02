@@ -29,7 +29,7 @@ export function LogViewer({ fileName, value, refresh, enableAutoFollow = false, 
 
   // Search: normalize query, split lines, filter matches, count results
   const normalizedSearchValue = useMemo(() => searchValue.trim().toLowerCase(), [searchValue])
-  const allLines = useMemo(() => value.split('\n'), [value])
+  const allLines = useMemo(() => value.split(/\r?\n/), [value])
 
   const filteredLines = useMemo(() => {
     if (normalizedSearchValue.length === 0) return allLines
